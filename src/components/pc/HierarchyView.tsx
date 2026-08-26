@@ -1,204 +1,326 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserAccount } from '../../types';
+import { UserAccount, StoreMerchant } from '../../types';
+import { formatRoleBadge } from '../../utils/permissionUtils';
+import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
+import { StoreDetailModal } from '../modals/StoreDetailModal';
 import {
   Network,
   Plus,
   Users,
   Building2,
-  Crown,
-  UserCheck,
   Store,
-  ChevronDown,
+  Speaker,
   ChevronRight,
-  Edit2,
-  Trash2,
+  ChevronDown,
   Percent,
-  Search,
-  Filter,
-  ShieldCheck
+  Trash2,
+  Edit,
+  Shield,
+  Eye,
+  Sliders,
+  Sparkles,
+  Clock
 } from 'lucide-react';
 
 interface HierarchyViewProps {
-  onOpenAddAgent: (parentAccount?: UserAccount) => void;
-  onOpenAddStore: (agentAccount?: UserAccount) => void;
+  onOpenAddAgent: (parent?: UserAccount) => void;
+  onOpenAddStore: (agent?: UserAccount) => void;
 }
 
 export const HierarchyView: React.FC<HierarchyViewProps> = ({
   onOpenAddAgent,
-  onOpenAddStore
+  onOpenAddStore,
 }) => {
-  const { currentUser, accessibleAccounts, updateCommissionRate, deleteAccount } = useApp();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [editingUserId, setEditingUserId] = useState<string | null>(null);
-  const [editingRate, setEditingRate] = useState<number>(0);
+  const {
+    currentUser,
+    accounts,
+    stores,
+    updateAccountCommission,
+    deletionRequests
+  } = useApp();
+
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
-    usr_platform: true,
+    usr_hq_admin: true,
     usr_l1_sz: true,
-    usr_l2_yhai: true
+    usr_l2_nanshan: true,
   });
 
-  const toggleExpand = (id: string) => {
-    setExpandedNodes(prev => ({ ...prev, [id]: !prev[id] }));
+  // Modal states
+  const [deleteModalState, setDeleteModalState] = useState<{
+    isOpen: boolean;
+    targetType: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER' | 'STORE';
+    targetId: string;
+    targetName: string;
+    targetDetail?: string;
+  }>({
+    isOpen: false,
+    targetType: 'STORE',
+    targetId: '',
+    targetName: '',
+  });
+
+  const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
+
+  // Edit commission modal / state
+  const [editingAgent, setEditingAgent] = useState<UserAccount | null>(null);
+  const [editRate, setEditRate] = useState<number>(0.01);
+  const [editFeeShare, setEditFeeShare] = useState<number>(0.2);
+
+  const toggleNode = (nodeId: string) => {
+    setExpandedNodes(prev => ({ ...prev, [nodeId]: !prev[nodeId] }));
   };
 
-  const handleStartEditRate = (acc: UserAccount) => {
-    setEditingUserId(acc.id);
-    setEditingRate(acc.commissionRate * 100);
+  const handleOpenDelete = (
+    type: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER' | 'STORE',
+    id: string,
+    name: string,
+    detail?: string
+  ) => {
+    setDeleteModalState({
+      isOpen: true,
+      targetType: type,
+      targetId: id,
+      targetName: name,
+      targetDetail: detail,
+    });
   };
 
-  const handleSaveRate = (userId: string) => {
-    updateCommissionRate(userId, editingRate / 100);
-    setEditingUserId(null);
+  const handleSaveCommission = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAgent) return;
+    updateAccountCommission(editingAgent.id, editRate, editFeeShare);
+    setEditingAgent(null);
   };
 
-  // Build recursive agent tree
-  const buildTree = (parentId: string | null): UserAccount[] => {
-    return accessibleAccounts.filter(a => a.parentId === parentId);
-  };
-
-  const filteredAccounts = accessibleAccounts.filter(
-    acc =>
-      acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      acc.contactName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      acc.region.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const getRoleBadge = (role: string) => {
-    switch (role) {
-      case 'PLATFORM':
-        return <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 flex items-center gap-1"><Crown className="w-3 h-3"/> 平台总部</span>;
-      case 'LEVEL_1':
-        return <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-800 flex items-center gap-1"><Building2 className="w-3 h-3"/> 一级代理 (城市合伙人)</span>;
-      case 'LEVEL_2':
-        return <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 flex items-center gap-1"><Users className="w-3 h-3"/> 二级代理 (服务商)</span>;
-      case 'PARTNER':
-        return <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1"><UserCheck className="w-3 h-3"/> 合作伙伴 (BD)</span>;
-      case 'STORE':
-        return <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800 flex items-center gap-1"><Store className="w-3 h-3"/> 商户门店</span>;
-      default:
-        return null;
+  // Find stores for a given agent
+  const getStoresForAgent = (agent: UserAccount): StoreMerchant[] => {
+    if (agent.role === 'LEVEL_1') {
+      return stores.filter(s => s.level1AgentId === agent.id && !s.level2AgentId && !s.partnerId);
     }
+    if (agent.role === 'LEVEL_2') {
+      return stores.filter(s => s.level2AgentId === agent.id && !s.partnerId);
+    }
+    if (agent.role === 'INVESTMENT_AGENT' || agent.role === 'PARTNER') {
+      return stores.filter(s => s.partnerId === agent.id);
+    }
+    return [];
   };
 
-  const renderAccountCardNode = (acc: UserAccount, depth: number = 0) => {
-    const children = buildTree(acc.id);
-    const isExpanded = expandedNodes[acc.id] ?? true;
+  // Render a Store Node at the bottom level
+  // CRITICAL REQUIREMENT 3: Remove "绑定门店" and "分润比例设置", all deletions must have confirm modal with platform audit
+  const renderStoreNode = (store: StoreMerchant) => {
+    const isPendingDel = store.status === 'pending_deletion';
 
     return (
-      <div key={acc.id} className="space-y-3">
+      <div
+        key={store.id}
+        className="ml-6 pl-4 border-l-2 border-dashed border-orange-200 py-1.5 my-1"
+      >
+        <div className="bg-white p-3.5 rounded-xl border border-gray-200/90 hover:border-orange-300 shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-orange-100 text-orange-600 rounded-lg flex-shrink-0">
+              <Store className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-gray-900 text-xs">{store.storeName}</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  {store.category}
+                </span>
+                {isPendingDel && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1">
+                    <Clock className="w-2.5 h-2.5" />
+                    平台解绑审批中
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-0.5">
+                <span className="flex items-center gap-1">
+                  <Speaker className="w-3 h-3 text-orange-500" />
+                  智能音箱: <strong className="text-gray-800 font-semibold">{store.deviceCount}套</strong>
+                </span>
+                <span>·</span>
+                <span>日均流水: <strong className="text-gray-800 font-semibold">¥{store.dailyAverageGMV}</strong></span>
+                <span>·</span>
+                <span>扣点费率: <strong className="text-orange-600 font-semibold">{(store.commissionRate * 100).toFixed(1)}%</strong></span>
+              </div>
+            </div>
+          </div>
+
+          {/* Store Actions: ONLY detail and delete modal. NO '绑定门店', NO '分润比例设置' */}
+          <div className="flex items-center gap-2 self-end sm:self-center">
+            <button
+              type="button"
+              onClick={() => setSelectedStoreDetail(store)}
+              className="px-2.5 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg text-xs font-semibold border border-gray-200 flex items-center gap-1 transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5 text-gray-500" />
+              <span>门店详情</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isPendingDel}
+              onClick={() =>
+                handleOpenDelete(
+                  'STORE',
+                  store.id,
+                  store.storeName,
+                  `所属区域: ${store.region} | 智能音箱: ${store.deviceCount}套`
+                )
+              }
+              className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-600 rounded-lg text-xs font-semibold border border-red-200 flex items-center gap-1 transition-colors"
+              title="解绑/注销门店（须提交拼就乐平台审批）"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isPendingDel ? '审批中' : '解绑门店'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Render an Agent Node (Level 1 / Level 2 / Investment Agent / Partner)
+  const renderAgentNode = (agent: UserAccount, depth = 0) => {
+    const isExpanded = !!expandedNodes[agent.id];
+    const badge = formatRoleBadge(agent.role);
+    const subAgents = accounts.filter(a => a.parentId === agent.id);
+    const boundStores = getStoresForAgent(agent);
+    const hasChildren = subAgents.length > 0 || boundStores.length > 0;
+    const isPendingDel = agent.status === 'pending_deletion';
+
+    return (
+      <div key={agent.id} className="space-y-1">
         <div
           className={`p-4 rounded-2xl border transition-all ${
-            acc.id === currentUser.id
-              ? 'bg-orange-50/80 border-orange-300 ring-2 ring-orange-400/20 shadow-sm'
-              : 'bg-white border-gray-200 hover:border-orange-200 shadow-2xs'
+            agent.id === currentUser.id
+              ? 'bg-orange-50/40 border-orange-300 shadow-xs'
+              : 'bg-white border-gray-200 hover:border-gray-300 shadow-2xs'
           }`}
-          style={{ marginLeft: `${depth * 24}px` }}
+          style={{ marginLeft: `${depth * 20}px` }}
         >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            {/* Left: Agent Info */}
             <div className="flex items-center gap-3">
-              {children.length > 0 && (
+              {hasChildren ? (
                 <button
-                  onClick={() => toggleExpand(acc.id)}
-                  className="p-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+                  type="button"
+                  onClick={() => toggleNode(agent.id)}
+                  className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
                 >
-                  {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  {isExpanded ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
                 </button>
+              ) : (
+                <div className="w-6" />
               )}
 
-              <img
-                src={acc.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
-                alt={acc.name}
-                className="w-10 h-10 rounded-xl object-cover border border-gray-200"
-              />
-
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-gray-900 text-sm">{acc.name}</span>
-                  {getRoleBadge(acc.role)}
-                  {acc.id === currentUser.id && (
-                    <span className="text-[10px] bg-orange-600 text-white font-bold px-1.5 py-0.2 rounded">
-                      当前登录
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold text-gray-900 text-sm">{agent.name}</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg} ${badge.color}`}>
+                    {agent.levelName}
+                  </span>
+                  {agent.id === currentUser.id && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600 text-white">
+                      当前登录身份
+                    </span>
+                  )}
+                  {isPendingDel && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1">
+                      <Clock className="w-2.5 h-2.5" />
+                      待平台注销审批
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-gray-500 mt-0.5 flex items-center gap-3">
-                  <span>负责人: <strong>{acc.contactName}</strong> ({acc.phone})</span>
-                  <span>区域: <strong>{acc.region}</strong></span>
-                  <span>城市类别: <strong>{acc.cityTier}</strong></span>
+
+                <div className="flex items-center gap-3 text-xs text-gray-500 flex-wrap">
+                  <span>账号/手机: <strong className="text-gray-700 font-semibold">{agent.phone}</strong></span>
+                  <span>·</span>
+                  <span>负责区域: <strong className="text-gray-700 font-semibold">{agent.region}</strong></span>
+                  <span>·</span>
+                  <span>
+                    分润费率: <strong className="text-orange-600 font-bold font-mono">{(agent.commissionRate * 100).toFixed(2)}% GMV</strong>
+                    {agent.serviceFeeShareRate && (
+                      <span className="text-blue-600 font-semibold ml-1">
+                        ({(agent.serviceFeeShareRate * 100).toFixed(0)}% 扣点池)
+                      </span>
+                    )}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Split Rate & Metrics & Action Controls */}
-            <div className="flex items-center gap-4 border-t md:border-t-0 pt-3 md:pt-0 border-gray-100">
-              <div className="text-right">
-                <div className="text-[10px] text-gray-400">分润比例 %</div>
-                {editingUserId === acc.id ? (
-                  <div className="flex items-center gap-1 mt-0.5">
-                    <input
-                      type="number"
-                      value={editingRate}
-                      onChange={e => setEditingRate(Number(e.target.value))}
-                      className="w-16 px-1.5 py-0.5 text-xs font-bold border border-orange-400 rounded focus:outline-none"
-                    />
-                    <button
-                      onClick={() => handleSaveRate(acc.id)}
-                      className="text-xs text-white bg-orange-600 px-2 py-0.5 rounded font-medium hover:bg-orange-700"
-                    >
-                      保存
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1 justify-end">
-                    <span className="text-sm font-black text-orange-600">
-                      {(acc.commissionRate * 100).toFixed(0)}%
-                    </span>
-                    {currentUser.role === 'PLATFORM' || currentUser.id === acc.parentId ? (
-                      <button
-                        onClick={() => handleStartEditRate(acc)}
-                        className="text-gray-400 hover:text-orange-600 p-0.5"
-                        title="调高/降低分润"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                    ) : null}
-                  </div>
-                )}
-              </div>
-
-              <div className="text-right hidden sm:block">
-                <div className="text-[10px] text-gray-400">管辖门店 / 累计收益</div>
-                <div className="text-xs font-bold text-gray-800">
-                  {acc.storesCount}家 / ¥{acc.totalEarned.toLocaleString()}
+            {/* Right: Metrics & Actions */}
+            <div className="flex items-center gap-4 self-end lg:self-center">
+              <div className="text-right text-xs pr-2 border-r border-gray-100 hidden sm:block">
+                <div className="text-gray-400 text-[10px]">直辖门店 / 音箱</div>
+                <div className="font-bold text-gray-800">
+                  {agent.storeCount} 家 / <span className="text-orange-600">{agent.deviceCount} 套</span>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-1.5">
-                {acc.role !== 'STORE' && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {/* Add Sub Agent (Available for HQ, L1, L2) */}
+                {(agent.role === 'HEADQUARTERS' || agent.role === 'LEVEL_1' || agent.role === 'LEVEL_2') && (
                   <button
-                    onClick={() => onOpenAddAgent(acc)}
-                    className="px-2.5 py-1 text-xs font-medium bg-orange-50 text-orange-700 hover:bg-orange-100 rounded-lg border border-orange-200 transition-colors flex items-center gap-1"
+                    type="button"
+                    onClick={() => onOpenAddAgent(agent)}
+                    className="px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-lg text-xs font-semibold border border-orange-200 flex items-center gap-1 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    加代理
+                    <span>开设下级</span>
                   </button>
                 )}
+
+                {/* Add Store */}
                 <button
-                  onClick={() => onOpenAddStore(acc)}
-                  className="px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg transition-colors flex items-center gap-1"
+                  type="button"
+                  onClick={() => onOpenAddStore(agent)}
+                  className="px-2.5 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg text-xs font-semibold border border-gray-200 flex items-center gap-1 transition-colors"
                 >
-                  <Store className="w-3.5 h-3.5" />
-                  绑门店
+                  <Store className="w-3.5 h-3.5 text-gray-500" />
+                  <span>添加门店</span>
                 </button>
-                {currentUser.role === 'PLATFORM' && acc.id !== 'usr_platform' && (
+
+                {/* Edit Commission */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAgent(agent);
+                    setEditRate(agent.commissionRate);
+                    setEditFeeShare(agent.serviceFeeShareRate || 0.2);
+                  }}
+                  className="px-2.5 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg text-xs font-semibold border border-gray-200 flex items-center gap-1 transition-colors"
+                  title="调整该代理的分账扣点比例"
+                >
+                  <Percent className="w-3.5 h-3.5 text-gray-500" />
+                  <span>分润比例</span>
+                </button>
+
+                {/* Delete / Dissociate with Platform Approval */}
+                {agent.role !== 'HEADQUARTERS' && (
                   <button
-                    onClick={() => deleteAccount(acc.id)}
-                    className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50"
-                    title="移除该节点"
+                    type="button"
+                    disabled={isPendingDel}
+                    onClick={() =>
+                      handleOpenDelete(
+                        agent.role as 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER',
+                        agent.id,
+                        agent.name,
+                        `层级: ${agent.levelName} | 区域: ${agent.region} | 绑定门店: ${agent.storeCount}家`
+                      )
+                    }
+                    className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded-lg transition-colors"
+                    title="解绑/注销代理（需提交平台总部审批）"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -206,67 +328,168 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
           </div>
         </div>
 
-        {/* Child Sub-agents recursively */}
-        {isExpanded && children.length > 0 && (
-          <div className="space-y-3 relative before:absolute before:left-3 before:top-0 before:bottom-3 before:w-0.5 before:bg-orange-200/60">
-            {children.map(child => renderAccountCardNode(child, depth + 1))}
+        {/* Children Render when expanded */}
+        {isExpanded && (
+          <div className="space-y-1 pt-1">
+            {/* Direct Stores under this node */}
+            {boundStores.map(s => renderStoreNode(s))}
+
+            {/* Sub Agents */}
+            {subAgents.map(child => renderAgentNode(child, depth + 1))}
           </div>
         )}
       </div>
     );
   };
 
+  // Top level roots
+  const rootAccounts = currentUser.role === 'HEADQUARTERS'
+    ? accounts.filter(a => a.role === 'HEADQUARTERS' || a.role === 'LEVEL_1')
+    : currentUser.role === 'LEVEL_1'
+    ? accounts.filter(a => a.id === currentUser.id)
+    : currentUser.role === 'LEVEL_2'
+    ? accounts.filter(a => a.id === currentUser.id)
+    : accounts.filter(a => a.id === currentUser.id);
+
   return (
     <div className="space-y-6">
-      {/* Top Header & Search Bar */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header and Explanation */}
+      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
             <Network className="w-5 h-5 text-orange-600" />
-            代理与合作伙伴架构树 (多级隔离视图)
+            代理与合作伙伴架构树 (多级分润链路)
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            层级关系: 平台总部 ➔ 一级代理商(城市合伙人) ➔ 二级代理商(服务商) ➔ 合作伙伴(BD) ➔ 签约商户门店
+            拼就乐规范：包含一级城市合伙人、二级服务商、招商代理、合作伙伴与实体餐饮门店
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="搜索代理名称/负责人/区域..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="pl-9 pr-4 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 w-64"
-            />
-          </div>
-
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => onOpenAddAgent()}
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-xl transition-colors shadow-xs flex items-center gap-1.5 shrink-0"
+            className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            新增直属代理
+            <span>新增渠道代理</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenAddStore()}
+            className="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
+          >
+            <Store className="w-4 h-4" />
+            <span>添加商户门店</span>
           </button>
         </div>
       </div>
 
-      {/* Main Agent Tree Cards */}
-      <div className="space-y-4">
-        {searchTerm ? (
-          <div className="space-y-3">
-            <div className="text-xs text-gray-500 font-medium">搜索结果 ({filteredAccounts.length}条):</div>
-            {filteredAccounts.map(acc => renderAccountCardNode(acc, 0))}
-          </div>
-        ) : (
-          buildTree(currentUser.parentId || null).length > 0 ? (
-            buildTree(currentUser.parentId || null).map(topAcc => renderAccountCardNode(topAcc, 0))
-          ) : (
-            renderAccountCardNode(currentUser, 0)
-          )
-        )}
+      {/* Rules Notice */}
+      <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1">
+        <div className="font-bold flex items-center gap-1.5 text-amber-800">
+          <Shield className="w-4 h-4 text-amber-600" />
+          <span>拼就乐平台架构与风控管理规范：</span>
+        </div>
+        <p className="text-[11px] text-amber-800/90 leading-relaxed">
+          1. <strong>底层商户门店</strong>：作为交易消费终端，仅展示营业流水与智能音箱配置，不设下级绑定与二次分润；<br />
+          2. <strong>层级注销解绑审批</strong>：所有代理商及门店的注销均设有严格弹窗确认，并须提交至平台总部审核通过后方可执行。
+        </p>
       </div>
+
+      {/* Tree Architecture List */}
+      <div className="space-y-3">
+        {rootAccounts.map(root => renderAgentNode(root, 0))}
+      </div>
+
+      {/* Edit Commission Modal */}
+      {editingAgent && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 animate-in fade-in zoom-in-95">
+            <h3 className="font-bold text-gray-900 text-base mb-1">
+              调整代理商分账扣点与分润比例
+            </h3>
+            <p className="text-xs text-gray-500 mb-4">
+              对象：<strong className="text-gray-900 font-semibold">{editingAgent.name}</strong> ({editingAgent.levelName})
+            </p>
+
+            <form onSubmit={handleSaveCommission} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  门店交易流水提成率 (GMV %)
+                </label>
+                <input
+                  type="number"
+                  step="0.001"
+                  min="0.001"
+                  max="0.05"
+                  required
+                  value={editRate}
+                  onChange={e => setEditRate(Number(e.target.value))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl font-bold text-orange-600 text-sm"
+                />
+                <span className="text-[11px] text-gray-500 block mt-1">
+                  当前设定：{(editRate * 100).toFixed(2)}%
+                </span>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  技术服务费池分成比 (可选)
+                </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="0.05"
+                  max="1.0"
+                  value={editFeeShare}
+                  onChange={e => setEditFeeShare(Number(e.target.value))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl font-bold text-blue-600 text-sm"
+                />
+                <span className="text-[11px] text-gray-500 block mt-1">
+                  当前设定：{(editFeeShare * 100).toFixed(0)}%
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingAgent(null)}
+                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs"
+                >
+                  保存更新
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Store Detail Modal */}
+      <StoreDetailModal
+        isOpen={!!selectedStoreDetail}
+        onClose={() => setSelectedStoreDetail(null)}
+        store={selectedStoreDetail}
+        onOpenDelete={(s) =>
+          handleOpenDelete('STORE', s.id, s.storeName, `所属区域: ${s.region} | 智能音箱: ${s.deviceCount}套`)
+        }
+      />
+
+      {/* Universal Delete & Platform Approval Confirm Modal */}
+      <DeleteConfirmModal
+        isOpen={deleteModalState.isOpen}
+        onClose={() => setDeleteModalState(prev => ({ ...prev, isOpen: false }))}
+        targetType={deleteModalState.targetType}
+        targetId={deleteModalState.targetId}
+        targetName={deleteModalState.targetName}
+        targetDetail={deleteModalState.targetDetail}
+      />
     </div>
   );
 };

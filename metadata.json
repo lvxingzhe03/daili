@@ -1,6 +1,8 @@
 {
-  "name": "拼就乐 - 代理商管理系统",
-  "description": "拼就乐本地生活餐饮平台代理商与合作伙伴多级分润管理系统，包含层级权限隔离、收益结算、招商政策测算、门店管理与双端界面。",
+  "name": "拼就乐代理商管理系统",
+  "description": "拼就乐线上线下本地生活餐饮多级代理分润结算与商户门店管理平台，支持总部/一级城市代理/二级服务商/招商代理/合作伙伴四级链路与分账扣点测算。",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

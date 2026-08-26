@@ -1,16 +1,14 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
+import { formatRoleBadge } from '../utils/permissionUtils';
 import {
-  Users,
-  Building2,
-  Store,
-  Crown,
-  UserCheck,
   Smartphone,
   Monitor,
-  PlusCircle,
-  ShieldAlert,
-  ChevronDown
+  Zap,
+  ChevronDown,
+  Store,
+  Layers,
+  Sparkles
 } from 'lucide-react';
 
 interface TopBarProps {
@@ -19,142 +17,111 @@ interface TopBarProps {
 }
 
 export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }) => {
-  const { currentUser, accounts, switchUser, viewMode, setViewMode } = useApp();
+  const {
+    currentUser,
+    accounts,
+    switchUser,
+    viewMode,
+    setViewMode,
+    simulateOrder,
+  } = useApp();
 
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case 'PLATFORM':
-        return <Crown className="w-4 h-4 text-amber-500" />;
-      case 'LEVEL_1':
-        return <Building2 className="w-4 h-4 text-orange-600" />;
-      case 'LEVEL_2':
-        return <Users className="w-4 h-4 text-blue-600" />;
-      case 'PARTNER':
-        return <UserCheck className="w-4 h-4 text-emerald-600" />;
-      case 'STORE':
-        return <Store className="w-4 h-4 text-purple-600" />;
-      default:
-        return <Users className="w-4 h-4" />;
-    }
-  };
-
-  const getRoleBadgeStyle = (role: string) => {
-    switch (role) {
-      case 'PLATFORM':
-        return 'bg-amber-100 text-amber-800 border-amber-300';
-      case 'LEVEL_1':
-        return 'bg-orange-100 text-orange-800 border-orange-300';
-      case 'LEVEL_2':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
-      case 'PARTNER':
-        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
-      case 'STORE':
-        return 'bg-purple-100 text-purple-800 border-purple-300';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-300';
-    }
-  };
+  const currentBadge = formatRoleBadge(currentUser.role);
 
   return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand & Title */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 via-amber-500 to-red-500 flex items-center justify-center text-white font-black text-xl shadow-md">
-              拼
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-bold text-gray-900 text-lg tracking-tight">拼就乐</h1>
-                <span className="text-xs bg-orange-50 text-orange-600 font-semibold px-2 py-0.5 rounded-full border border-orange-200">
-                  代理商与合作伙伴管理
+    <header className="w-full bg-white/95 backdrop-blur-md border-b border-gray-200 sticky top-0 z-40 shadow-2xs">
+      <div className="w-full px-5 py-2.5 flex items-center justify-between gap-3 flex-nowrap whitespace-nowrap">
+        {/* Left: Brand Identity */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600 flex items-center justify-center text-white font-black text-lg shadow-xs tracking-tight shrink-0">
+            拼
+          </div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-sm md:text-base font-black text-gray-900 tracking-tight">
+              拼就乐 · 代理商全链路管理系统
+            </h1>
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 shrink-0">
+              本地生活线下餐饮
+            </span>
+          </div>
+        </div>
+
+        {/* Center: Role Switcher & Simulation */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Simulate Live Order Button */}
+          <button
+            type="button"
+            onClick={simulateOrder}
+            className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-all active:scale-95 shrink-0"
+            title="模拟一笔门店顾客扫码就餐点单与分账分润"
+          >
+            <Zap className="w-3.5 h-3.5 fill-current animate-pulse text-amber-100" />
+            <span>模拟实时分账订单</span>
+          </button>
+
+          {/* Role Switcher Dropdown */}
+          <div className="flex items-center bg-gray-100/90 p-1 rounded-xl border border-gray-200 shrink-0">
+            <span className="text-[11px] font-semibold text-gray-500 px-2 hidden lg:inline">
+              身份视角:
+            </span>
+            <select
+              value={currentUser.id}
+              onChange={e => switchUser(e.target.value)}
+              aria-label="模拟切换用户身份"
+              className="text-xs font-bold text-gray-900 bg-white border border-gray-300 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer max-w-[210px] truncate"
+            >
+              {accounts.map(acc => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.role === 'HEADQUARTERS' ? '🏢 [平台总部] ' : acc.role === 'LEVEL_1' ? '🥇 [一级代理] ' : acc.role === 'LEVEL_2' ? '🥈 [二级服务商] ' : acc.role === 'INVESTMENT_AGENT' ? '🤝 [招商代理] ' : '👥 [合作伙伴] '}
+                  {acc.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Right: Dual View (PC / Mobile) & User Status */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {/* PC / Mobile Toggle */}
+          <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200 shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode('PC')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                viewMode === 'PC'
+                  ? 'bg-white text-gray-900 shadow-2xs'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              <span>PC工作台</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('MOBILE')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                viewMode === 'MOBILE'
+                  ? 'bg-orange-600 text-white shadow-2xs'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>移动端预览</span>
+            </button>
+          </div>
+
+          {/* User Status Chip */}
+          <div className="flex items-center gap-2 pl-2.5 border-l border-gray-200 shrink-0">
+            <div className="text-right text-xs">
+              <div className="font-bold text-gray-900 leading-tight flex items-center justify-end gap-1.5">
+                <span className="truncate max-w-[130px]">{currentUser.name}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${currentBadge.bg} ${currentBadge.color}`}>
+                  {currentUser.levelName.split(' ')[0]}
                 </span>
               </div>
-              <p className="text-xs text-gray-500 hidden sm:block">
-                餐饮0费用入驻 · 订单分润 · 多层级代理数据隔离体系
-              </p>
-            </div>
-          </div>
-
-          {/* Center: Interactive Persona Role Switcher */}
-          <div className="flex items-center gap-2 bg-gray-50 p-1.5 rounded-xl border border-gray-200">
-            <span className="text-xs font-medium text-gray-500 px-2 flex items-center gap-1">
-              <ShieldAlert className="w-3.5 h-3.5 text-orange-500" />
-              当前登录:
-            </span>
-            <div className="relative inline-block">
-              <select
-                value={currentUser.id}
-                onChange={e => switchUser(e.target.value)}
-                className="appearance-none bg-white text-xs font-semibold text-gray-800 pl-8 pr-8 py-1.5 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs cursor-pointer"
-              >
-                {accounts.map(acc => (
-                  <option key={acc.id} value={acc.id}>
-                    [{acc.levelName.split(' ')[0]}] {acc.name} ({acc.contactName})
-                  </option>
-                ))}
-              </select>
-              <div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                {getRoleIcon(currentUser.role)}
+              <div className="text-[11px] text-gray-500 font-mono mt-0.5">
+                可提余额: <strong className="text-orange-600 font-black">¥{currentUser.balance.toLocaleString()}</strong>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-
-            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border hidden md:inline-block ${getRoleBadgeStyle(currentUser.role)}`}>
-              {currentUser.role === 'PLATFORM' && '看全盘数据'}
-              {currentUser.role === 'LEVEL_1' && '看本一级及下辖数据'}
-              {currentUser.role === 'LEVEL_2' && '看本二级及属下BD门店'}
-              {currentUser.role === 'PARTNER' && '仅看拓展门店分润'}
-              {currentUser.role === 'STORE' && '仅看门店订单账单'}
-            </span>
-          </div>
-
-          {/* Right Actions: Add Agent/Store & Dual View Switcher */}
-          <div className="flex items-center gap-3">
-            {currentUser.role !== 'STORE' && (
-              <div className="hidden sm:flex items-center gap-2">
-                <button
-                  onClick={onOpenAddAgent}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition-colors shadow-xs"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  新增下级代理
-                </button>
-                <button
-                  onClick={onOpenAddStore}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-lg transition-colors"
-                >
-                  <Store className="w-3.5 h-3.5" />
-                  报备门店
-                </button>
-              </div>
-            )}
-
-            {/* View Mode Toggle */}
-            <div className="flex items-center bg-gray-100 p-1 rounded-lg border border-gray-200">
-              <button
-                onClick={() => setViewMode('PC')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
-                  viewMode === 'PC'
-                    ? 'bg-white text-gray-900 shadow-xs font-semibold'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <Monitor className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">PC后台</span>
-              </button>
-              <button
-                onClick={() => setViewMode('MOBILE')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
-                  viewMode === 'MOBILE'
-                    ? 'bg-white text-gray-900 shadow-xs font-semibold'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <Smartphone className="w-3.5 h-3.5 text-orange-600" />
-                <span className="hidden md:inline">移动APP</span>
-              </button>
             </div>
           </div>
         </div>
@@ -162,3 +129,4 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }
     </header>
   );
 };
+

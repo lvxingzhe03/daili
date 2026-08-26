@@ -1,31 +1,35 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { PCNavTab } from './Sidebar';
 import {
+  Wallet,
   TrendingUp,
-  DollarSign,
   Store,
   Speaker,
   Users,
-  ShieldCheck,
   ArrowUpRight,
   Plus,
-  Building,
-  Award
+  Zap,
+  ChevronRight,
+  ShieldCheck,
+  Percent,
+  Clock,
+  ArrowDownRight
 } from 'lucide-react';
 import {
-  ResponsiveContainer,
   AreaChart,
   Area,
   XAxis,
   YAxis,
-  Tooltip,
   CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
   BarChart,
   Bar
 } from 'recharts';
 
 interface DashboardViewProps {
-  onNavigate: (tab: 'hierarchy' | 'stores' | 'settlement' | 'policy') => void;
+  onNavigate: (tab: PCNavTab) => void;
   onOpenAddAgent: () => void;
   onOpenAddStore: () => void;
   onOpenWithdraw: () => void;
@@ -35,294 +39,334 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
   onOpenAddAgent,
   onOpenAddStore,
-  onOpenWithdraw
+  onOpenWithdraw,
 }) => {
-  const { currentUser, accessibleAccounts, accessibleStores, accessibleOrders, userMetrics } = useApp();
+  const {
+    currentUser,
+    userMetrics,
+    accessibleStores,
+    accessibleSubAccounts,
+    splitOrders,
+    simulateOrder
+  } = useApp();
 
-  // Chart Mock Trend Data based on accessible orders
-  const revenueTrendData = [
-    { day: '05-14', gmv: 32000, revenue: 2560 },
-    { day: '05-15', gmv: 45000, revenue: 3600 },
-    { day: '05-16', gmv: 38000, revenue: 3040 },
-    { day: '05-17', gmv: 52000, revenue: 4160 },
-    { day: '05-18', gmv: 68000, revenue: 5440 },
-    { day: '05-19', gmv: 74000, revenue: 5920 },
-    { day: '05-20', gmv: 89000, revenue: 7120 }
-  ];
-
-  const categoryDistribution = [
-    { category: '饮品甜品', stores: 4, gmv: 415000 },
-    { category: '特色烧烤', stores: 2, gmv: 340000 },
-    { category: '火锅餐饮', stores: 3, gmv: 475000 },
-    { category: '生鲜水果', stores: 2, gmv: 210000 }
+  // Mock trend data
+  const trendData = [
+    { date: '08-20', gmv: 32000, commission: 890, orders: 340 },
+    { date: '08-21', gmv: 38500, commission: 1040, orders: 410 },
+    { date: '08-22', gmv: 42000, commission: 1180, orders: 460 },
+    { date: '08-23', gmv: 49000, commission: 1420, orders: 530 },
+    { date: '08-24', gmv: 56000, commission: 1680, orders: 610 },
+    { date: '08-25', gmv: 63000, commission: 1910, orders: 690 },
+    { date: '08-26', gmv: userMetrics.todayGMV, commission: Math.round(userMetrics.todayGMV * currentUser.commissionRate), orders: userMetrics.todayOrders },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Role & Data Isolation Notice Header Banner */}
-      <div className="bg-gradient-to-r from-orange-600 via-amber-600 to-red-600 text-white rounded-2xl p-6 shadow-md relative overflow-hidden">
-        <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <ShieldCheck className="w-5 h-5 text-amber-200" />
-              <span className="text-xs bg-white/20 backdrop-blur-md text-white font-medium px-2.5 py-0.5 rounded-full border border-white/30">
-                数据隔离保护模式已生效
+      {/* Top Banner / Welcome with Quick Actions */}
+      <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 rounded-3xl p-6 text-white shadow-md relative overflow-hidden">
+        <div className="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-white/20 backdrop-blur-md text-white border border-white/30">
+                {currentUser.levelName}
+              </span>
+              <span className="text-xs text-orange-100 font-medium">
+                {currentUser.region}
               </span>
             </div>
-            <h2 className="text-xl font-bold">
-              欢迎回来，{currentUser.name}
+            <h2 className="text-2xl font-black tracking-tight">
+              {currentUser.name}
             </h2>
-            <p className="text-xs text-orange-100 mt-1 max-w-2xl">
-              您当前身份为 <strong className="text-white underline">{currentUser.levelName}</strong>。
-              {currentUser.role === 'PLATFORM' && '您拥有全国最高级别权限，可查看全盘GMV、全局代理商与门店分润。'}
-              {currentUser.role === 'LEVEL_1' && '您正在查看本一级代理辖区及下属服务商、BD与签约门店的透视数据。'}
-              {currentUser.role === 'LEVEL_2' && '您正在查看本服务商辖区下的渠道BD与合作门店收益分润。'}
-              {currentUser.role === 'PARTNER' && '您正在查看您个人拓展发展的连锁与独家门店订单分润。'}
-              {currentUser.role === 'STORE' && '您正在查看本店的桌面喇叭餐牌订单与净收入账单。'}
+            <p className="text-xs text-orange-100 max-w-xl leading-relaxed">
+              拼就乐本地生活餐饮数字化中枢 · 智能桌牌音箱收款播报与多级分账体系，支持一级城市合伙人、二级服务商、招商代理及合作伙伴无缝协同。
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {currentUser.role !== 'STORE' && (
-              <button
-                onClick={onOpenAddAgent}
-                className="px-3.5 py-2 text-xs font-semibold bg-white text-orange-700 hover:bg-orange-50 rounded-xl transition-all shadow-sm flex items-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                新增代理商
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={onOpenWithdraw}
-              className="px-3.5 py-2 text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-gray-900 rounded-xl transition-all shadow-sm flex items-center gap-1.5"
+              className="px-4 py-2.5 bg-white text-orange-700 hover:bg-orange-50 font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
             >
-              <DollarSign className="w-4 h-4" />
-              收益提现
+              <Wallet className="w-4 h-4" />
+              <span>收益提现</span>
             </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Top 4 Core Metrics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Today Revenue */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs relative overflow-hidden">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">今日分润收益</span>
-            <span className="p-2 bg-orange-50 text-orange-600 rounded-xl">
-              <TrendingUp className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-gray-900">
-              ¥{userMetrics.todayRevenue.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
-            </span>
-            <span className="text-xs font-bold text-emerald-600 flex items-center">
-              +18.4% <ArrowUpRight className="w-3 h-3" />
-            </span>
-          </div>
-          <div className="text-[11px] text-gray-400 mt-2">
-            我的分润比例: {(currentUser.commissionRate * 100).toFixed(0)}%
-          </div>
-        </div>
-
-        {/* Metric 2: Total Revenue / Wallet Balance */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">累计已结算收益</span>
-            <span className="p-2 bg-amber-50 text-amber-600 rounded-xl">
-              <DollarSign className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-black text-gray-900">
-              ¥{userMetrics.totalRevenue.toLocaleString()}
-            </span>
             <button
-              onClick={onOpenWithdraw}
-              className="text-xs font-semibold text-orange-600 hover:underline"
+              type="button"
+              onClick={onOpenAddStore}
+              className="px-4 py-2.5 bg-orange-950/40 hover:bg-orange-950/60 text-white font-bold text-xs rounded-xl border border-white/20 backdrop-blur-md transition-all flex items-center gap-1.5"
             >
-              提现
-            </button>
-          </div>
-          <div className="text-[11px] text-gray-400 mt-2">
-            当前可提现余额: <strong className="text-gray-700">¥{currentUser.balance.toLocaleString()}</strong>
-          </div>
-        </div>
-
-        {/* Metric 3: Managed Stores GMV */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">管辖门店总GMV</span>
-            <span className="p-2 bg-blue-50 text-blue-600 rounded-xl">
               <Store className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-gray-900">
-              ¥{userMetrics.accessibleGMV.toLocaleString()}
-            </span>
-            <span className="text-xs font-bold text-blue-600">
-              {userMetrics.storesCount} 家门店
-            </span>
-          </div>
-          <div className="text-[11px] text-gray-400 mt-2">
-            已上线桌牌设备: <strong className="text-gray-700">{userMetrics.totalDevicesCount} 套</strong>
-          </div>
-        </div>
-
-        {/* Metric 4: Downline Agents & Partners Count */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-500">下辖代理/BD人员</span>
-            <span className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
-              <Users className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-black text-gray-900">
-              {userMetrics.subAgentsCount} 人
-            </span>
-            <button
-              onClick={() => onNavigate('hierarchy')}
-              className="text-xs font-semibold text-orange-600 hover:underline"
-            >
-              查看架构树
+              <span>新增签约门店</span>
             </button>
-          </div>
-          <div className="text-[11px] text-gray-400 mt-2">
-            涵盖服务商与合伙人居间者
           </div>
         </div>
       </div>
 
-      {/* Revenue Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart 1: Revenue & GMV Trend */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-bold text-gray-900 text-sm">近7日GMV与收益分润趋势</h3>
-              <p className="text-xs text-gray-500">平台订单流转计算后的实际到账分润</p>
+      {/* KPI Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Balance */}
+        <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-500">可提现账户余额</span>
+            <div className="p-2 bg-orange-50 text-orange-600 rounded-xl">
+              <Wallet className="w-4 h-4" />
             </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="flex items-center gap-1 text-gray-600">
-                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block" /> 对应分润
-              </span>
-              <span className="flex items-center gap-1 text-gray-600">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block" /> 门店GMV
+          </div>
+          <div className="space-y-1">
+            <div className="text-2xl font-black text-gray-900 font-mono tracking-tight">
+              ¥{currentUser.balance.toLocaleString()}
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-gray-500">
+              <span>累计总收入: ¥{currentUser.totalIncome.toLocaleString()}</span>
+              <span className="text-emerald-600 font-semibold flex items-center">
+                +14.2% <ArrowUpRight className="w-3 h-3" />
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Card 2: Monthly GMV */}
+        <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-500">本月团队流水 (GMV)</span>
+            <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-2xl font-black text-gray-900 font-mono tracking-tight">
+              ¥{userMetrics.monthGMV.toLocaleString()}
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-gray-500">
+              <span>今日预估流水: ¥{userMetrics.todayGMV.toLocaleString()}</span>
+              <span className="text-emerald-600 font-semibold flex items-center">
+                +8.6% <ArrowUpRight className="w-3 h-3" />
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: Stores & Devices */}
+        <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-500">入驻商户与智能音箱</span>
+            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+              <Speaker className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-black text-gray-900 font-mono tracking-tight">
+                {userMetrics.storesCount}
+              </span>
+              <span className="text-xs text-gray-500 font-medium">家门店</span>
+              <span className="text-gray-300">/</span>
+              <span className="text-lg font-bold text-orange-600 font-mono">
+                {userMetrics.devicesCount}
+              </span>
+              <span className="text-xs text-gray-500">套音箱</span>
+            </div>
+            <div className="text-[11px] text-gray-500 flex items-center justify-between">
+              <span>0元免押全量铺设</span>
+              <span className="text-emerald-600 font-semibold">100% 在线</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 4: Sub Agents */}
+        <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-500">下级渠道与招商网络</span>
+            <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
+              <Users className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-2xl font-black text-gray-900 font-mono tracking-tight">
+              {userMetrics.subAgentsCount}
+              <span className="text-xs font-normal text-gray-500 ml-1">人/主体</span>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-gray-500">
+              <span>提成费率: {(currentUser.commissionRate * 100).toFixed(2)}%</span>
+              <button
+                type="button"
+                onClick={() => onNavigate('hierarchy')}
+                className="text-orange-600 font-semibold hover:underline flex items-center"
+              >
+                查看架构 <ChevronRight className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Chart Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main GMV & Split Trend */}
+        <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-gray-900 text-sm">
+                近7日扫码流水与分润收益趋势
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                基于线下门店智能桌牌音箱实时收款数据
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+                <span className="text-gray-600 font-medium">GMV流水 (元)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                <span className="text-gray-600 font-medium">代理分润所得 (元)</span>
+              </div>
+            </div>
+          </div>
+
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueTrendData}>
+              <AreaChart data={trendData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ea580c" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#ea580c" stopOpacity={0.0} />
+                  <linearGradient id="colorGmv" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f97316" stopOpacity={0.2} />
+                    <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="colorCommission" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
                 <Tooltip
-                  formatter={(value: any) => [`¥${Number(value).toLocaleString()}`, '']}
-                  contentStyle={{ backgroundColor: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '12px', color: '#fff', fontSize: '11px' }}
                 />
-                <Area type="monotone" dataKey="revenue" name="分润收益" stroke="#ea580c" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRevenue)" />
+                <Area type="monotone" dataKey="gmv" stroke="#f97316" strokeWidth={2.5} fillOpacity={1} fill="url(#colorGmv)" />
+                <Area type="monotone" dataKey="commission" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorCommission)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Chart 2: Category Distribution */}
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
-          <div className="mb-4">
-            <h3 className="font-bold text-gray-900 text-sm">辖区门店业态划分</h3>
-            <p className="text-xs text-gray-500">餐饮细分品类及贡献GMV占比</p>
+        {/* Right Side: Store Category & Split Breakdown */}
+        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between space-y-4">
+          <div>
+            <h3 className="font-bold text-gray-900 text-sm">
+              门店品类结构与出单热度
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              各餐饮业态桌牌音箱平均客单与翻台率
+            </p>
           </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryDistribution} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#64748b' }} />
-                <YAxis dataKey="category" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#334155' }} width={70} />
-                <Tooltip formatter={(val: any) => [`¥${Number(val).toLocaleString()}`, '贡献GMV']} />
-                <Bar dataKey="gmv" radius={[0, 8, 8, 0]} fill="#f97316" />
-              </BarChart>
-            </ResponsiveContainer>
+
+          <div className="space-y-3">
+            {[
+              { category: '饮品甜品', ratio: 38, avgGmv: '¥22/单', color: 'bg-amber-500' },
+              { category: '特色烧烤', ratio: 26, avgGmv: '¥88/单', color: 'bg-orange-500' },
+              { category: '火锅餐饮', ratio: 20, avgGmv: '¥125/单', color: 'bg-red-500' },
+              { category: '生鲜水果/快餐', ratio: 16, avgGmv: '¥45/单', color: 'bg-emerald-500' },
+            ].map(item => (
+              <div key={item.category} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-gray-700">{item.category}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 font-mono text-[11px]">{item.avgGmv}</span>
+                    <span className="font-bold text-gray-900">{item.ratio}%</span>
+                  </div>
+                </div>
+                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full ${item.color} rounded-full`}
+                    style={{ width: `${item.ratio}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-orange-50 p-3 rounded-xl border border-orange-200 text-[11px] text-orange-900 flex items-center justify-between">
+            <span className="font-semibold">实时扫码订单模拟</span>
+            <button
+              type="button"
+              onClick={simulateOrder}
+              className="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg text-xs flex items-center gap-1"
+            >
+              <Zap className="w-3 h-3" />
+              点单试算
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Downstream Accounts Penetration Quick Table */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+      {/* Recent Split Orders Table */}
+      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-              <Building className="w-4 h-4 text-orange-600" />
-              直属与下辖代理商汇总 (可穿透视图)
+              <Clock className="w-4 h-4 text-orange-600" />
+              最新扫码就餐分账流水记录 (实时到账)
             </h3>
-            <p className="text-xs text-gray-500">按层级数据隔离计算，仅展示当前身份可管辖的代理与伙伴</p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              各级代理根据“门店系统业务套件-分账扣点”费率即时拆账结算
+            </p>
           </div>
           <button
-            onClick={() => onNavigate('hierarchy')}
-            className="text-xs font-semibold text-orange-600 hover:text-orange-700 hover:underline flex items-center gap-1"
+            type="button"
+            onClick={() => onNavigate('settlement')}
+            className="text-xs font-bold text-orange-600 hover:underline flex items-center gap-1"
           >
-            管理完整层级树 <ArrowUpRight className="w-3.5 h-3.5" />
+            查看全部结算明细 <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200">
-              <tr>
-                <th className="px-5 py-3">代理名称/负责人</th>
-                <th className="px-5 py-3">角色等级</th>
-                <th className="px-5 py-3">所属区域</th>
-                <th className="px-5 py-3 text-center">分润比例</th>
-                <th className="px-5 py-3 text-right">管辖门店</th>
-                <th className="px-5 py-3 text-right">累计成交GMV</th>
-                <th className="px-5 py-3 text-right">已赚分润</th>
-                <th className="px-5 py-3 text-center">状态</th>
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
+                <th className="py-2.5 px-3 rounded-l-lg">订单号 / 时间</th>
+                <th className="py-2.5 px-3">就餐门店</th>
+                <th className="py-2.5 px-3">订单金额 (GMV)</th>
+                <th className="py-2.5 px-3">总扣点服务费</th>
+                <th className="py-2.5 px-3">一级代理分成</th>
+                <th className="py-2.5 px-3">二级服务商</th>
+                <th className="py-2.5 px-3">招商/伙伴分成</th>
+                <th className="py-2.5 px-3 rounded-r-lg">商户实际到账</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-gray-700">
-              {accessibleAccounts.map(acc => (
-                <tr key={acc.id} className="hover:bg-orange-50/50 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-xs">
-                        {acc.contactName.slice(0, 1)}
-                      </div>
-                      <div>
-                        <div className="font-bold text-gray-900">{acc.name}</div>
-                        <div className="text-[11px] text-gray-400">{acc.phone}</div>
-                      </div>
-                    </div>
+            <tbody className="divide-y divide-gray-100">
+              {splitOrders.slice(0, 5).map(order => (
+                <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
+                  <td className="py-3 px-3">
+                    <span className="font-mono font-bold text-gray-900 block">{order.orderNo}</span>
+                    <span className="text-[10px] text-gray-400">{order.createdAt}</span>
                   </td>
-                  <td className="px-5 py-3.5">
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-800 border border-gray-200">
-                      {acc.levelName}
-                    </span>
+                  <td className="py-3 px-3">
+                    <span className="font-bold text-gray-800">{order.storeName}</span>
                   </td>
-                  <td className="px-5 py-3.5 font-medium text-gray-600">{acc.region}</td>
-                  <td className="px-5 py-3.5 text-center font-bold text-orange-600">
-                    {(acc.commissionRate * 100).toFixed(0)}%
+                  <td className="py-3 px-3 font-mono font-black text-gray-900">
+                    ¥{order.orderAmount.toFixed(2)}
                   </td>
-                  <td className="px-5 py-3.5 text-right font-medium">{acc.storesCount} 家</td>
-                  <td className="px-5 py-3.5 text-right font-bold text-gray-900">
-                    ¥{acc.totalGMV.toLocaleString()}
+                  <td className="py-3 px-3 font-mono text-purple-700 font-bold">
+                    ¥{order.serviceFee.toFixed(2)}
                   </td>
-                  <td className="px-5 py-3.5 text-right font-bold text-emerald-600">
-                    ¥{acc.totalEarned.toLocaleString()}
+                  <td className="py-3 px-3 font-mono text-orange-600 font-bold">
+                    ¥{order.level1Amount.toFixed(2)}
                   </td>
-                  <td className="px-5 py-3.5 text-center">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                      正常运营
-                    </span>
+                  <td className="py-3 px-3 font-mono text-blue-600 font-bold">
+                    ¥{order.level2Amount.toFixed(2)}
+                  </td>
+                  <td className="py-3 px-3 font-mono text-emerald-600 font-bold">
+                    ¥{order.partnerAmount.toFixed(2)}
+                  </td>
+                  <td className="py-3 px-3 font-mono text-gray-900 font-bold">
+                    ¥{order.storePayoutAmount.toFixed(2)}
                   </td>
                 </tr>
               ))}

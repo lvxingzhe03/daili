@@ -1,19 +1,24 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { MerchantStore } from '../../types';
+import { StoreMerchant } from '../../types';
+import { StoreDetailModal } from '../modals/StoreDetailModal';
+import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
+import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
 import {
   Store,
-  Speaker,
-  Search,
   Plus,
+  Search,
   Filter,
+  Speaker,
+  Percent,
+  Eye,
+  Sliders,
+  Trash2,
+  MapPin,
   CheckCircle2,
   Clock,
-  TrendingUp,
-  MapPin,
-  Phone,
-  User,
-  Building
+  Layers,
+  ArrowUpRight
 } from 'lucide-react';
 
 interface StoresViewProps {
@@ -21,191 +26,302 @@ interface StoresViewProps {
 }
 
 export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
-  const { accessibleStores } = useApp();
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const { accessibleStores, currentUser } = useApp();
 
-  const categories = ['all', '饮品甜品', '特色烧烤', '火锅餐饮', '生鲜水果', '特色快餐'];
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
-  const filteredStores = accessibleStores.filter(store => {
-    const matchesCat = categoryFilter === 'all' || store.category === categoryFilter;
-    const matchesSearch =
-      store.storeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      store.contactName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      store.address.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCat && matchesSearch;
+  // Modals
+  const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
+  const [splitConfigStore, setSplitConfigStore] = useState<StoreMerchant | null>(null);
+  const [deleteModalState, setDeleteModalState] = useState<{
+    isOpen: boolean;
+    store: StoreMerchant | null;
+  }>({
+    isOpen: false,
+    store: null,
   });
 
-  const totalDevices = accessibleStores.reduce((sum, s) => sum + s.deviceCount, 0);
-  const totalGMV = accessibleStores.reduce((sum, s) => sum + s.totalGMV, 0);
+  const categories = ['ALL', '饮品甜品', '特色烧烤', '火锅餐饮', '快餐简餐', '生鲜水果'];
+
+  const filteredStores = accessibleStores.filter(store => {
+    const matchSearch =
+      store.storeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      store.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      store.contactName.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchCategory = selectedCategory === 'ALL' || store.category === selectedCategory;
+    return matchSearch && matchCategory;
+  });
+
+  const totalDevices = filteredStores.reduce((sum, s) => sum + (s.deviceCount || 0), 0);
+  const totalMonthlyGMV = filteredStores.reduce((sum, s) => sum + (s.monthlyGMV || 0), 0);
 
   return (
     <div className="space-y-6">
-      {/* Overview Cards & Search Header */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs flex items-center justify-between">
-          <div>
-            <div className="text-xs text-gray-500 font-medium">辖区在营门店</div>
-            <div className="text-2xl font-black text-gray-900 mt-1">{accessibleStores.length} 家</div>
-            <div className="text-[11px] text-emerald-600 font-medium mt-1">100% 具备分润分成资质</div>
+      {/* Top Header & Overview */}
+      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <Store className="w-5 h-5 text-orange-600" />
+              本地生活线下商户门店管理
+            </h2>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700">
+              共 {accessibleStores.length} 家
+            </span>
           </div>
-          <div className="p-3 bg-orange-50 text-orange-600 rounded-2xl">
-            <Store className="w-6 h-6" />
+          <p className="text-xs text-gray-500 mt-0.5">
+            参考拼就乐管理系统：包含新门店入驻签约、智能桌牌音箱下发、业务套件分账扣点与资质核验
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenAddStore}
+          className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
+        >
+          <Plus className="w-4 h-4" />
+          <span>新门店入驻签约</span>
+        </button>
+      </div>
+
+      {/* Summary KPI Pills */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-4 bg-orange-50/70 border border-orange-200 rounded-2xl flex items-center justify-between">
+          <div>
+            <span className="text-xs text-orange-800 font-semibold">签约有效门店</span>
+            <div className="text-xl font-black text-orange-950 font-mono mt-0.5">
+              {accessibleStores.length} <span className="text-xs font-normal">家</span>
+            </div>
+          </div>
+          <div className="p-2.5 bg-white text-orange-600 rounded-xl shadow-2xs">
+            <Store className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs flex items-center justify-between">
+        <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-xs text-gray-500 font-medium">上线音箱喇叭餐牌设备</div>
-            <div className="text-2xl font-black text-orange-600 mt-1">{totalDevices} 套</div>
-            <div className="text-[11px] text-gray-400 mt-1">云端实时语音播报与扫码</div>
+            <span className="text-xs text-blue-800 font-semibold">智能收款桌牌音箱</span>
+            <div className="text-xl font-black text-blue-950 font-mono mt-0.5">
+              {totalDevices} <span className="text-xs font-normal">套 (0元免押)</span>
+            </div>
           </div>
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-2xl">
-            <Speaker className="w-6 h-6" />
+          <div className="p-2.5 bg-white text-blue-600 rounded-xl shadow-2xs">
+            <Speaker className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs flex items-center justify-between">
+        <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-xs text-gray-500 font-medium">贡献累计流水 GMV</div>
-            <div className="text-2xl font-black text-gray-900 mt-1">¥{totalGMV.toLocaleString()}</div>
-            <div className="text-[11px] text-blue-600 font-medium mt-1">根据多级比例拆分结算</div>
+            <span className="text-xs text-emerald-800 font-semibold">门店月流水总规模</span>
+            <div className="text-xl font-black text-emerald-950 font-mono mt-0.5">
+              ¥{totalMonthlyGMV.toLocaleString()}
+            </div>
           </div>
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl">
-            <TrendingUp className="w-6 h-6" />
+          <div className="p-2.5 bg-white text-emerald-600 rounded-xl shadow-2xs">
+            <Percent className="w-5 h-5" />
           </div>
         </div>
       </div>
 
-      {/* Control Bar: Filters & Add Store Button */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-gray-500 flex items-center gap-1 mr-1">
-            <Filter className="w-3.5 h-3.5" /> 餐饮分类:
-          </span>
+      {/* Filters & Search */}
+      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
+        {/* Search */}
+        <div className="relative w-full md:w-80">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="搜索门店名称、地址或店长姓名..."
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs"
+          />
+        </div>
+
+        {/* Category Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
           {categories.map(cat => (
             <button
               key={cat}
-              onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 text-xs rounded-xl font-medium transition-all ${
-                categoryFilter === cat
-                  ? 'bg-orange-600 text-white font-semibold shadow-2xs'
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                selectedCategory === cat
+                  ? 'bg-orange-600 text-white shadow-2xs'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              {cat === 'all' ? '全部品类' : cat}
+              {cat === 'ALL' ? '全部餐饮品类' : cat}
             </button>
           ))}
         </div>
+      </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="搜索门店名称/店长/地址..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="pl-9 pr-4 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 w-56"
-            />
-          </div>
+      {/* Stores List / Table */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
+                <th className="py-3 px-4">门店招牌 / 经营地址</th>
+                <th className="py-3 px-3">主营品类</th>
+                <th className="py-3 px-3">智能桌牌音箱</th>
+                <th className="py-3 px-3">预估月交易额</th>
+                <th className="py-3 px-3">分账扣点费率</th>
+                <th className="py-3 px-3">代理归属链路</th>
+                <th className="py-3 px-3">状态</th>
+                <th className="py-3 px-4 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filteredStores.map(store => {
+                const isPendingDel = store.status === 'pending_deletion';
+                return (
+                  <tr key={store.id} className="hover:bg-gray-50/80 transition-colors">
+                    <td className="py-3.5 px-4">
+                      <div className="space-y-0.5">
+                        <div className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+                          <span>{store.storeName}</span>
+                        </div>
+                        <div className="text-[11px] text-gray-500 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                          <span className="truncate max-w-xs">{store.region} · {store.address}</span>
+                        </div>
+                        <div className="text-[10px] text-gray-400">
+                          店长: {store.contactName} ({store.phone})
+                        </div>
+                      </div>
+                    </td>
 
-          <button
-            onClick={onOpenAddStore}
-            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-xl transition-colors shadow-xs flex items-center gap-1.5 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            报备/添加门店
-          </button>
+                    <td className="py-3.5 px-3">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        {store.category}
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 px-3">
+                      <div className="space-y-0.5">
+                        <span className="font-black text-blue-700 font-mono text-xs flex items-center gap-1">
+                          <Speaker className="w-3.5 h-3.5 text-blue-500" />
+                          {store.deviceCount} 套
+                        </span>
+                        <span className="text-[10px] text-gray-400 font-mono block">
+                          SN: {store.speakerSn}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="py-3.5 px-3 font-mono">
+                      <div className="font-black text-gray-900 text-xs">
+                        ¥{store.monthlyGMV.toLocaleString()}
+                      </div>
+                      <span className="text-[10px] text-gray-500">
+                        日均 {store.dailyAverageOrders} 单
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 px-3 font-mono">
+                      <div className="font-black text-orange-600 text-xs">
+                        {(store.commissionRate * 100).toFixed(2)}%
+                      </div>
+                      <span className="text-[10px] text-gray-500 block">
+                        平台: {(store.platformRate * 100).toFixed(1)}% | 代理: {((store.level1Rate + (store.level2Rate || 0) + (store.partnerRate || 0)) * 100).toFixed(1)}%
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 px-3 text-[11px]">
+                      <div className="space-y-0.5">
+                        <div className="text-gray-900 font-medium">{store.level1AgentName}</div>
+                        {store.level2AgentName && (
+                          <div className="text-gray-500 text-[10px]">↳ {store.level2AgentName}</div>
+                        )}
+                        {store.partnerName && (
+                          <div className="text-orange-700 text-[10px] font-semibold">↳ {store.partnerName}</div>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="py-3.5 px-3">
+                      {isPendingDel ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1 w-fit">
+                          <Clock className="w-2.5 h-2.5" />
+                          待平台审批
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit">
+                          <CheckCircle2 className="w-2.5 h-2.5" />
+                          正常经营
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="py-3.5 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {/* Store Detail */}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStoreDetail(store)}
+                          className="px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors"
+                        >
+                          详情
+                        </button>
+
+                        {/* Split Rate Config */}
+                        <button
+                          type="button"
+                          onClick={() => setSplitConfigStore(store)}
+                          className="px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1"
+                          title="修改业务套件分账扣点费率"
+                        >
+                          <Sliders className="w-3 h-3" />
+                          <span>分账扣点</span>
+                        </button>
+
+                        {/* Delete / Dissociate Store */}
+                        <button
+                          type="button"
+                          disabled={isPendingDel}
+                          onClick={() => setDeleteModalState({ isOpen: true, store })}
+                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded-lg transition-colors"
+                          title="解绑/注销门店（须提交平台总部审批）"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* Merchant Store Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredStores.map(store => (
-          <div
-            key={store.id}
-            className="bg-white rounded-2xl border border-gray-200 p-5 hover:border-orange-300 hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-100 to-amber-100 text-orange-700 flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
-                    {store.storeName.slice(0, 1)}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-gray-900 text-sm line-clamp-1">{store.storeName}</h3>
-                    <span className="inline-block mt-0.5 text-[10px] font-semibold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-                      {store.category}
-                    </span>
-                  </div>
-                </div>
+      {/* Modals */}
+      <StoreDetailModal
+        isOpen={!!selectedStoreDetail}
+        onClose={() => setSelectedStoreDetail(null)}
+        store={selectedStoreDetail}
+        onOpenSplitConfig={(s) => setSplitConfigStore(s)}
+        onOpenDelete={(s) => setDeleteModalState({ isOpen: true, store: s })}
+      />
 
-                <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  正常营业
-                </span>
-              </div>
+      <CommissionSplitConfigModal
+        isOpen={!!splitConfigStore}
+        onClose={() => setSplitConfigStore(null)}
+        store={splitConfigStore}
+      />
 
-              {/* Address & Contact */}
-              <div className="mt-4 space-y-1.5 text-xs text-gray-500 border-t border-gray-100 pt-3">
-                <div className="flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                  <span className="truncate">{store.address}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                  <span>店长: <strong>{store.contactName}</strong> ({store.phone})</span>
-                </div>
-              </div>
-
-              {/* Bound Agents Pathway */}
-              <div className="mt-3 bg-gray-50 p-2.5 rounded-xl border border-gray-200/80 text-[11px] space-y-1">
-                <div className="text-gray-400 font-medium">推荐与分润归属链路:</div>
-                <div className="text-gray-700 flex items-center gap-1 truncate">
-                  <Building className="w-3 h-3 text-orange-600 shrink-0" />
-                  一级合伙人: <strong className="text-gray-900">{store.level1AgentName}</strong>
-                </div>
-                {store.level2AgentName && (
-                  <div className="text-gray-700 flex items-center gap-1 truncate">
-                    <Building className="w-3 h-3 text-blue-600 shrink-0" />
-                    二级服务商: <strong className="text-gray-900">{store.level2AgentName}</strong>
-                  </div>
-                )}
-                {store.partnerName && (
-                  <div className="text-gray-700 flex items-center gap-1 truncate">
-                    <User className="w-3 h-3 text-emerald-600 shrink-0" />
-                    招商BD: <strong className="text-gray-900">{store.partnerName}</strong>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Metrics Footer */}
-            <div className="mt-4 pt-3 border-t border-gray-100 grid grid-cols-3 gap-2 text-center">
-              <div>
-                <div className="text-[10px] text-gray-400">桌面喇叭</div>
-                <div className="text-xs font-bold text-orange-600 flex items-center justify-center gap-0.5">
-                  <Speaker className="w-3 h-3" />
-                  {store.deviceCount} 套
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] text-gray-400">日均单量/GMV</div>
-                <div className="text-xs font-bold text-gray-800">
-                  {store.dailyAverageOrders}单 / ¥{store.dailyAverageGMV}
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] text-gray-400">累计销售流水</div>
-                <div className="text-xs font-black text-gray-900">
-                  ¥{store.totalGMV.toLocaleString()}
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {deleteModalState.store && (
+        <DeleteConfirmModal
+          isOpen={deleteModalState.isOpen}
+          onClose={() => setDeleteModalState({ isOpen: false, store: null })}
+          targetType="STORE"
+          targetId={deleteModalState.store.id}
+          targetName={deleteModalState.store.storeName}
+          targetDetail={`所属区域: ${deleteModalState.store.region} | 智能音箱: ${deleteModalState.store.deviceCount}套`}
+        />
+      )}
     </div>
   );
 };

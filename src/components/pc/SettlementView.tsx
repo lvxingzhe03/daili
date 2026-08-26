@@ -2,13 +2,17 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Wallet,
-  ArrowUpRight,
-  Clock,
-  CheckCircle,
-  FileSpreadsheet,
-  Building2,
   DollarSign,
-  Download
+  ArrowUpRight,
+  TrendingUp,
+  CreditCard,
+  Download,
+  Filter,
+  CheckCircle2,
+  Clock,
+  Zap,
+  Building2,
+  Percent
 } from 'lucide-react';
 
 interface SettlementViewProps {
@@ -16,128 +20,150 @@ interface SettlementViewProps {
 }
 
 export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }) => {
-  const { currentUser, accessibleOrders, withdrawals, userMetrics } = useApp();
-  const [activeTab, setActiveTab] = useState<'orders' | 'withdrawals'>('orders');
+  const { currentUser, splitOrders, withdrawals, simulateOrder } = useApp();
+
+  const [activeSubTab, setActiveSubTab] = useState<'orders' | 'withdrawals'>('orders');
 
   return (
     <div className="space-y-6">
-      {/* Wallet Balance Banner */}
-      <div className="bg-gradient-to-r from-gray-900 via-gray-800 to-slate-900 text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div className="text-xs text-amber-400 font-semibold tracking-wide uppercase">
-            拼就乐 代理分润智能结算中心
+      {/* Top Banner with Financial Summary */}
+      <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100">
+          <div>
+            <span className="text-xs text-gray-500 font-semibold block">账户可结算提现余额</span>
+            <div className="text-3xl font-black text-gray-900 font-mono mt-1 flex items-baseline gap-2">
+              ¥{currentUser.balance.toLocaleString()}
+              <span className="text-xs text-gray-400 font-sans font-normal">
+                (已冻结处理中: ¥{currentUser.frozenBalance.toLocaleString()})
+              </span>
+            </div>
           </div>
-          <div className="mt-2 flex items-baseline gap-4">
-            <div>
-              <span className="text-xs text-gray-400">当前可提现余额 (元)</span>
-              <div className="text-3xl font-black text-amber-400 mt-0.5">
-                ¥{currentUser.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
-              </div>
-            </div>
-            <div className="pl-6 border-l border-gray-700">
-              <span className="text-xs text-gray-400">已到账累计收益</span>
-              <div className="text-xl font-bold text-white mt-0.5">
-                ¥{userMetrics.totalRevenue.toLocaleString()}
-              </div>
-            </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={simulateOrder}
+              className="px-4 py-2.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs rounded-xl border border-orange-200 transition-all flex items-center gap-1.5"
+            >
+              <Zap className="w-4 h-4 text-orange-600" />
+              <span>点单分账模拟</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenWithdraw}
+              className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5"
+            >
+              <Wallet className="w-4 h-4" />
+              <span>申请结算提现</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onOpenWithdraw}
-            className="px-5 py-2.5 text-xs font-bold text-gray-900 bg-amber-400 hover:bg-amber-300 rounded-xl transition-all shadow-md flex items-center gap-2"
-          >
-            <DollarSign className="w-4 h-4" />
-            申请收益提现
-          </button>
+        {/* 3 Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5">
+          <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+            <span className="text-xs text-gray-500">累计历史收益总额</span>
+            <div className="text-xl font-bold font-mono text-gray-900 mt-0.5">
+              ¥{currentUser.totalIncome.toLocaleString()}
+            </div>
+          </div>
+          <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+            <span className="text-xs text-gray-500">本月有效扫码流水 (GMV)</span>
+            <div className="text-xl font-bold font-mono text-blue-700 mt-0.5">
+              ¥{currentUser.monthGMV.toLocaleString()}
+            </div>
+          </div>
+          <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+            <span className="text-xs text-gray-500">当前执行分润费率</span>
+            <div className="text-xl font-bold font-mono text-orange-600 mt-0.5">
+              {(currentUser.commissionRate * 100).toFixed(2)}%
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Sub-tab Navigation */}
-      <div className="flex items-center justify-between border-b border-gray-200">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => setActiveTab('orders')}
-            className={`pb-3 text-xs font-bold transition-all relative ${
-              activeTab === 'orders'
-                ? 'text-orange-600 border-b-2 border-orange-600'
-                : 'text-gray-500 hover:text-gray-900'
-            }`}
-          >
-            <span className="flex items-center gap-1.5">
-              <FileSpreadsheet className="w-4 h-4" />
-              订单实时分润账单 ({accessibleOrders.length})
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('withdrawals')}
-            className={`pb-3 text-xs font-bold transition-all relative ${
-              activeTab === 'withdrawals'
-                ? 'text-orange-600 border-b-2 border-orange-600'
-                : 'text-gray-500 hover:text-gray-900'
-            }`}
-          >
-            <span className="flex items-center gap-1.5">
-              <Wallet className="w-4 h-4" />
-              收益提现记录 ({withdrawals.length})
-            </span>
-          </button>
-        </div>
-
-        <button className="text-xs text-gray-500 hover:text-orange-600 flex items-center gap-1 pb-3 font-medium">
-          <Download className="w-3.5 h-3.5" /> 导出Excel报表
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-200 pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('orders')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeSubTab === 'orders'
+              ? 'bg-orange-600 text-white shadow-2xs'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          实时扫码订单分账拆账明细 ({splitOrders.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('withdrawals')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeSubTab === 'withdrawals'
+              ? 'bg-orange-600 text-white shadow-2xs'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          代理收益提现打款流水 ({withdrawals.length})
         </button>
       </div>
 
-      {/* Content Tab 1: Orders Settlement */}
-      {activeTab === 'orders' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+      {/* Tab 1: Orders */}
+      {activeSubTab === 'orders' && (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
+          <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 className="font-bold text-gray-900 text-xs flex items-center gap-2">
+              <Percent className="w-4 h-4 text-orange-600" />
+              订单实时多级分账流水记录
+            </h3>
+            <span className="text-xs text-gray-500">T+1系统自动化划转分账</span>
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200">
-                <tr>
-                  <th className="px-5 py-3">订单编号 / 状态</th>
-                  <th className="px-5 py-3">交易门店</th>
-                  <th className="px-5 py-3 text-right">订单金额 (GMV)</th>
-                  <th className="px-5 py-3 text-right">平台技术服务费</th>
-                  <th className="px-5 py-3 text-right">一级合伙人分润</th>
-                  <th className="px-5 py-3 text-right">二级服务商分润</th>
-                  <th className="px-5 py-3 text-right">BD/转介绍奖励</th>
-                  <th className="px-5 py-3 text-right">门店应收净额</th>
-                  <th className="px-5 py-3 text-center">结算时间</th>
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
+                  <th className="py-3 px-4">订单号 / 时间</th>
+                  <th className="py-3 px-3">就餐门店</th>
+                  <th className="py-3 px-3">订单总额 (GMV)</th>
+                  <th className="py-3 px-3">总扣点服务费</th>
+                  <th className="py-3 px-3">平台技术费</th>
+                  <th className="py-3 px-3">一级城市合伙</th>
+                  <th className="py-3 px-3">二级服务商</th>
+                  <th className="py-3 px-3">招商/拓展合伙</th>
+                  <th className="py-3 px-4">商户实际到账</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
-                {accessibleOrders.map(ord => (
-                  <tr key={ord.id} className="hover:bg-orange-50/40 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <div className="font-mono font-bold text-gray-900">{ord.orderNo}</div>
-                      <span className="inline-block mt-0.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                        实时自动拆账已到账
-                      </span>
+              <tbody className="divide-y divide-gray-100">
+                {splitOrders.map(order => (
+                  <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
+                    <td className="py-3.5 px-4">
+                      <span className="font-mono font-bold text-gray-900 block">{order.orderNo}</span>
+                      <span className="text-[10px] text-gray-400">{order.createdAt}</span>
                     </td>
-                    <td className="px-5 py-3.5 font-bold text-gray-800">{ord.storeName}</td>
-                    <td className="px-5 py-3.5 text-right font-black text-gray-900">
-                      ¥{ord.orderAmount.toFixed(2)}
+                    <td className="py-3.5 px-3">
+                      <span className="font-bold text-gray-800">{order.storeName}</span>
                     </td>
-                    <td className="px-5 py-3.5 text-right font-medium text-gray-500">
-                      ¥{ord.platformFee.toFixed(2)}
+                    <td className="py-3.5 px-3 font-mono font-black text-gray-900">
+                      ¥{order.orderAmount.toFixed(2)}
                     </td>
-                    <td className="px-5 py-3.5 text-right font-bold text-orange-600">
-                      +¥{ord.level1Commission.toFixed(2)}
+                    <td className="py-3.5 px-3 font-mono text-purple-700 font-bold">
+                      ¥{order.serviceFee.toFixed(2)}
                     </td>
-                    <td className="px-5 py-3.5 text-right font-bold text-blue-600">
-                      +¥{ord.level2Commission.toFixed(2)}
+                    <td className="py-3.5 px-3 font-mono text-purple-600">
+                      ¥{order.platformAmount.toFixed(2)}
                     </td>
-                    <td className="px-5 py-3.5 text-right font-bold text-emerald-600">
-                      +¥{(ord.partnerCommission + ord.referralBonus).toFixed(2)}
+                    <td className="py-3.5 px-3 font-mono text-orange-600 font-bold">
+                      ¥{order.level1Amount.toFixed(2)}
                     </td>
-                    <td className="px-5 py-3.5 text-right font-bold text-purple-700">
-                      ¥{ord.storeNetIncome.toFixed(2)}
+                    <td className="py-3.5 px-3 font-mono text-blue-600 font-bold">
+                      ¥{order.level2Amount.toFixed(2)}
                     </td>
-                    <td className="px-5 py-3.5 text-center text-gray-400 font-mono text-[11px]">
-                      {ord.createdAt}
+                    <td className="py-3.5 px-3 font-mono text-emerald-600 font-bold">
+                      ¥{order.partnerAmount.toFixed(2)}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono font-bold text-emerald-700">
+                      ¥{order.storePayoutAmount.toFixed(2)}
                     </td>
                   </tr>
                 ))}
@@ -147,56 +173,60 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
         </div>
       )}
 
-      {/* Content Tab 2: Withdrawal History */}
-      {activeTab === 'withdrawals' && (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200">
-                <tr>
-                  <th className="px-5 py-3">提现单号</th>
-                  <th className="px-5 py-3">申请人/角色</th>
-                  <th className="px-5 py-3 text-right">提现金额</th>
-                  <th className="px-5 py-3">收款打款通道</th>
-                  <th className="px-5 py-3">账号信息</th>
-                  <th className="px-5 py-3 text-center">审核状态</th>
-                  <th className="px-5 py-3 text-center">申请时间</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
-                {withdrawals.map(wth => (
-                  <tr key={wth.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-3.5 font-mono font-bold text-gray-800">{wth.id}</td>
-                    <td className="px-5 py-3.5">
-                      <div className="font-bold text-gray-900">{wth.accountName}</div>
-                      <div className="text-[10px] text-gray-400">{wth.role}</div>
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-black text-orange-600 text-sm">
-                      ¥{wth.amount.toFixed(2)}
-                    </td>
-                    <td className="px-5 py-3.5 font-medium">{wth.method}</td>
-                    <td className="px-5 py-3.5 font-mono text-gray-600">{wth.accountNo}</td>
-                    <td className="px-5 py-3.5 text-center">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          wth.status === '已到账'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : wth.status === '审核中'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-red-100 text-red-800'
-                        }`}
-                      >
-                        {wth.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-center text-gray-400 font-mono text-[11px]">
-                      {wth.createdAt}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Tab 2: Withdrawals */}
+      {activeSubTab === 'withdrawals' && (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
+          <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 className="font-bold text-gray-900 text-xs flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-orange-600" />
+              提现打款历史
+            </h3>
+            <button
+              type="button"
+              onClick={onOpenWithdraw}
+              className="text-xs font-bold text-orange-600 hover:underline"
+            >
+              发起新提现申请
+            </button>
           </div>
+
+          {withdrawals.length === 0 ? (
+            <div className="text-center py-12 text-gray-400 space-y-2">
+              <Wallet className="w-10 h-10 mx-auto text-gray-300" />
+              <p className="text-xs">暂无提现申请记录</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-gray-100 bg-gray-50 text-gray-500 font-semibold">
+                    <th className="py-3 px-4">申请时间</th>
+                    <th className="py-3 px-3">提现金额</th>
+                    <th className="py-3 px-3">收款通道</th>
+                    <th className="py-3 px-3">收款账号</th>
+                    <th className="py-3 px-4">审核状态</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {withdrawals.map(w => (
+                    <tr key={w.id} className="hover:bg-gray-50">
+                      <td className="py-3 px-4 text-gray-500">{w.createdAt}</td>
+                      <td className="py-3 px-3 font-mono font-black text-gray-900">
+                        ¥{w.amount.toLocaleString()}
+                      </td>
+                      <td className="py-3 px-3">{w.channel}</td>
+                      <td className="py-3 px-3 font-mono text-gray-600">{w.accountNo}</td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                          {w.status === 'pending' ? 'T+1系统处理中' : '已打款'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </div>

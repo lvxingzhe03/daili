@@ -1,122 +1,60 @@
-import { UserAccount, MerchantStore, OrderSettlement } from '../types';
+import { UserAccount, StoreMerchant, UserRole } from '../types';
 
-/**
- * Returns all user accounts accessible by the logged in user based on data isolation permissions.
- */
-export function getAccessibleAccounts(
-  currentUser: UserAccount,
-  allAccounts: UserAccount[]
-): UserAccount[] {
-  if (currentUser.role === 'PLATFORM') {
-    return allAccounts;
+export function getAccessibleSubAccounts(currentUser: UserAccount, allAccounts: UserAccount[]): UserAccount[] {
+  if (currentUser.role === 'HEADQUARTERS') {
+    return allAccounts.filter(a => a.id !== currentUser.id);
   }
 
-  const result: UserAccount[] = [];
-  const accountMap = new Map<string, UserAccount>();
-  allAccounts.forEach(acc => accountMap.set(acc.id, acc));
-
-  // Queue for BFS traversal down the agent tree
-  const queue: string[] = [currentUser.id];
-  const visited = new Set<string>();
-
-  while (queue.length > 0) {
-    const currentId = queue.shift()!;
-    if (visited.has(currentId)) continue;
-    visited.add(currentId);
-
-    const account = accountMap.get(currentId);
-    if (account) {
-      result.push(account);
-    }
-
-    // Find direct child accounts
-    const children = allAccounts.filter(acc => acc.parentId === currentId);
-    for (const child of children) {
-      queue.push(child.id);
-    }
+  if (currentUser.role === 'LEVEL_1') {
+    // Level 1 can see their Level 2s, and downstream Investment Agents/Partners
+    const directL2s = allAccounts.filter(a => a.parentId === currentUser.id);
+    const directL2Ids = new Set(directL2s.map(a => a.id));
+    const subPartners = allAccounts.filter(a => a.parentId && directL2Ids.has(a.parentId));
+    return [...directL2s, ...subPartners];
   }
 
-  return result;
+  if (currentUser.role === 'LEVEL_2') {
+    // Level 2 can see their direct Investment Agents and Partners
+    return allAccounts.filter(a => a.parentId === currentUser.id);
+  }
+
+  // INVESTMENT_AGENT & PARTNER have no sub-agents
+  return [];
 }
 
-/**
- * Returns all merchant stores accessible by the logged in user.
- */
-export function getAccessibleStores(
-  currentUser: UserAccount,
-  allStores: MerchantStore[]
-): MerchantStore[] {
-  if (currentUser.role === 'PLATFORM') {
+export function getAccessibleStores(currentUser: UserAccount, allStores: StoreMerchant[], allAccounts: UserAccount[]): StoreMerchant[] {
+  if (currentUser.role === 'HEADQUARTERS') {
     return allStores;
   }
 
   if (currentUser.role === 'LEVEL_1') {
-    return allStores.filter(store => store.level1AgentId === currentUser.id);
+    return allStores.filter(s => s.level1AgentId === currentUser.id);
   }
 
   if (currentUser.role === 'LEVEL_2') {
-    return allStores.filter(store => store.level2AgentId === currentUser.id);
+    return allStores.filter(s => s.level2AgentId === currentUser.id);
   }
 
-  if (currentUser.role === 'PARTNER') {
-    return allStores.filter(store => store.partnerId === currentUser.id);
-  }
-
-  if (currentUser.role === 'STORE') {
-    return allStores.filter(store => store.id === currentUser.id || store.storeName.includes(currentUser.name));
+  if (currentUser.role === 'INVESTMENT_AGENT' || currentUser.role === 'PARTNER') {
+    return allStores.filter(s => s.partnerId === currentUser.id);
   }
 
   return [];
 }
 
-/**
- * Returns all order settlements accessible by the logged in user.
- */
-export function getAccessibleOrders(
-  currentUser: UserAccount,
-  allOrders: OrderSettlement[],
-  accessibleStores: MerchantStore[]
-): OrderSettlement[] {
-  if (currentUser.role === 'PLATFORM') {
-    return allOrders;
+export function formatRoleBadge(role: UserRole): { text: string; bg: string; color: string } {
+  switch (role) {
+    case 'HEADQUARTERS':
+      return { text: '拼就乐总部', bg: 'bg-purple-50 border-purple-200', color: 'text-purple-700' };
+    case 'LEVEL_1':
+      return { text: '一级城市合伙人', bg: 'bg-orange-50 border-orange-200', color: 'text-orange-700' };
+    case 'LEVEL_2':
+      return { text: '二级服务商', bg: 'bg-blue-50 border-blue-200', color: 'text-blue-700' };
+    case 'INVESTMENT_AGENT':
+      return { text: '招商代理 (拓店)', bg: 'bg-emerald-50 border-emerald-200', color: 'text-emerald-700' };
+    case 'PARTNER':
+      return { text: '合作伙伴 (BD渠道)', bg: 'bg-amber-50 border-amber-200', color: 'text-amber-700' };
+    default:
+      return { text: '代理商', bg: 'bg-gray-50 border-gray-200', color: 'text-gray-700' };
   }
-
-  const accessibleStoreIds = new Set(accessibleStores.map(s => s.id));
-  return allOrders.filter(order => accessibleStoreIds.has(order.storeId));
-}
-
-/**
- * Calculates current user's specific commission earnings from accessible orders.
- */
-export function calculateUserRevenue(
-  currentUser: UserAccount,
-  accessibleOrders: OrderSettlement[]
-) {
-  let todayRevenue = 0;
-  let totalRevenue = 0;
-
-  accessibleOrders.forEach(ord => {
-    let earned = 0;
-    if (currentUser.role === 'PLATFORM') {
-      earned = ord.platformFee;
-    } else if (currentUser.role === 'LEVEL_1') {
-      earned = ord.level1Commission;
-    } else if (currentUser.role === 'LEVEL_2') {
-      earned = ord.level2Commission;
-    } else if (currentUser.role === 'PARTNER') {
-      earned = ord.partnerCommission + ord.referralBonus;
-    } else if (currentUser.role === 'STORE') {
-      earned = ord.storeNetIncome;
-    }
-
-    totalRevenue += earned;
-    if (ord.createdAt.startsWith('2024-05-20')) {
-      todayRevenue += earned;
-    }
-  });
-
-  return {
-    todayRevenue,
-    totalRevenue: totalRevenue || currentUser.totalEarned
-  };
 }

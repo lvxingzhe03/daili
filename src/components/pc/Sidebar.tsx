@@ -1,4 +1,5 @@
 import React from 'react';
+import { useApp } from '../../context/AppContext';
 import {
   LayoutDashboard,
   Network,
@@ -6,115 +7,142 @@ import {
   Wallet,
   Calculator,
   Sliders,
-  Award,
-  ChevronRight
+  ShieldCheck,
+  Building,
+  UserPlus,
+  PlusCircle
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
 
-export type PCNavTab = 'dashboard' | 'hierarchy' | 'stores' | 'settlement' | 'policy' | 'settings';
+export type PCNavTab =
+  | 'dashboard'
+  | 'hierarchy'
+  | 'stores'
+  | 'settlement'
+  | 'policy'
+  | 'settings'
+  | 'audit';
 
 interface SidebarProps {
   activeTab: PCNavTab;
   setActiveTab: (tab: PCNavTab) => void;
+  onOpenAddAgent: () => void;
+  onOpenAddStore: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
-  const { currentUser, accessibleStores, userMetrics } = useApp();
+export const Sidebar: React.FC<SidebarProps> = ({
+  activeTab,
+  setActiveTab,
+  onOpenAddAgent,
+  onOpenAddStore,
+}) => {
+  const { currentUser, accessibleSubAccounts, accessibleStores, deletionRequests } = useApp();
+
+  const pendingAuditCount = deletionRequests.filter(
+    r => r.status === 'pending_platform_approval'
+  ).length;
 
   const navItems = [
-    { id: 'dashboard', label: '概览仪表盘', icon: LayoutDashboard, badge: null },
-    { id: 'hierarchy', label: '代理与层级', icon: Network, badge: `${userMetrics.subAgentsCount}人` },
-    { id: 'stores', label: '商户门店管理', icon: Store, badge: `${accessibleStores.length}家` },
-    { id: 'settlement', label: '收益与结算明细', icon: Wallet, badge: null },
-    { id: 'policy', label: '招商政策测算器', icon: Calculator, badge: '推荐' },
-    { id: 'settings', label: '级别与规则配置', icon: Sliders, badge: null }
+    { id: 'dashboard', label: '数据概览中心', icon: LayoutDashboard, badge: null },
+    {
+      id: 'hierarchy',
+      label: '代理与层级架构',
+      icon: Network,
+      badge: `${accessibleSubAccounts.length}人`,
+    },
+    {
+      id: 'stores',
+      label: '本地生活商户门店',
+      icon: Store,
+      badge: `${accessibleStores.length}家`,
+    },
+    { id: 'settlement', label: '分账与结算明细', icon: Wallet, badge: null },
+    { id: 'policy', label: '招商政策测算器', icon: Calculator, badge: '测算' },
+    { id: 'settings', label: '分润与层级规则', icon: Sliders, badge: null },
+    {
+      id: 'audit',
+      label: '平台风控审批中心',
+      icon: ShieldCheck,
+      badge: pendingAuditCount > 0 ? `${pendingAuditCount}条待审` : null,
+      highlightBadge: pendingAuditCount > 0,
+    },
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col justify-between min-h-[calc(100vh-4rem)] p-4">
-      {/* User Quick Info Box */}
-      <div className="space-y-6">
-        <div className="bg-gradient-to-br from-orange-50 to-amber-50 p-3.5 rounded-2xl border border-orange-100 shadow-2xs">
-          <div className="flex items-center gap-3">
-            <img
-              src={currentUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
-              alt={currentUser.name}
-              className="w-11 h-11 rounded-xl object-cover border-2 border-white shadow-xs"
-            />
-            <div className="overflow-hidden">
-              <h3 className="font-bold text-gray-900 text-sm truncate">{currentUser.name}</h3>
-              <p className="text-xs text-orange-700 font-medium truncate">{currentUser.levelName}</p>
-              <div className="text-[11px] text-gray-500 mt-0.5 truncate">{currentUser.region}</div>
-            </div>
-          </div>
+    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col py-5 px-3 min-h-[calc(100vh-57px)] flex-shrink-0">
+      {/* Quick Action Buttons */}
+      <div className="space-y-2 mb-5 px-1">
+        <button
+          type="button"
+          onClick={onOpenAddStore}
+          className="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+        >
+          <Store className="w-4 h-4" />
+          <span>新门店入驻签约</span>
+        </button>
 
-          <div className="mt-3 pt-3 border-t border-orange-200/60 grid grid-cols-2 gap-2 text-center">
-            <div className="bg-white/80 rounded-lg p-1.5 border border-orange-100">
-              <div className="text-[10px] text-gray-500">我的分润比例</div>
-              <div className="text-xs font-bold text-orange-600">
-                {(currentUser.commissionRate * 100).toFixed(0)}%
-              </div>
-            </div>
-            <div className="bg-white/80 rounded-lg p-1.5 border border-orange-100">
-              <div className="text-[10px] text-gray-500">可提现余额</div>
-              <div className="text-xs font-bold text-gray-900">
-                ¥{currentUser.balance.toLocaleString()}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation List */}
-        <nav className="space-y-1">
-          <div className="text-[11px] font-semibold text-gray-400 px-3 uppercase tracking-wider mb-2">
-            核心功能模块
-          </div>
-          {navItems.map(item => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id as PCNavTab)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-orange-600 text-white shadow-sm font-semibold'
-                    : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-gray-500'}`} />
-                  <span>{item.label}</span>
-                </div>
-                {item.badge && (
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                      isActive
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-orange-100 text-orange-700'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+        {(currentUser.role === 'HEADQUARTERS' || currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
+          <button
+            type="button"
+            onClick={onOpenAddAgent}
+            className="w-full py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>开设下级代理/招商</span>
+          </button>
+        )}
       </div>
 
-      {/* Footer / Contact Support Info */}
-      <div className="pt-4 border-t border-gray-200">
-        <div className="bg-gray-50 p-3 rounded-xl border border-gray-200 text-xs">
-          <div className="flex items-center justify-between text-gray-700 font-semibold mb-1">
-            <span className="flex items-center gap-1">
-              <Award className="w-3.5 h-3.5 text-amber-500" />
-              拼就乐总部招商办
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          </div>
-          <p className="text-[11px] text-gray-500">如有加盟疑虑或渠道报备，请联系总部专员: 400-888-9999</p>
+      {/* Navigation List */}
+      <nav className="space-y-1 flex-1">
+        {navItems.map(item => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id as PCNavTab)}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-orange-50 text-orange-700 font-bold border border-orange-200/80 shadow-2xs'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Icon
+                  className={`w-4 h-4 ${
+                    isActive ? 'text-orange-600' : 'text-gray-400'
+                  }`}
+                />
+                <span>{item.label}</span>
+              </div>
+              {item.badge && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    item.highlightBadge
+                      ? 'bg-red-500 text-white animate-pulse'
+                      : isActive
+                      ? 'bg-orange-200/80 text-orange-800'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* System Policy Box */}
+      <div className="mt-auto p-3 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border border-orange-200 text-[11px] text-orange-950 space-y-1">
+        <div className="font-bold flex items-center gap-1.5 text-orange-800">
+          <Building className="w-3.5 h-3.5" />
+          <span>拼就乐 · 线下本地生活</span>
         </div>
+        <p className="text-orange-800/90 text-[10px] leading-relaxed">
+          全链路分账扣点与智能桌牌收款播报，0元免押金铺设，交易T+1自动划账。
+        </p>
       </div>
     </aside>
   );

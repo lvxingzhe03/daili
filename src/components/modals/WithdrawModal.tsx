@@ -119,7 +119,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose })
               </div>
 
               <div className="bg-gray-50 p-3 rounded-xl border border-gray-200 text-[11px] text-gray-500">
-                提现规则: T+1系统核算打款，单笔免手续费。
+                提现规则: 经拼就乐系统自动化核算，单笔免手续费，支持自动T+1打款。
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">

@@ -1,198 +1,371 @@
-import React, { createContext, useContext, useState, useMemo } from 'react';
-import { UserAccount, MerchantStore, OrderSettlement, WithdrawalRecord } from '../types';
-import { INITIAL_ACCOUNTS, INITIAL_STORES, INITIAL_ORDERS, INITIAL_WITHDRAWALS } from '../data/mockData';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
-  getAccessibleAccounts,
-  getAccessibleStores,
-  getAccessibleOrders,
-  calculateUserRevenue
-} from '../utils/permissionUtils';
+  UserAccount,
+  StoreMerchant,
+  SplitOrderRecord,
+  WithdrawalRecord,
+  DeletionAuditRequest,
+  UserRole,
+  BusinessSplitRules
+} from '../types';
+import {
+  initialAccounts,
+  initialStores,
+  initialSplitOrders,
+  initialDeletionRequests
+} from '../data/mockData';
+import { getAccessibleSubAccounts, getAccessibleStores } from '../utils/permissionUtils';
 
 interface AppContextType {
   currentUser: UserAccount;
+  setCurrentUser: (user: UserAccount) => void;
   accounts: UserAccount[];
-  stores: MerchantStore[];
-  orders: OrderSettlement[];
+  stores: StoreMerchant[];
+  splitOrders: SplitOrderRecord[];
   withdrawals: WithdrawalRecord[];
+  deletionRequests: DeletionAuditRequest[];
   viewMode: 'PC' | 'MOBILE';
-  
-  // Computed Permission Isolated Datasets
-  accessibleAccounts: UserAccount[];
-  accessibleStores: MerchantStore[];
-  accessibleOrders: OrderSettlement[];
-  userMetrics: {
-    todayRevenue: number;
-    totalRevenue: number;
-    accessibleGMV: number;
-    totalDevicesCount: number;
-    subAgentsCount: number;
-    storesCount: number;
-  };
-
-  // Actions
   setViewMode: (mode: 'PC' | 'MOBILE') => void;
   switchUser: (userId: string) => void;
-  addAccount: (account: Omit<UserAccount, 'id' | 'createdAt' | 'balance' | 'totalEarned' | 'totalOrders' | 'totalGMV' | 'storesCount' | 'subAgentsCount' | 'partnersCount'>) => void;
-  addStore: (store: Omit<MerchantStore, 'id' | 'createdAt' | 'totalGMV'>) => void;
+
+  // Agent Operations
+  addAccount: (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'>) => void;
+  updateAccountCommission: (id: string, newRate: number, feeShareRate?: number) => void;
+
+  // Store Operations (Matching Pinjiule Offline Merchant Onboard & Split config)
+  addStore: (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'>) => void;
+  updateStore: (id: string, storeData: Partial<StoreMerchant>) => void;
+  updateStoreSplitConfig: (id: string, config: { commissionRate: number; platformRate: number; level1Rate: number; level2Rate: number; partnerRate: number; splitModel?: 'GMV_PERCENTAGE' | 'SERVICE_FEE_SHARE'; businessSplitRules?: BusinessSplitRules }) => void;
+
+  // Deletion & Platform Approval Flow
+  requestDeletion: (targetType: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER' | 'STORE', targetId: string, targetName: string, targetDetail: string, reason: string) => { success: boolean; directDeleted: boolean };
+  auditDeletionRequest: (requestId: string, approved: boolean, auditComment: string) => void;
+
+  // Withdrawal & Orders
   requestWithdrawal: (amount: number, method: '微信零钱' | '支付宝' | '对公银行卡', accountNo: string) => void;
-  updateCommissionRate: (userId: string, newRate: number) => void;
-  deleteAccount: (userId: string) => void;
+  simulateOrder: () => void;
+
+  // Filtered lists for current user view
+  accessibleSubAccounts: UserAccount[];
+  accessibleStores: StoreMerchant[];
+  userMetrics: {
+    balance: number;
+    monthGMV: number;
+    todayGMV: number;
+    subAgentsCount: number;
+    storesCount: number;
+    devicesCount: number;
+    todayOrders: number;
+  };
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [accounts, setAccounts] = useState<UserAccount[]>(INITIAL_ACCOUNTS);
-  const [stores, setStores] = useState<MerchantStore[]>(INITIAL_STORES);
-  const [orders, setOrders] = useState<OrderSettlement[]>(INITIAL_ORDERS);
-  const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>(INITIAL_WITHDRAWALS);
-  const [currentUserId, setCurrentUserId] = useState<string>('usr_platform'); // Default super admin
+  const [accounts, setAccounts] = useState<UserAccount[]>(initialAccounts);
+  const [stores, setStores] = useState<StoreMerchant[]>(initialStores);
+  const [splitOrders, setSplitOrders] = useState<SplitOrderRecord[]>(initialSplitOrders);
+  const [deletionRequests, setDeletionRequests] = useState<DeletionAuditRequest[]>(initialDeletionRequests);
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string>('usr_l1_sz'); // Default to Level 1 city partner for rich experience
   const [viewMode, setViewMode] = useState<'PC' | 'MOBILE'>('PC');
 
-  const currentUser = useMemo(() => {
-    return accounts.find(a => a.id === currentUserId) || accounts[0];
-  }, [accounts, currentUserId]);
-
-  const accessibleAccounts = useMemo(() => {
-    return getAccessibleAccounts(currentUser, accounts);
-  }, [currentUser, accounts]);
-
-  const accessibleStores = useMemo(() => {
-    return getAccessibleStores(currentUser, stores);
-  }, [currentUser, stores]);
-
-  const accessibleOrders = useMemo(() => {
-    return getAccessibleOrders(currentUser, orders, accessibleStores);
-  }, [currentUser, orders, accessibleStores]);
-
-  const userMetrics = useMemo(() => {
-    const rev = calculateUserRevenue(currentUser, accessibleOrders);
-    const accessibleGMV = accessibleStores.reduce((sum, s) => sum + s.totalGMV, 0);
-    const totalDevicesCount = accessibleStores.reduce((sum, s) => sum + s.deviceCount, 0);
-    
-    // Sub-agents count (excluding self)
-    const directSubAccounts = accessibleAccounts.filter(a => a.id !== currentUser.id);
-
-    return {
-      todayRevenue: rev.todayRevenue,
-      totalRevenue: rev.totalRevenue,
-      accessibleGMV: currentUser.role === 'PLATFORM' ? currentUser.totalGMV : accessibleGMV,
-      totalDevicesCount,
-      subAgentsCount: directSubAccounts.length,
-      storesCount: accessibleStores.length
-    };
-  }, [currentUser, accessibleAccounts, accessibleStores, accessibleOrders]);
+  const currentUser = accounts.find(a => a.id === currentUserId) || accounts[0];
 
   const switchUser = (userId: string) => {
     setCurrentUserId(userId);
   };
 
-  const addAccount = (accountData: Omit<UserAccount, 'id' | 'createdAt' | 'balance' | 'totalEarned' | 'totalOrders' | 'totalGMV' | 'storesCount' | 'subAgentsCount' | 'partnersCount'>) => {
+  const addAccount = (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'>) => {
     const newId = `usr_${accountData.role.toLowerCase()}_${Date.now().toString().slice(-4)}`;
     const newAcc: UserAccount = {
       ...accountData,
       id: newId,
       balance: 0,
-      totalEarned: 0,
-      totalOrders: 0,
-      totalGMV: 0,
-      storesCount: 0,
-      subAgentsCount: 0,
-      partnersCount: 0,
-      createdAt: new Date().toISOString().split('T')[0]
+      totalIncome: 0,
+      frozenBalance: 0,
+      monthGMV: 0,
+      storeCount: 0,
+      deviceCount: 0,
+      joinDate: new Date().toISOString().split('T')[0],
+      status: 'active',
     };
-
     setAccounts(prev => [newAcc, ...prev]);
   };
 
-  const addStore = (storeData: Omit<MerchantStore, 'id' | 'createdAt' | 'totalGMV'>) => {
-    const newId = `str_${Date.now().toString().slice(-4)}`;
-    const newStore: MerchantStore = {
+  const updateAccountCommission = (id: string, newRate: number, feeShareRate?: number) => {
+    setAccounts(prev => prev.map(a => {
+      if (a.id === id) {
+        return {
+          ...a,
+          commissionRate: newRate,
+          serviceFeeShareRate: feeShareRate !== undefined ? feeShareRate : a.serviceFeeShareRate,
+        };
+      }
+      return a;
+    }));
+  };
+
+  const addStore = (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'>) => {
+    const newStoreId = `store_${Date.now().toString().slice(-4)}`;
+    const newStore: StoreMerchant = {
       ...storeData,
-      id: newId,
-      totalGMV: 0,
-      createdAt: new Date().toISOString().split('T')[0]
+      id: newStoreId,
+      monthlyGMV: (storeData.dailyAverageGMV || 2000) * 30,
+      totalOrders: Math.floor((storeData.dailyAverageOrders || 80) * 15),
+      totalGMV: (storeData.dailyAverageGMV || 2000) * 15,
+      joinedAt: new Date().toISOString().split('T')[0],
+      status: storeData.status || 'active',
     };
 
     setStores(prev => [newStore, ...prev]);
 
-    // Update stores count for parent accounts
-    setAccounts(prev =>
-      prev.map(acc => {
-        if (
-          acc.id === storeData.level1AgentId ||
-          acc.id === storeData.level2AgentId ||
-          acc.id === storeData.partnerId
-        ) {
-          return { ...acc, storesCount: acc.storesCount + 1 };
-        }
-        return acc;
-      })
-    );
+    // Update agent store and device count
+    setAccounts(prev => prev.map(acc => {
+      let extraStores = 0;
+      let extraDevices = 0;
+      if (acc.id === storeData.level1AgentId || acc.id === storeData.level2AgentId || acc.id === storeData.partnerId) {
+        extraStores = 1;
+        extraDevices = storeData.deviceCount || 10;
+      }
+      if (acc.role === 'HEADQUARTERS') {
+        extraStores = 1;
+        extraDevices = storeData.deviceCount || 10;
+      }
+      if (extraStores > 0) {
+        return {
+          ...acc,
+          storeCount: acc.storeCount + extraStores,
+          deviceCount: acc.deviceCount + extraDevices,
+        };
+      }
+      return acc;
+    }));
   };
 
-  const requestWithdrawal = (
-    amount: number,
-    method: '微信零钱' | '支付宝' | '对公银行卡',
-    accountNo: string
+  const updateStore = (id: string, storeData: Partial<StoreMerchant>) => {
+    setStores(prev => prev.map(s => (s.id === id ? { ...s, ...storeData } : s)));
+  };
+
+  const updateStoreSplitConfig = (
+    id: string,
+    config: {
+      commissionRate: number;
+      platformRate: number;
+      level1Rate: number;
+      level2Rate: number;
+      partnerRate: number;
+      splitModel?: 'GMV_PERCENTAGE' | 'SERVICE_FEE_SHARE';
+      businessSplitRules?: BusinessSplitRules;
+    }
   ) => {
-    const record: WithdrawalRecord = {
-      id: `wth_${Date.now().toString().slice(-5)}`,
-      accountId: currentUser.id,
-      accountName: currentUser.name,
-      role: currentUser.role,
-      amount,
-      fee: 0,
-      netAmount: amount,
-      method,
-      accountNo,
-      status: '审核中',
-      createdAt: new Date().toISOString().replace('T', ' ').slice(0, 19)
+    setStores(prev => prev.map(s => {
+      if (s.id === id) {
+        return {
+          ...s,
+          ...config,
+          splitModel: config.splitModel || s.splitModel || 'GMV_PERCENTAGE',
+          businessSplitRules: config.businessSplitRules || s.businessSplitRules,
+        };
+      }
+      return s;
+    }));
+  };
+
+  // Deletion Request & Platform Approval Workflow
+  const requestDeletion = (
+    targetType: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER' | 'STORE',
+    targetId: string,
+    targetName: string,
+    targetDetail: string,
+    reason: string
+  ) => {
+    // If Headquarters initiates, HQ can directly execute or create approved log
+    if (currentUser.role === 'HEADQUARTERS') {
+      if (targetType === 'STORE') {
+        setStores(prev => prev.filter(s => s.id !== targetId));
+      } else {
+        setAccounts(prev => prev.filter(a => a.id !== targetId));
+      }
+      return { success: true, directDeleted: true };
+    }
+
+    // Non-HQ roles submit an audit request to Pinjiule Platform HQ
+    const newReqId = `del_req_${Date.now().toString().slice(-4)}`;
+    const newReq: DeletionAuditRequest = {
+      id: newReqId,
+      targetType,
+      targetId,
+      targetName,
+      targetDetail,
+      applicantId: currentUser.id,
+      applicantName: currentUser.name,
+      applicantRole: currentUser.role,
+      reason,
+      createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      status: 'pending_platform_approval',
     };
 
-    setWithdrawals(prev => [record, ...prev]);
+    setDeletionRequests(prev => [newReq, ...prev]);
 
-    // Deduct from current user balance
-    setAccounts(prev =>
-      prev.map(acc => {
-        if (acc.id === currentUser.id) {
-          return { ...acc, balance: Math.max(0, acc.balance - amount) };
-        }
-        return acc;
-      })
-    );
+    // Mark the target as pending_deletion
+    if (targetType === 'STORE') {
+      setStores(prev => prev.map(s => s.id === targetId ? { ...s, status: 'pending_deletion', deletionRequestId: newReqId } : s));
+    } else {
+      setAccounts(prev => prev.map(a => a.id === targetId ? { ...a, status: 'pending_deletion', deletionRequestId: newReqId } : a));
+    }
+
+    return { success: true, directDeleted: false };
   };
 
-  const updateCommissionRate = (userId: string, newRate: number) => {
-    setAccounts(prev =>
-      prev.map(acc => (acc.id === userId ? { ...acc, commissionRate: newRate } : acc))
-    );
+  const auditDeletionRequest = (requestId: string, approved: boolean, auditComment: string) => {
+    const req = deletionRequests.find(r => r.id === requestId);
+    if (!req) return;
+
+    setDeletionRequests(prev => prev.map(r => {
+      if (r.id === requestId) {
+        return {
+          ...r,
+          status: approved ? 'approved' : 'rejected',
+          auditComment,
+          auditedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+        };
+      }
+      return r;
+    }));
+
+    if (approved) {
+      if (req.targetType === 'STORE') {
+        setStores(prev => prev.filter(s => s.id !== req.targetId));
+      } else {
+        setAccounts(prev => prev.filter(a => a.id !== req.targetId));
+      }
+    } else {
+      // Revert status to active
+      if (req.targetType === 'STORE') {
+        setStores(prev => prev.map(s => s.id === req.targetId ? { ...s, status: 'active', deletionRequestId: undefined } : s));
+      } else {
+        setAccounts(prev => prev.map(a => a.id === req.targetId ? { ...a, status: 'active', deletionRequestId: undefined } : a));
+      }
+    }
   };
 
-  const deleteAccount = (userId: string) => {
-    setAccounts(prev => prev.filter(acc => acc.id !== userId));
+  const requestWithdrawal = (amount: number, channel: '微信零钱' | '支付宝' | '对公银行卡', accountNo: string) => {
+    const newRecord: WithdrawalRecord = {
+      id: `wth_${Date.now().toString().slice(-4)}`,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      role: currentUser.role,
+      amount,
+      channel,
+      accountNo,
+      createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      status: 'pending',
+    };
+
+    setWithdrawals(prev => [newRecord, ...prev]);
+
+    setAccounts(prev => prev.map(a => {
+      if (a.id === currentUser.id) {
+        return {
+          ...a,
+          balance: Math.max(0, a.balance - amount),
+          frozenBalance: a.frozenBalance + amount,
+        };
+      }
+      return a;
+    }));
+  };
+
+  const simulateOrder = () => {
+    const activeStores = stores.filter(s => s.status === 'active');
+    if (activeStores.length === 0) return;
+    const randomStore = activeStores[Math.floor(Math.random() * activeStores.length)];
+    const orderAmt = Math.floor(Math.random() * 260) + 40;
+    const fee = +(orderAmt * randomStore.commissionRate).toFixed(2);
+    const platformAmt = +(orderAmt * randomStore.platformRate).toFixed(2);
+    const l1Amt = +(orderAmt * randomStore.level1Rate).toFixed(2);
+    const l2Amt = +(orderAmt * (randomStore.level2Rate || 0)).toFixed(2);
+    const partnerAmt = +(orderAmt * (randomStore.partnerRate || 0)).toFixed(2);
+    const merchantPayout = +(orderAmt - fee).toFixed(2);
+
+    const newOrder: SplitOrderRecord = {
+      id: `ord_${Date.now().toString().slice(-4)}`,
+      orderNo: `PJL-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`,
+      storeId: randomStore.id,
+      storeName: randomStore.storeName,
+      orderAmount: orderAmt,
+      serviceFee: fee,
+      platformAmount: platformAmt,
+      level1Amount: l1Amt,
+      level2Amount: l2Amt,
+      partnerAmount: partnerAmt,
+      storePayoutAmount: merchantPayout,
+      createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      settleStatus: 'settled',
+    };
+
+    setSplitOrders(prev => [newOrder, ...prev.slice(0, 29)]);
+
+    // Credit agents
+    setAccounts(prev => prev.map(a => {
+      let income = 0;
+      if (a.id === randomStore.level1AgentId) income = l1Amt;
+      else if (a.id === randomStore.level2AgentId) income = l2Amt;
+      else if (a.id === randomStore.partnerId) income = partnerAmt;
+      else if (a.role === 'HEADQUARTERS') income = platformAmt;
+
+      if (income > 0) {
+        return {
+          ...a,
+          balance: +(a.balance + income).toFixed(2),
+          totalIncome: +(a.totalIncome + income).toFixed(2),
+          monthGMV: a.monthGMV + orderAmt,
+        };
+      }
+      return a;
+    }));
+  };
+
+  const accessibleSubAccounts = getAccessibleSubAccounts(currentUser, accounts);
+  const accessibleStores = getAccessibleStores(currentUser, stores, accounts);
+
+  // Derived user metrics
+  const userMetrics = {
+    balance: currentUser.balance,
+    monthGMV: currentUser.monthGMV,
+    todayGMV: Math.round(currentUser.monthGMV / 30 * 1.15),
+    subAgentsCount: accessibleSubAccounts.length,
+    storesCount: accessibleStores.length,
+    devicesCount: accessibleStores.reduce((acc, s) => acc + (s.deviceCount || 0), 0),
+    todayOrders: accessibleStores.reduce((acc, s) => acc + (s.dailyAverageOrders || 0), 0),
   };
 
   return (
     <AppContext.Provider
       value={{
         currentUser,
+        setCurrentUser: (u) => setCurrentUserId(u.id),
         accounts,
         stores,
-        orders,
+        splitOrders,
         withdrawals,
+        deletionRequests,
         viewMode,
-        accessibleAccounts,
-        accessibleStores,
-        accessibleOrders,
-        userMetrics,
         setViewMode,
         switchUser,
         addAccount,
+        updateAccountCommission,
         addStore,
+        updateStore,
+        updateStoreSplitConfig,
+        requestDeletion,
+        auditDeletionRequest,
         requestWithdrawal,
-        updateCommissionRate,
-        deleteAccount
+        simulateOrder,
+        accessibleSubAccounts,
+        accessibleStores,
+        userMetrics,
       }}
     >
       {children}
