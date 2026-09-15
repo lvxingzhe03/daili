@@ -4,6 +4,7 @@ import { StoreMerchant } from '../../types';
 import { StoreDetailModal } from '../modals/StoreDetailModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
+import { YinshengOnboardModal } from '../modals/YinshengOnboardModal';
 import {
   Store,
   Plus,
@@ -18,7 +19,9 @@ import {
   CheckCircle2,
   Clock,
   Layers,
-  ArrowUpRight
+  ArrowUpRight,
+  CreditCard,
+  AlertCircle
 } from 'lucide-react';
 
 interface StoresViewProps {
@@ -34,6 +37,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
   // Modals
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [splitConfigStore, setSplitConfigStore] = useState<StoreMerchant | null>(null);
+  const [onboardStore, setOnboardStore] = useState<StoreMerchant | null>(null);
   const [deleteModalState, setDeleteModalState] = useState<{
     isOpen: boolean;
     store: StoreMerchant | null;
@@ -57,9 +61,9 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
   const totalMonthlyGMV = filteredStores.reduce((sum, s) => sum + (s.monthlyGMV || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Top Header & Overview */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -220,13 +224,30 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-3 font-mono">
-                      <div className="font-black text-orange-600 text-xs">
-                        {(store.commissionRate * 100).toFixed(2)}%
-                      </div>
-                      <span className="text-[10px] text-gray-500 block">
-                        平台: {(store.platformRate * 100).toFixed(1)}% | 代理: {((store.level1Rate + (store.level2Rate || 0) + (store.partnerRate || 0)) * 100).toFixed(1)}%
-                      </span>
+                    <td className="py-3.5 px-3">
+                      {store.splitBeneficiaries && store.splitBeneficiaries.length > 0 ? (
+                        <div className="space-y-1">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200 inline-flex items-center gap-1">
+                            <Sliders className="w-2.5 h-2.5 text-orange-600" />
+                            {store.splitBeneficiaries.length} 方收益分润
+                          </span>
+                          <div className="text-[10px] text-gray-600 line-clamp-1" title={store.splitBeneficiaries.map(b => `${b.roleName}:${b.accountName}`).join(' | ')}>
+                            {store.splitBeneficiaries.map(b => b.roleName).join(' · ')}
+                          </div>
+                          <span className="text-[10px] text-slate-400 block">
+                            到店 / 外卖 / 收银机
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="font-mono">
+                          <div className="font-black text-orange-600 text-xs">
+                            {(store.commissionRate * 100).toFixed(2)}%
+                          </div>
+                          <span className="text-[10px] text-gray-500 block">
+                            平台: {(store.platformRate * 100).toFixed(1)}% | 代理: {((store.level1Rate + (store.level2Rate || 0) + (store.partnerRate || 0)) * 100).toFixed(1)}%
+                          </span>
+                        </div>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-3 text-[11px]">
@@ -242,17 +263,53 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                     </td>
 
                     <td className="py-3.5 px-3">
-                      {isPendingDel ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1 w-fit">
-                          <Clock className="w-2.5 h-2.5" />
-                          待平台审批
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit">
-                          <CheckCircle2 className="w-2.5 h-2.5" />
-                          正常经营
-                        </span>
-                      )}
+                      <div className="space-y-1">
+                        {/* 基础营业状态 */}
+                        {isPendingDel ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1 w-fit">
+                            <Clock className="w-2.5 h-2.5" />
+                            待注销审批
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit">
+                            <CheckCircle2 className="w-2.5 h-2.5" />
+                            正常在营
+                          </span>
+                        )}
+
+                        {/* 银盛进件/分账状态 */}
+                        {store.yinshengStatus === 'PASSED' ? (
+                          <button
+                            type="button"
+                            onClick={() => setOnboardStore(store)}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 flex items-center gap-1 w-fit transition-colors cursor-pointer"
+                            title="银盛特约商户分账已开通，点击查看详情"
+                          >
+                            <CreditCard className="w-2.5 h-2.5 text-blue-600" />
+                            <span>银盛分账: 已开通</span>
+                          </button>
+                        ) : store.yinshengStatus === 'AUDITING' ? (
+                          <button
+                            type="button"
+                            onClick={() => setOnboardStore(store)}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 flex items-center gap-1 w-fit transition-colors cursor-pointer"
+                            title="银盛进件审核中，点击查看或催审"
+                          >
+                            <Clock className="w-2.5 h-2.5 text-purple-600 animate-spin" />
+                            <span>银盛进件: 审核中</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setOnboardStore(store)}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100 hover:border-amber-400 flex items-center gap-1 w-fit transition-all cursor-pointer shadow-2xs"
+                            title="银盛分账未开通，点击发起进件申请"
+                          >
+                            <AlertCircle className="w-2.5 h-2.5 text-amber-600" />
+                            <span>银盛分账: 未开通 (点击申请)</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
 
                     <td className="py-3.5 px-4 text-right">
@@ -270,11 +327,11 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                         <button
                           type="button"
                           onClick={() => setSplitConfigStore(store)}
-                          className="px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1"
-                          title="修改业务套件分账扣点费率"
+                          className="px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1 shadow-2xs"
+                          title="配置该商户门店的分润方与到店/外卖/收银业务分账规则"
                         >
                           <Sliders className="w-3 h-3" />
-                          <span>分账扣点</span>
+                          <span>分润设置</span>
                         </button>
 
                         {/* Delete / Dissociate Store */}
@@ -310,6 +367,12 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
         isOpen={!!splitConfigStore}
         onClose={() => setSplitConfigStore(null)}
         store={splitConfigStore}
+      />
+
+      <YinshengOnboardModal
+        isOpen={Boolean(onboardStore)}
+        onClose={() => setOnboardStore(null)}
+        store={onboardStore}
       />
 
       {deleteModalState.store && (

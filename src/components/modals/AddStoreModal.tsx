@@ -19,7 +19,10 @@ import {
   ShieldCheck,
   Zap,
   Save,
-  Check
+  Check,
+  Calendar,
+  ChevronDown,
+  Sparkles
 } from 'lucide-react';
 
 interface AddStoreModalProps {
@@ -39,33 +42,34 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   // Active Tab: 1 = 门店基础信息, 2 = 法人及营业执照, 3 = 门店照片上传
   const [activeTab, setActiveTab] = useState<1 | 2 | 3>(1);
 
-  // Tab 1: 门店基础信息 (Matching 门店入驻01.png)
+  // Tab 1: 门店基础信息 (Matching 入驻门店01.jpg)
   const [industry, setIndustry] = useState('餐饮美食');
   const [isChain, setIsChain] = useState<'single' | 'chain'>('single');
-  const [chainHeadStore, setChainHeadStore] = useState('霸王茶姬中国总部');
+  const [chainHeadStore, setChainHeadStore] = useState('请选择所属总店');
   const [merchantType, setMerchantType] = useState<'个体工商户' | '企业商户' | '小微商户'>('个体工商户');
   const [merchantName, setMerchantName] = useState('');
   const [licenseNumber, setLicenseNumber] = useState('');
-  const [storeName, setStoreName] = useState('');
-  const [region, setRegion] = useState('广东省·深圳市·南山区');
-  const [address, setAddress] = useState('粤海街道高新南七道2号高新工业村T3栋01铺');
-  const [contactName, setContactName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [businessHours, setBusinessHours] = useState('09:30 - 22:30');
-  const [avgPrice, setAvgPrice] = useState<number>(35);
+  const [establishedDate, setEstablishedDate] = useState('2026/07/13');
+  const [businessHoursStart, setBusinessHoursStart] = useState('09:00');
+  const [businessHoursEnd, setBusinessHoursEnd] = useState('22:00');
+  const [province, setProvince] = useState('广东省');
+  const [city, setCity] = useState('深圳市');
+  const [district, setDistrict] = useState('南山区');
+  const [address, setAddress] = useState('');
+  const [operatorLegalPerson, setOperatorLegalPerson] = useState('');
+  const [merchantPhone, setMerchantPhone] = useState('');
+  const [legalPhone, setLegalPhone] = useState('');
+  const [merchantTags, setMerchantTags] = useState<string[]>(['标签一', '标签二', '标签三', '标签四']);
+  const [merchantIntro, setMerchantIntro] = useState('');
+  const [storeLogo, setStoreLogo] = useState('');
 
-  // Tab 2: 法人及营业执照 (Matching 门店入驻02.png)
+  // Tab 2: 法人及营业执照 (仅保留营业执照、食品许可证与身份证上传)
   const [licenseImageUrl, setLicenseImageUrl] = useState<string>('');
   const [hygienePermitUrl, setHygienePermitUrl] = useState<string>('');
   const [idCardFrontUrl, setIdCardFrontUrl] = useState<string>('');
   const [idCardBackUrl, setIdCardBackUrl] = useState<string>('');
-  const [legalPerson, setLegalPerson] = useState('');
-  const [legalPersonPhone, setLegalPersonPhone] = useState('');
-  const [settlementType, setSettlementType] = useState<'对公银行账户' | '法人微信商户号' | '银行卡直连'>('对公银行账户');
-  const [settlementAccount, setSettlementAccount] = useState('');
-  const [bankBranch, setBankBranch] = useState('中国招商银行深圳高新园支行');
 
-  // Tab 3: 门店照片上传 (Matching 门店入驻03.png)
+  // Tab 3: 门店照片上传 (门头、经营场所、收银台照片)
   const [storeFrontImageUrl, setStoreFrontImageUrl] = useState<string>('');
   const [indoorImageUrl, setIndoorImageUrl] = useState<string>('');
   const [cashierImageUrl, setCashierImageUrl] = useState<string>('');
@@ -92,23 +96,43 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
     setTimeout(() => setToastMessage(null), 2500);
   };
 
-  // Preset sample images for demo experience
+  // Preset sample store base info matching 入驻门店01.jpg
+  const handleFillSampleStoreInfo = () => {
+    setIndustry('餐饮美食');
+    setIsChain('single');
+    setMerchantType('个体工商户');
+    setMerchantName('深圳市南山区粤味小厨餐饮店');
+    setLicenseNumber('92440300MA5HJ89K20');
+    setEstablishedDate('2026/07/13');
+    setBusinessHoursStart('09:00');
+    setBusinessHoursEnd('22:00');
+    setProvince('广东省');
+    setCity('深圳市');
+    setDistrict('南山区');
+    setAddress('粤海街道高新南七道2号高新工业村T3栋01铺');
+    setOperatorLegalPerson('林嘉豪');
+    setMerchantPhone('0755-88269988');
+    setLegalPhone('13800138000');
+    setMerchantTags(['粤式早茶', '明炉现蒸', '免费停车', '支持外卖']);
+    setMerchantIntro('传承经典广府美味，主营传统广式点心与明炉烧腊，精选每日新鲜食材，坚持现蒸现做，为食客带来地道温润的南粤烟火风味。');
+    setStoreLogo('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300&auto=format&fit=crop&q=80');
+    showToast('已填入标准门店基础信息样例');
+  };
+
+  // Preset sample images for Tab 2
   const handleFillSampleDocs = () => {
     setLicenseImageUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80');
     setHygienePermitUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80');
     setIdCardFrontUrl('https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600&auto=format&fit=crop&q=80');
     setIdCardBackUrl('https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600&auto=format&fit=crop&q=80');
-    if (!legalPerson) setLegalPerson(contactName || '林嘉豪');
-    if (!legalPersonPhone) setLegalPersonPhone(phone || '13800138000');
-    if (!settlementAccount) setSettlementAccount('7559182938102938');
-    showToast('已一键填入样例营业执照与法人资质信息');
+    showToast('已一键填入样例营业执照与法人身份证信息');
   };
 
   const handleFillSamplePhotos = () => {
     setStoreFrontImageUrl('https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800&auto=format&fit=crop&q=80');
     setIndoorImageUrl('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&auto=format&fit=crop&q=80');
     setCashierImageUrl('https://images.unsplash.com/photo-1556740758-90de374c12ad?w=800&auto=format&fit=crop&q=80');
-    showToast('已一键填入门头、店内环境及收银台样例高清照片');
+    showToast('已一键填入门头、店内环境及收银台样例照片');
   };
 
   const handleSaveDraft = () => {
@@ -118,9 +142,9 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!storeName || !contactName || !phone) {
+    if (!merchantName && !operatorLegalPerson) {
       setActiveTab(1);
-      alert('请完整填写门店基础信息（门店招牌名称、店长负责人及联系手机）');
+      alert('请完整填写门店基础信息（商家名称及经营者姓名）');
       return;
     }
 
@@ -149,21 +173,36 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       },
     };
 
+    const finalStoreName = merchantName || '新签约实体门店';
+    const finalContact = operatorLegalPerson || '店长负责人';
+    const finalPhone = merchantPhone || legalPhone || '13800138000';
+    const finalRegion = `${province}·${city}·${district}`;
+    const fullHours = `${businessHoursStart} - ${businessHoursEnd}`;
+
     addStore({
-      storeName,
-      merchantName: merchantName || storeName,
+      storeName: finalStoreName,
+      merchantName: merchantName || finalStoreName,
       industry,
       isChain: isChain === 'chain',
-      chainHeadStore: isChain === 'chain' ? chainHeadStore : undefined,
+      chainHeadStore: isChain === 'chain' && chainHeadStore !== '请选择所属总店' ? chainHeadStore : undefined,
       merchantType,
       licenseNumber: licenseNumber || '91440300MA5H' + Math.floor(100000 + Math.random() * 900000) + 'X',
-      region,
-      address,
-      contactName,
-      phone,
-      businessHours,
-      avgPrice,
-      legalPerson: legalPerson || contactName,
+      establishedDate,
+      businessHours: fullHours,
+      province,
+      city,
+      district,
+      region: finalRegion,
+      address: address || '高新南七道2号高新工业村T3栋01铺',
+      contactName: finalContact,
+      phone: finalPhone,
+      operatorLegalPerson: finalContact,
+      merchantPhone: merchantPhone || '0755-88886666',
+      legalPhone: legalPhone || '13800138000',
+      merchantTags,
+      merchantIntro,
+      storeLogo,
+      legalPerson: finalContact,
       licenseImageUrl: licenseImageUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80',
       hygienePermitUrl: hygienePermitUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80',
       idCardFrontUrl,
@@ -171,9 +210,6 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       storeFrontImageUrl: storeFrontImageUrl || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800&auto=format&fit=crop&q=80',
       indoorImageUrl: indoorImageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&auto=format&fit=crop&q=80',
       cashierImageUrl: cashierImageUrl || 'https://images.unsplash.com/photo-1556740758-90de374c12ad?w=800&auto=format&fit=crop&q=80',
-      settlementType,
-      settlementAccount: settlementAccount || '622202' + Math.floor(1000000000 + Math.random() * 9000000000),
-      bankBranch,
       tableCount: 16,
       deviceCount: 16,
       speakerSn: `PJS-SPK-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -203,8 +239,8 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-5xl w-full p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
-        {/* Modal Header (Matching 门店入驻01.png) */}
+      <div className="bg-white rounded-2xl max-w-5xl w-full p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[94vh] flex flex-col">
+        {/* Modal Header (Matching 入驻门店01.jpg) */}
         <div className="flex items-center justify-between border-b border-gray-100 pb-3.5 mb-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-emerald-600 text-white font-black text-sm flex items-center justify-center shadow-xs">
@@ -218,7 +254,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                请完整、合规填写以下四大板块资料，以通过线上自动化审核流转
+                请完整、合规填写以下板块资料，以通过线上自动化审核流转
               </p>
             </div>
           </div>
@@ -240,7 +276,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
 
         {/* Two-Column Layout: Left Vertical Navigation + Right Content */}
         <div className="flex-1 flex gap-5 overflow-hidden text-xs">
-          {/* Left Navigation Sidebar (Matching 门店入驻01.png) */}
+          {/* Left Navigation Sidebar */}
           <div className="w-64 shrink-0 space-y-2 border-r border-gray-100 pr-4">
             <button
               type="button"
@@ -255,7 +291,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
               <div>
                 <div className="font-bold text-xs">门店基础信息</div>
                 <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 1 ? 'text-emerald-100' : 'text-gray-400'}`}>
-                  基础设置、定位地址、运营开关及外卖配置
+                  行业类目、工商代码、营业场所及商家LOGO
                 </div>
               </div>
             </button>
@@ -273,7 +309,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
               <div>
                 <div className="font-bold text-xs">法人及营业执照</div>
                 <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 2 ? 'text-emerald-100' : 'text-gray-400'}`}>
-                  负责人姓名、联络手机、结算账户与营业特许执照资质
+                  营业执照、食品/卫生许可证及法人身份证原件核验
                 </div>
               </div>
             </button>
@@ -291,7 +327,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
               <div>
                 <div className="font-bold text-xs">门店照片上传</div>
                 <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 3 ? 'text-emerald-100' : 'text-gray-400'}`}>
-                  LOGO、门头顶图、点单引导码、特色图册
+                  门头全貌、店内经营环境及收银台设备照片
                 </div>
               </div>
             </button>
@@ -308,216 +344,405 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
 
           {/* Right Content Form Area */}
           <div className="flex-1 overflow-y-auto pr-1">
-            {/* TAB 1: 门店基础信息 (Matching 门店入驻01.png) */}
+            {/* TAB 1: 门店基础信息 (Strictly Matching 入驻门店01.jpg) */}
             {activeTab === 1 && (
-              <div className="space-y-4">
-                {/* 所属行业 */}
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">
-                    <span className="text-red-500 font-black">* </span>所属行业
-                  </label>
-                  <select
-                    value={industry}
-                    onChange={e => setIndustry(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              <div className="space-y-3.5 pb-2">
+                {/* 顶部一键填入样例提示 */}
+                <div className="flex items-center justify-between bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-100">
+                  <span className="text-emerald-800 font-semibold text-xs">
+                    按照标准《实体门店入驻资料》规范填写各项信息
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleFillSampleStoreInfo}
+                    className="px-2.5 py-1 bg-white text-emerald-700 font-bold border border-emerald-200 rounded-lg hover:bg-emerald-50 transition-colors text-xs flex items-center gap-1 shadow-2xs"
                   >
-                    <option value="餐饮美食">餐饮美食 (中餐/正餐/地方菜系)</option>
-                    <option value="饮品甜品">饮品鲜果 (茶饮/咖啡/烘焙甜品)</option>
-                    <option value="特色烧烤">特色烧烤 (炭火烧烤/烤肉/居酒屋)</option>
-                    <option value="火锅餐饮">火锅餐饮 (川渝火锅/潮汕牛肉/串串)</option>
-                    <option value="快餐小吃">快餐小吃 (粉面米线/中西简餐/熟食)</option>
-                    <option value="生鲜水果">生鲜水果 (生鲜超市/果蔬卖场)</option>
-                    <option value="日韩料理">日韩料理 (料理刺身/韩式料理)</option>
-                  </select>
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    选择店铺的主营行业与经营类目
-                  </p>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    一键填入门店基础信息示例
+                  </button>
                 </div>
 
-                {/* 是否连锁店 / 连锁企业 */}
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">
-                    <span className="text-red-500 font-black">* </span>是否连锁店 / 连锁企业
-                  </label>
-                  <div className="flex items-center gap-6 p-2.5 bg-gray-50 rounded-lg border border-gray-200">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isChain"
-                        checked={isChain === 'single'}
-                        onChange={() => setIsChain('single')}
-                        className="text-emerald-600 focus:ring-emerald-500"
-                      />
-                      <span className="font-bold text-gray-800">单店</span>
+                {/* 1 & 2: 所属行业 与 是否连锁店/连锁企业 (并排卡片) */}
+                <div className="grid grid-cols-2 gap-3.5">
+                  {/* 所属行业 */}
+                  <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                    <label className="block text-xs font-bold text-gray-800">
+                      <span className="text-red-500 font-bold">* </span>所属行业
                     </label>
+                    <div className="relative">
+                      <select
+                        value={industry}
+                        onChange={e => setIndustry(e.target.value)}
+                        className="w-full appearance-none px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white pr-8 transition-all"
+                      >
+                        <option value="餐饮美食">餐饮美食 (中餐/正餐/特色菜)</option>
+                        <option value="饮品鲜果">饮品鲜果 (茶饮/咖啡/烘焙甜品)</option>
+                        <option value="特色烧烤">特色烧烤 (炭火烤肉/居酒屋/大排档)</option>
+                        <option value="火锅餐饮">火锅餐饮 (川渝火锅/潮汕牛肉/串串)</option>
+                        <option value="快餐小吃">快餐小吃 (粉面米线/中西简餐/熟食)</option>
+                        <option value="生鲜水果">生鲜水果 (生鲜超市/果蔬卖场)</option>
+                        <option value="休闲娱乐">休闲娱乐 (棋牌/桌游/KTV)</option>
+                        <option value="丽人美发">丽人美业 (美发造型/美甲美睫)</option>
+                        <option value="零售百货">零售百货 (便利店/精品超市)</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                    <p className="text-[10px] text-gray-400">选择店铺的主营行业与经营类目</p>
+                  </div>
 
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isChain"
-                        checked={isChain === 'chain'}
-                        onChange={() => setIsChain('chain')}
-                        className="text-emerald-600 focus:ring-emerald-500"
-                      />
-                      <span className="font-bold text-gray-800">连锁</span>
+                  {/* 是否连锁店/连锁企业 */}
+                  <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                    <label className="block text-xs font-bold text-gray-800">
+                      <span className="text-red-500 font-bold">* </span>是否连锁店 / 连锁企业
                     </label>
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 shrink-0">
+                        <label className="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-gray-700">
+                          <input
+                            type="radio"
+                            name="isChain"
+                            checked={isChain === 'single'}
+                            onChange={() => setIsChain('single')}
+                            className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
+                          />
+                          <span>单店</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-gray-700">
+                          <input
+                            type="radio"
+                            name="isChain"
+                            checked={isChain === 'chain'}
+                            onChange={() => setIsChain('chain')}
+                            className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
+                          />
+                          <span>连锁</span>
+                        </label>
+                      </div>
 
-                    {isChain === 'chain' && (
-                      <div className="flex items-center gap-2 flex-1">
-                        <span className="text-gray-500 whitespace-nowrap">选择所属总店：</span>
+                      <div className="relative flex-1">
                         <select
                           value={chainHeadStore}
                           onChange={e => setChainHeadStore(e.target.value)}
-                          className="px-2.5 py-1 border border-gray-300 rounded bg-white text-xs flex-1"
+                          disabled={isChain !== 'chain'}
+                          className={`w-full appearance-none px-2.5 py-2 border border-gray-200 rounded-xl text-xs pr-7 transition-all ${
+                            isChain === 'chain' ? 'bg-white text-gray-800 focus:ring-2 focus:ring-emerald-500' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                          }`}
                         >
+                          <option value="请选择所属总店">请选择所属总店</option>
                           <option value="霸王茶姬中国总部">霸王茶姬中国总部</option>
-                          <option value="木屋烧烤总店">木屋烧烤连锁事业部</option>
-                          <option value="蜀大侠火锅总部">蜀大侠火锅连锁总店</option>
-                          <option value="陶陶居广州总部">陶陶居餐饮集团</option>
+                          <option value="木屋烧烤连锁事业部">木屋烧烤连锁事业部</option>
+                          <option value="蜀大侠火锅连锁总店">蜀大侠火锅连锁总店</option>
+                          <option value="陶陶居餐饮集团">陶陶居餐饮集团</option>
+                          <option value="喜茶餐饮管理公司">喜茶餐饮管理公司</option>
                         </select>
+                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
-                    )}
+                    </div>
+                    <p className="text-[10px] text-gray-400">提示:如选择“连锁”没有总店，第一次入驻默认认为总店。</p>
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    如选择'连锁'没有总店，第一次入驻默认认为总店。
-                  </p>
                 </div>
 
-                {/* 商户类型 */}
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">
-                    <span className="text-red-500 font-black">* </span>商户类型
+                {/* 3: 商户类型 */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>商户类型
                   </label>
-                  <select
-                    value={merchantType}
-                    onChange={e => setMerchantType(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="个体工商户">个体工商户 (持个体工商户营业执照)</option>
-                    <option value="企业商户">企业商户 (有限责任公司/股份公司)</option>
-                    <option value="小微商户">小微商户 (无营业执照/个人摊位小微经营)</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={merchantType}
+                      onChange={e => setMerchantType(e.target.value as any)}
+                      className="w-full appearance-none px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white pr-8 transition-all"
+                    >
+                      <option value="个体工商户">个体工商户</option>
+                      <option value="企业商户">企业</option>
+                      <option value="小微商户">小微商户</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
                 </div>
 
-                {/* 商家名称 */}
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">
-                    <span className="text-red-500 font-black">* </span>商家名称
+                {/* 4: 商家名称 */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>商家名称
                   </label>
                   <input
                     type="text"
-                    required
                     placeholder="请填写营业执照名称"
                     value={merchantName}
                     onChange={e => setMerchantName(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
                   />
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    请填写营业执照名称
-                  </p>
                 </div>
 
-                {/* 统一社会信用代码 */}
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">
-                    <span className="text-red-500 font-black">* </span>统一社会信用代码
+                {/* 5: 统一社会信用代码 */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>统一社会信用代码
                   </label>
                   <input
                     type="text"
-                    required
                     placeholder="请输入统一社会信用代码"
                     value={licenseNumber}
                     onChange={e => setLicenseNumber(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 font-mono placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
                   />
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    如个体户没有统一社会信用代码，请填法人身份证号
+                </div>
+
+                {/* 6: 成立日期 */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>成立日期
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="2026/07/13"
+                      value={establishedDate}
+                      onChange={e => setEstablishedDate(e.target.value)}
+                      className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white pr-9 transition-all"
+                    />
+                    <Calendar className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* 7: 营业时间 */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>营业时间
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex-1">
+                      <select
+                        value={businessHoursStart}
+                        onChange={e => setBusinessHoursStart(e.target.value)}
+                        className="w-full appearance-none px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white pr-8 transition-all font-mono"
+                      >
+                        <option value="06:00">06:00</option>
+                        <option value="07:00">07:00</option>
+                        <option value="08:00">08:00</option>
+                        <option value="08:30">08:30</option>
+                        <option value="09:00">09:00</option>
+                        <option value="09:30">09:30</option>
+                        <option value="10:00">10:00</option>
+                        <option value="10:30">10:30</option>
+                        <option value="11:00">11:00</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                    <span className="text-gray-400 font-bold">-</span>
+                    <div className="relative flex-1">
+                      <select
+                        value={businessHoursEnd}
+                        onChange={e => setBusinessHoursEnd(e.target.value)}
+                        className="w-full appearance-none px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white pr-8 transition-all font-mono"
+                      >
+                        <option value="20:00">20:00</option>
+                        <option value="21:00">21:00</option>
+                        <option value="21:30">21:30</option>
+                        <option value="22:00">22:00</option>
+                        <option value="22:30">22:30</option>
+                        <option value="23:00">23:00</option>
+                        <option value="23:30">23:30</option>
+                        <option value="24:00">24:00</option>
+                        <option value="02:00">02:00 (次日)</option>
+                        <option value="04:00">04:00 (次日)</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 8: 营业场所 */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-2.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>营业场所
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="relative">
+                      <select
+                        value={province}
+                        onChange={e => setProvince(e.target.value)}
+                        className="w-full appearance-none px-3 py-2 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 pr-7"
+                      >
+                        <option value="广东省">广东省</option>
+                        <option value="北京市">北京市</option>
+                        <option value="上海市">上海市</option>
+                        <option value="浙江省">浙江省</option>
+                        <option value="江苏省">江苏省</option>
+                        <option value="四川省">四川省</option>
+                        <option value="湖北省">湖北省</option>
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+
+                    <div className="relative">
+                      <select
+                        value={city}
+                        onChange={e => setCity(e.target.value)}
+                        className="w-full appearance-none px-3 py-2 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 pr-7"
+                      >
+                        <option value="深圳市">深圳市</option>
+                        <option value="广州市">广州市</option>
+                        <option value="东莞市">东莞市</option>
+                        <option value="佛山市">佛山市</option>
+                        <option value="珠海市">珠海市</option>
+                        <option value="成都市">成都市</option>
+                        <option value="杭州市">杭州市</option>
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+
+                    <div className="relative">
+                      <select
+                        value={district}
+                        onChange={e => setDistrict(e.target.value)}
+                        className="w-full appearance-none px-3 py-2 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 pr-7"
+                      >
+                        <option value="南山区">南山区</option>
+                        <option value="福田区">福田区</option>
+                        <option value="罗湖区">罗湖区</option>
+                        <option value="宝安区">宝安区</option>
+                        <option value="龙岗区">龙岗区</option>
+                        <option value="龙华区">龙华区</option>
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="请输入详细地址"
+                    value={address}
+                    onChange={e => setAddress(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                  />
+                </div>
+
+                {/* 9: 经营者（法人） */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>经营者（法人）
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="请输入经营者"
+                    value={operatorLegalPerson}
+                    onChange={e => setOperatorLegalPerson(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                  />
+                </div>
+
+                {/* 10: 商户电话（格式：xxxx-xxxxxxxx或手机号） */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>商户电话（格式：xxxx-xxxxxxxx或手机号）
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="请输入商户电话"
+                    value={merchantPhone}
+                    onChange={e => setMerchantPhone(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                  />
+                </div>
+
+                {/* 11: 法人手机号（用于提现绑定和修改密码验证） */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>法人手机号（用于提现绑定和修改密码验证）
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="请填写法人手机号码"
+                    value={legalPhone}
+                    onChange={e => setLegalPhone(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                  />
+                </div>
+
+                {/* 12: 商家标签（店铺特色） */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-2">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>商家标签（店铺特色）
+                  </label>
+                  <div className="grid grid-cols-4 gap-2.5">
+                    {merchantTags.map((tag, idx) => (
+                      <input
+                        key={idx}
+                        type="text"
+                        value={tag}
+                        onChange={e => {
+                          const updated = [...merchantTags];
+                          updated[idx] = e.target.value;
+                          setMerchantTags(updated);
+                        }}
+                        placeholder={`标签${['一', '二', '三', '四'][idx]}`}
+                        className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-center text-gray-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* 13: 商家介绍（300字以内） */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-gray-800">
+                      <span className="text-red-500 font-bold">* </span>商家介绍（300字以内）
+                    </label>
+                    <span className="text-[10px] text-gray-400 font-mono">
+                      {merchantIntro.length} / 300
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    maxLength={300}
+                    placeholder="在这里输入关于商家的介绍..."
+                    value={merchantIntro}
+                    onChange={e => setMerchantIntro(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white resize-none transition-all"
+                  />
+                </div>
+
+                {/* 14: 商家LOGO */}
+                <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-2">
+                  <label className="block text-xs font-bold text-gray-800">
+                    <span className="text-red-500 font-bold">* </span>商家LOGO
+                  </label>
+                  <p className="text-[11px] text-gray-400 leading-tight">
+                    推荐上传 1:1 比例的高清商铺品牌 Logo，展示在客户点单端及列表中
                   </p>
-                </div>
-
-                {/* 门店名称与经营定位 */}
-                <div className="grid grid-cols-2 gap-3 pt-1 border-t border-gray-100">
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">
-                      <span className="text-red-500 font-black">* </span>门店招牌全称
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="例如: 霸王茶姬 (科技园高新旗舰店)"
-                      value={storeName}
-                      onChange={e => setStoreName(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">人均客单价 (元)</label>
-                    <input
-                      type="number"
-                      value={avgPrice}
-                      onChange={e => setAvgPrice(Number(e.target.value))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-bold text-emerald-700"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">
-                      <span className="text-red-500 font-black">* </span>店长/负责人姓名
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="如: 林店长"
-                      value={contactName}
-                      onChange={e => setContactName(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">
-                      <span className="text-red-500 font-black">* </span>联系手机号码
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="如: 13800138000"
-                      value={phone}
-                      onChange={e => setPhone(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">经营省市区</label>
-                    <input
-                      type="text"
-                      value={region}
-                      onChange={e => setRegion(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                    />
-                  </div>
-
-                  <div className="col-span-2">
-                    <label className="block font-bold text-gray-800 mb-1">详细门牌经营地址</label>
-                    <input
-                      type="text"
-                      value={address}
-                      onChange={e => setAddress(e.target.value)}
-                      placeholder="街道/门牌号/商铺编号"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                    />
+                  <div className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center bg-gray-50/50 hover:border-emerald-500 transition-colors flex flex-col items-center justify-center min-h-[100px]">
+                    {storeLogo ? (
+                      <div className="relative group">
+                        <img
+                          src={storeLogo}
+                          alt="商家LOGO"
+                          className="w-20 h-20 object-cover rounded-xl border border-gray-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setStoreLogo('')}
+                          className="absolute -top-1.5 -right-1.5 bg-red-500 text-white p-1 rounded-full shadow-xs hover:bg-red-600 transition-colors"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        onClick={() => setStoreLogo('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300&auto=format&fit=crop&q=80')}
+                        className="cursor-pointer space-y-1 py-1"
+                      >
+                        <UploadCloud className="w-6 h-6 text-gray-400 mx-auto" />
+                        <div className="font-bold text-gray-700 text-xs">+ 上传LOGO</div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 2: 法人及营业执照 (Matching 门店入驻02.png) */}
+            {/* TAB 2: 法人及营业执照 (已删除法人姓名/手机/结算收款通道/银行账号/特约商户号/开户银行/支行全称) */}
             {activeTab === 2 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
@@ -671,77 +896,10 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                     </div>
                   </div>
                 </div>
-
-                {/* 法人代表姓名 & 结算账户 */}
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">
-                      <span className="text-red-500 font-black">* </span>法人代表姓名
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="如: 林嘉豪"
-                      value={legalPerson}
-                      onChange={e => setLegalPerson(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">法人联系手机</label>
-                    <input
-                      type="tel"
-                      placeholder="如: 13800138000"
-                      value={legalPersonPhone}
-                      onChange={e => setLegalPersonPhone(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-gray-800 mb-1">结算收款通道</label>
-                    <select
-                      value={settlementType}
-                      onChange={e => setSettlementType(e.target.value as any)}
-                      className="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-xs bg-white"
-                    >
-                      <option value="对公银行账户">对公银行账户</option>
-                      <option value="法人微信商户号">法人微信商户号</option>
-                      <option value="银行卡直连">银行卡直连</option>
-                    </select>
-                  </div>
-
-                  <div className="col-span-2">
-                    <label className="block font-bold text-gray-800 mb-1">
-                      结算银行账号 / 特约商户号 <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="请输入结算账号"
-                      value={settlementAccount}
-                      onChange={e => setSettlementAccount(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-gray-800 mb-1">开户银行 / 支行全称</label>
-                  <input
-                    type="text"
-                    value={bankBranch}
-                    onChange={e => setBankBranch(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs"
-                  />
-                </div>
               </div>
             )}
 
-            {/* TAB 3: 门店照片上传 (Matching 门店入驻03.png) */}
+            {/* TAB 3: 门店照片上传 (包含收银台照片) */}
             {activeTab === 3 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -819,13 +977,13 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                     )}
                   </div>
 
-                  {/* 点单收银/LOGO照片 */}
+                  {/* 收银台照片 (原“点单收银/LOGO照片”) */}
                   <div className="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center bg-gray-50/50 hover:border-emerald-500 transition-colors min-h-[220px] flex flex-col items-center justify-center">
                     {cashierImageUrl ? (
                       <div className="relative group w-full">
                         <img
                           src={cashierImageUrl}
-                          alt="收银台/LOGO照片"
+                          alt="收银台照片"
                           className="h-36 w-full object-cover rounded-lg"
                         />
                         <button
@@ -841,9 +999,9 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                         <div className="w-12 h-12 rounded-full bg-gray-200 text-gray-500 text-2xl flex items-center justify-center mx-auto">
                           +
                         </div>
-                        <div className="font-bold text-gray-800 text-xs">点单收银/LOGO照片</div>
+                        <div className="font-bold text-gray-800 text-xs">收银台照片</div>
                         <p className="text-[10px] text-gray-400">
-                          (收银台及LOGO展示)
+                          （需清晰展示收银台及支付设备）
                         </p>
                       </div>
                     )}
@@ -866,12 +1024,12 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
           </div>
         </div>
 
-        {/* Modal Footer Controls (Matching 门店入驻01/02/03.png) */}
+        {/* Modal Footer Controls (Matching 入驻门店01.jpg) */}
         <div className="flex items-center justify-end gap-3 pt-3.5 mt-3 border-t border-gray-100">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-300 hover:bg-gray-50 rounded-xl transition-colors"
+            className="px-5 py-2.5 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
           >
             取消
           </button>
@@ -879,7 +1037,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
           <button
             type="button"
             onClick={handleSaveDraft}
-            className="px-5 py-2 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+            className="px-5 py-2.5 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
           >
             <Save className="w-3.5 h-3.5" />
             暂时保存
@@ -888,7 +1046,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="px-6 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+            className="px-6 py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
           >
             <CheckCircle2 className="w-4 h-4" />
             提交入驻审核

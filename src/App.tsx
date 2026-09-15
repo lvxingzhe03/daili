@@ -45,7 +45,7 @@ const MainLayout: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex">
+      <div className="flex-1 flex overflow-hidden">
         {viewMode === 'PC' ? (
           <>
             {/* Left Sidebar */}
@@ -56,31 +56,33 @@ const MainLayout: React.FC = () => {
               onOpenAddStore={() => handleOpenAddStore()}
             />
 
-            {/* PC Main Views */}
-            <main className="flex-1 p-5 md:p-6 w-full min-w-0 overflow-y-auto bg-slate-50/60">
-              {activeTab === 'dashboard' && (
-                <DashboardView
-                  onNavigate={setActiveTab}
-                  onOpenAddAgent={() => handleOpenAddAgent()}
-                  onOpenAddStore={() => handleOpenAddStore()}
-                  onOpenWithdraw={() => setIsWithdrawOpen(true)}
-                />
-              )}
-              {activeTab === 'hierarchy' && (
-                <HierarchyView
-                  onOpenAddAgent={handleOpenAddAgent}
-                  onOpenAddStore={handleOpenAddStore}
-                />
-              )}
-              {activeTab === 'stores' && (
-                <StoresView onOpenAddStore={() => handleOpenAddStore()} />
-              )}
-              {activeTab === 'settlement' && (
-                <SettlementView onOpenWithdraw={() => setIsWithdrawOpen(true)} />
-              )}
-              {activeTab === 'policy' && <RecruitmentPolicyView />}
-              {activeTab === 'settings' && <LevelSettingsView />}
-              {activeTab === 'audit' && <PlatformAuditView />}
+            {/* PC Main Views - Compact, balanced spacing without oversized right voids */}
+            <main className="flex-1 p-4 sm:p-5 w-full min-w-0 overflow-y-auto bg-slate-50/70">
+              <div className="w-full mx-auto">
+                {activeTab === 'dashboard' && (
+                  <DashboardView
+                    onNavigate={setActiveTab}
+                    onOpenAddAgent={() => handleOpenAddAgent()}
+                    onOpenAddStore={() => handleOpenAddStore()}
+                    onOpenWithdraw={() => setIsWithdrawOpen(true)}
+                  />
+                )}
+                {activeTab === 'hierarchy' && (
+                  <HierarchyView
+                    onOpenAddAgent={handleOpenAddAgent}
+                    onOpenAddStore={handleOpenAddStore}
+                  />
+                )}
+                {activeTab === 'stores' && (
+                  <StoresView onOpenAddStore={() => handleOpenAddStore()} />
+                )}
+                {activeTab === 'settlement' && (
+                  <SettlementView onOpenWithdraw={() => setIsWithdrawOpen(true)} />
+                )}
+                {activeTab === 'policy' && <RecruitmentPolicyView />}
+                {activeTab === 'settings' && <LevelSettingsView />}
+                {activeTab === 'audit' && <PlatformAuditView />}
+              </div>
             </main>
           </>
         ) : (

@@ -6,29 +6,146 @@ export type UserRole =
   | 'INVESTMENT_AGENT'  // 招商代理 (专业拓店合伙人)
   | 'PARTNER';          // 合作伙伴 (渠道BD/转介绍人)
 
+// Yinsheng Pay Onboarding & Split Settlement Status
+export type YinshengStatus = 'NOT_SUBMITTED' | 'AUDITING' | 'PASSED' | 'REJECTED';
+
+export interface YinshengOnboardingData {
+  // Compatibility fields
+  merchantType?: 'ENTERPRISE' | 'INDIVIDUAL' | 'PERSONAL';
+  certName?: string;
+  certNo?: string;
+  bankCardNo?: string;
+  bankName?: string;
+  settlePhone?: string;
+  legalPersonName?: string;
+  signedAgreement?: boolean;
+  submittedAt?: string;
+  auditComment?: string;
+
+  // Exact fields from the uploaded HTML workflow
+  // 1. custInfo (商户基本信息)
+  mercType?: '4' | '3' | '2'; // 4: 企业商户, 3: 个体工商户, 2: 小微商户
+  mercName?: string; // 营业执照名称 / 小微商户格式
+  mercShortName?: string; // 商户简称
+  mccCd?: string; // 行业类别: 5812 餐饮类, 5311 百货超市, 7011 酒店住宿, 5411 便民服务
+  contactMail?: string; // 联系人邮箱
+  cusMgrNm?: string; // 客户经理姓名
+
+  // 2. crpInfo (法人/经营者信息)
+  idFrontUrl?: string; // 身份证人像面
+  idBackUrl?: string; // 身份证国徽面
+  crpNm?: string; // 法人姓名
+  crpCertNo?: string; // 身份证号
+  certExpire?: string; // 证件有效期 (yyyyMMdd 或 29991231 长期)
+  crpPhone?: string; // 法人手机号
+
+  // 3. busInfo (营业执照信息)
+  busLicUrl?: string; // 营业执照照片
+  busLicNo?: string; // 营业执照号 (统一社会信用代码)
+  busAddr?: string; // 注册地址
+  busExpire?: string; // 执照有效期 (yyyyMMdd 或 29991231 长期)
+
+  // 4. stlAccInfo (结算账户信息)
+  settleType?: 'public' | 'private_crp' | 'private_noncrp'; // 对公结算 / 对私法人 / 对私非法人
+  stlAccNo?: string; // 银行账号
+  stlAccNm?: string; // 开户户名
+  // bankName is already declared above
+  publicLicenseUrl?: string; // 开户许可证 (对公结算)
+  cardFrontUrl?: string; // 结算银行卡正面 (对私法人)
+  cardBackUrl?: string; // 结算银行卡反面 (对私法人)
+  authIdFrontUrl?: string; // 被授权人身份证人像面 (对私非法人)
+  authIdBackUrl?: string; // 被授权人身份证国徽面 (对私非法人)
+  authLetterUrl?: string; // 结算授权书 (对私非法人)
+  crpHoldAuthUrl?: string; // 法人手持结算授权书 (对私非法人)
+
+  // 5. photos (门店照片)
+  doorPhotoUrl?: string; // 门头照片
+  interiorPhotoUrl?: string; // 经营场所照片
+  cashierPhotoUrl?: string; // 收银台照片
+}
+
 // Business Suite Commission Split Configuration by Business Line (到店 / 外卖 / 收银机)
 export interface BusinessSplitRules {
   // 到店业务 (保底价结算)
   dineIn: {
     settlementType: 'GUARANTEED' | 'PERCENTAGE'; // 保底价结算
-    calcMode: 'ORDER_FIXED' | 'PERCENTAGE'; // 按订单 (元/单) | 按比例 (%)
-    value: number; // 如 1 元/单 或 1.5%
+    calcMode: 'ORDER_FIXED' | 'PERCENTAGE' | 'PORTION_FIXED'; // 按订单 (元/单) | 按比例 (%) | 按份数 (元/份)
+    value: number; // 如 1 元/单 或 10%
     desc: string;
   };
   // 外卖业务 (保底价结算)
   takeaway: {
     settlementType: 'GUARANTEED' | 'PERCENTAGE'; // 保底价结算
     calcMode: 'PORTION_FIXED' | 'ORDER_FIXED' | 'PERCENTAGE'; // 按份数 (元/份) | 按订单 (元/单) | 按比例 (%)
-    value: number; // 如 1 元/份
+    value: number; // 如 1 元/份 或 30%
     desc: string;
   };
   // 收银机业务 (扣点溢价分润)
   cashier: {
     settlementType: 'PREMIUM_SHARE' | 'PERCENTAGE'; // 扣点溢价分润
-    calcMode: 'PERCENTAGE' | 'ORDER_FIXED'; // 按比例 (%)
+    calcMode: 'PERCENTAGE'; // 只能按比例 (%)
     value: number; // 如 50%
     desc: string;
   };
+}
+
+// 门店平台收益分润方配置 (每个商户门店可添加多个不同层级代理进来做分润方)
+export interface StoreBeneficiarySplit {
+  id: string; // 唯一分润方项ID
+  role: UserRole | 'OPERATIONS' | string; // 角色 (一级代理商、二级代理商、招商代理、渠道合作伙伴等)
+  roleName: string; // 角色显示名称 (如 '二级代理商')
+  accountId: string; // 分润账号ID (如 usr_l2_nanshan)
+  accountName: string; // 分润账号名称 (如 '华强北运营部')
+  
+  // 到店业务 (保底价结算)
+  dineIn: {
+    settlementType?: 'GUARANTEED' | 'PERCENTAGE';
+    calcMode: 'PERCENTAGE' | 'ORDER_FIXED' | 'PORTION_FIXED'; // 按比例 (%) | 按订单 (元/单) | 按份数 (元/份)
+    value: number;
+    desc?: string;
+  };
+  
+  // 外卖业务 (保底价结算)
+  takeaway: {
+    settlementType?: 'GUARANTEED' | 'PERCENTAGE';
+    calcMode: 'PERCENTAGE' | 'ORDER_FIXED' | 'PORTION_FIXED'; // 按比例 (%) | 按订单 (元/单) | 按份数 (元/份)
+    value: number;
+    desc?: string;
+  };
+
+  // 收银机业务 (扣点溢价分润 - 只能按比例)
+  cashier: {
+    settlementType?: 'PREMIUM_SHARE' | 'PERCENTAGE';
+    calcMode: 'PERCENTAGE'; // 只能按比例 (%)
+    value: number;
+    desc?: string;
+  };
+}
+
+// Permission keys for RBAC
+export type PermissionKey =
+  | 'store:create'          // 新店入驻签约录入
+  | 'store:edit'            // 编辑门店资料与法人资质
+  | 'store:split_config'    // 调整门店业务分润扣点
+  | 'store:delete_request'  // 申请解绑/注销商户门店
+  | 'agent:create'          // 开设下级代理商/招商/合作伙伴
+  | 'agent:split_config'    // 设定下级业务线分润比例与继承链
+  | 'agent:account_manage'  // 分配/管理下级登录账号与权限
+  | 'agent:delete_request'  // 发起下级解除合作申请
+  | 'finance:view_orders'   // 查看分账流水与订单详情
+  | 'finance:export_data'   // 导出对账报表及流水明细
+  | 'finance:withdraw'      // 发起账户余额提现申请
+  | 'finance:audit_withdraw'// 审核下级提现申请
+  | 'device:allocate'       // 调配免押智能桌牌音箱额度
+  | 'device:view_status'    // 查询音箱SN序列号与在线状态
+  | 'security:operator_manage' // 管理本机构子账号/员工账号
+  | 'security:audit_approval'; // 平台风控中心审批解绑与重大审批 (总部特有)
+
+export interface PermissionDefinition {
+  key: PermissionKey;
+  name: string;
+  description: string;
+  category: 'store' | 'agent' | 'finance' | 'hardware' | 'security';
 }
 
 // Account model
@@ -54,11 +171,25 @@ export interface UserAccount {
   joinDate: string;
   status: 'active' | 'disabled' | 'pending_deletion';
   deletionRequestId?: string;
+  // Yinsheng Pay Onboarding (银盛支付进件与分账协议状态)
+  yinshengStatus?: YinshengStatus; // 'NOT_SUBMITTED' | 'AUDITING' | 'PASSED' | 'REJECTED'
+  yinshengMerchantNo?: string; // 银盛特约商户号 (如 YS98202488102)
+  yinshengData?: YinshengOnboardingData;
   bankInfo?: {
     accountName: string;
     bankName: string;
     accountNo: string;
   };
+  // Auth & Credentials & Permissions (账号与权限管理)
+  username?: string; // 登录账号 (如 pjl_sz_admin, 13800138001)
+  password?: string; // 登录密码 (如 Pjl#888888)
+  permissions?: string[]; // 授予的功能权限列表
+  accountType?: 'MAIN_AGENT' | 'SUB_OPERATOR'; // 主代理机构账号 / 内部员工子账号
+  operatorRoleName?: string; // 岗位名称 (如: 机构主账号, 财务专员, 拓店商务, 门店运维)
+  createdById?: string; // 创建并分配该账号的上级ID
+  createdByName?: string; // 创建并分配该账号的上级名称
+  lastLoginAt?: string; // 最近登录时间
+  loginCount?: number; // 累计登录次数
 }
 
 // Store details for Pinjiule Offline Local Life merchant onboard (实体门店入驻资料申报系统)
@@ -74,7 +205,16 @@ export interface StoreMerchant {
   merchantType: '个体工商户' | '企业商户' | '小微商户'; // 商户类型
   licenseNumber: string; // 统一社会信用代码/营业执照号
   
-  // Tab 1: 基础设置与地址
+  // Tab 1: 门店基础信息 (Matching 门店入驻01.jpg)
+  establishedDate?: string; // 成立日期 (如 2026/07/13)
+  province?: string;
+  city?: string;
+  district?: string;
+  operatorLegalPerson?: string; // 经营者（法人）
+  merchantPhone?: string; // 商户电话（格式：xxxx-xxxxxxxx或手机号）
+  legalPhone?: string; // 法人手机号（用于提现绑定和修改密码验证）
+  merchantTags?: string[]; // 商家标签（店铺特色）
+  merchantIntro?: string; // 商家介绍（300字以内）
   region: string; // 省市区
   address: string; // 门牌详细地址
   contactName: string; // 负责人/店长姓名
@@ -88,8 +228,8 @@ export interface StoreMerchant {
   hygienePermitUrl?: string; // 食品/卫生许可证图片
   idCardFrontUrl?: string; // 身份证正面 (人像面)
   idCardBackUrl?: string; // 身份证反面 (国徽面)
-  settlementType: '对公银行账户' | '法人微信商户号' | '银行卡直连';
-  settlementAccount: string;
+  settlementType?: '对公银行账户' | '法人微信商户号' | '银行卡直连';
+  settlementAccount?: string;
   bankBranch?: string;
 
   // Tab 3: 门店照片
@@ -122,7 +262,8 @@ export interface StoreMerchant {
   level1Rate: number; // 一级代理分成 (1.5% GMV)
   level2Rate: number; // 二级代理分成 (0.6% GMV)
   partnerRate: number; // 招商代理/合作伙伴分成 (0.4% GMV)
-  businessSplitRules?: BusinessSplitRules; // 分业务分润设置 (到店/外卖/收银机)
+  businessSplitRules?: BusinessSplitRules; // 分业务分润设置 (兼容模式)
+  splitBeneficiaries?: StoreBeneficiarySplit[]; // 最终商户门店的多级分润方设置列表
   
   // Business performance metrics
   dailyAverageOrders: number;
@@ -133,6 +274,10 @@ export interface StoreMerchant {
   joinedAt: string;
   status: 'active' | 'pending_audit' | 'suspended' | 'pending_deletion';
   deletionRequestId?: string;
+  // Yinsheng Pay Onboarding (银盛支付进件与分账协议状态)
+  yinshengStatus?: YinshengStatus; // 'NOT_SUBMITTED' | 'AUDITING' | 'PASSED' | 'REJECTED'
+  yinshengMerchantNo?: string; // 银盛特约商户号 (如 YS98202488102)
+  yinshengData?: YinshengOnboardingData;
 }
 
 // Settlement Transaction / Order Split breakdown
@@ -181,6 +326,32 @@ export interface DeletionAuditRequest {
   status: 'pending_platform_approval' | 'approved' | 'rejected';
   auditComment?: string;
   auditedAt?: string;
+}
+
+// 平台风控审核中心四大审核大类
+export type AuditCategory =
+  | 'AGENT_AUDIT'          // 代理商审核
+  | 'SPLIT_AUDIT'          // 分润审核
+  | 'STORE_ONBOARD_AUDIT'  // 门店入驻审核
+  | 'STORE_UNBIND_AUDIT';  // 解绑门店审核
+
+export interface UnifiedAuditItem {
+  id: string;
+  category: AuditCategory;
+  title: string;
+  targetId: string;
+  targetName: string;
+  targetDetail: string;
+  applicantId: string;
+  applicantName: string;
+  applicantRole: UserRole | string;
+  createdAt: string;
+  status: 'pending' | 'approved' | 'rejected';
+  auditComment?: string;
+  auditedAt?: string;
+  auditorName?: string;
+  tag?: string;
+  dataPayload?: any;
 }
 
 // Overall system stats

@@ -68,9 +68,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col py-5 px-3 min-h-[calc(100vh-57px)] flex-shrink-0">
+    <aside className="w-56 lg:w-60 bg-white border-r border-gray-200 flex flex-col py-4 px-2.5 min-h-[calc(100vh-56px)] flex-shrink-0 select-none">
       {/* Quick Action Buttons */}
-      <div className="space-y-2 mb-5 px-1">
+      <div className="space-y-2 mb-4 px-1">
         <button
           type="button"
           onClick={onOpenAddStore}

@@ -112,13 +112,18 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
             </div>
           </div>
 
-          {/* 3 Business Line Split Rules (到店业务 / 外卖业务 / 收银机业务) */}
+          {/* 3 Business Line Split Rules & Beneficiaries */}
           <div className="p-4 bg-white rounded-2xl border border-gray-200 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
-                <Percent className="w-4 h-4 text-orange-600" />
-                三大业务线分润设置 (分业务模式)
-              </h4>
+              <div>
+                <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+                  <Percent className="w-4 h-4 text-orange-600" />
+                  <span>商户收益分润方与三大业务分账规则</span>
+                </h4>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  只有商户门店享有独立分润设置 · 支持多层级代理作为分润方
+                </p>
+              </div>
               {onOpenSplitConfig && (
                 <button
                   type="button"
@@ -126,15 +131,56 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                     onClose();
                     onOpenSplitConfig(store);
                   }}
-                  className="px-2.5 py-1 text-[11px] font-bold text-orange-600 hover:bg-orange-50 border border-orange-200 rounded-lg transition-colors flex items-center gap-1"
+                  className="px-3 py-1.5 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
                 >
-                  <Sliders className="w-3 h-3" />
-                  修改业务分润
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>配置分润方</span>
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            {store.splitBeneficiaries && store.splitBeneficiaries.length > 0 ? (
+              <div className="space-y-2.5 pt-1">
+                {store.splitBeneficiaries.map((b, idx) => (
+                  <div key={b.id} className="p-3 bg-slate-50/80 rounded-xl border border-gray-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="w-5 h-5 rounded-full bg-orange-600 text-white text-[10px] font-black flex items-center justify-center">
+                          {idx + 1}
+                        </span>
+                        <strong className="text-xs text-gray-900">{b.accountName}</strong>
+                        <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-[10px] font-bold rounded-full border border-orange-200">
+                          {b.roleName}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-gray-400 font-mono">ID: {b.accountId}</span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-[11px]">
+                      <div className="p-2 bg-white rounded-lg border border-orange-100">
+                        <span className="text-gray-400 block text-[10px]">1. 到店业务 ({b.dineIn.calcMode === 'ORDER_FIXED' ? '按订单' : b.dineIn.calcMode === 'PORTION_FIXED' ? '按份数' : '按比例'})</span>
+                        <strong className="text-orange-700">
+                          {b.dineIn.calcMode === 'PERCENTAGE' ? `${b.dineIn.value}%` : `¥${b.dineIn.value} /${b.dineIn.calcMode === 'ORDER_FIXED' ? '单' : '份'}`}
+                        </strong>
+                      </div>
+                      <div className="p-2 bg-white rounded-lg border border-amber-100">
+                        <span className="text-gray-400 block text-[10px]">2. 外卖业务 ({b.takeaway.calcMode === 'ORDER_FIXED' ? '按订单' : b.takeaway.calcMode === 'PORTION_FIXED' ? '按份数' : '按比例'})</span>
+                        <strong className="text-amber-700">
+                          {b.takeaway.calcMode === 'PERCENTAGE' ? `${b.takeaway.value}%` : `¥${b.takeaway.value} /${b.takeaway.calcMode === 'ORDER_FIXED' ? '单' : '份'}`}
+                        </strong>
+                      </div>
+                      <div className="p-2 bg-white rounded-lg border border-blue-100">
+                        <span className="text-gray-400 block text-[10px]">3. 收银机 (仅按比例)</span>
+                        <strong className="text-blue-700">
+                          {b.cashier.value}% 溢价
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
               {/* 1. 到店业务 */}
               <div className="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-1">
                 <div className="flex items-center justify-between">
@@ -186,6 +232,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                 <p className="text-[10px] text-gray-500">{bSplits.cashier.desc}</p>
               </div>
             </div>
+            )}
           </div>
 
           {/* Qualification Photos / Certificates */}

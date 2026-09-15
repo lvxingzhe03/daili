@@ -6,15 +6,22 @@ import {
   WithdrawalRecord,
   DeletionAuditRequest,
   UserRole,
-  BusinessSplitRules
+  BusinessSplitRules,
+  PermissionKey,
+  YinshengStatus,
+  YinshengOnboardingData,
+  StoreBeneficiarySplit,
+  UnifiedAuditItem,
+  AuditCategory
 } from '../types';
 import {
   initialAccounts,
   initialStores,
   initialSplitOrders,
-  initialDeletionRequests
+  initialDeletionRequests,
+  initialUnifiedAudits
 } from '../data/mockData';
-import { getAccessibleSubAccounts, getAccessibleStores } from '../utils/permissionUtils';
+import { getAccessibleSubAccounts, getAccessibleStores, hasUserPermission } from '../utils/permissionUtils';
 
 interface AppContextType {
   currentUser: UserAccount;
@@ -24,18 +31,62 @@ interface AppContextType {
   splitOrders: SplitOrderRecord[];
   withdrawals: WithdrawalRecord[];
   deletionRequests: DeletionAuditRequest[];
+  unifiedAudits: UnifiedAuditItem[];
   viewMode: 'PC' | 'MOBILE';
   setViewMode: (mode: 'PC' | 'MOBILE') => void;
   switchUser: (userId: string) => void;
 
-  // Agent Operations
+  // Agent & Account Operations
   addAccount: (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'>) => void;
   updateAccountCommission: (id: string, newRate: number, feeShareRate?: number) => void;
+  updateAccountCredentials: (
+    id: string,
+    updates: {
+      username?: string;
+      password?: string;
+      permissions?: string[];
+      status?: 'active' | 'disabled' | 'pending_deletion';
+      operatorRoleName?: string;
+      name?: string;
+      phone?: string;
+    }
+  ) => void;
+  addOperatorAccount: (operatorData: {
+    name: string;
+    phone: string;
+    username: string;
+    password: string;
+    operatorRoleName: string;
+    permissions: string[];
+    parentId?: string;
+    parentName?: string;
+    region?: string;
+  }) => void;
+  resetAccountPassword: (id: string, customPass?: string) => string;
+  toggleAccountStatus: (id: string) => void;
+  hasPermission: (permissionKey: PermissionKey) => boolean;
+  updateYinshengStatus: (id: string, status: YinshengStatus, merchantNo?: string, yinshengData?: YinshengOnboardingData) => void;
+  updateStoreYinshengStatus: (storeId: string, status: YinshengStatus, merchantNo?: string, yinshengData?: YinshengOnboardingData) => void;
+  updateAgentSplitRules: (id: string, rules: BusinessSplitRules) => void;
 
   // Store Operations (Matching Pinjiule Offline Merchant Onboard & Split config)
   addStore: (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'>) => void;
   updateStore: (id: string, storeData: Partial<StoreMerchant>) => void;
-  updateStoreSplitConfig: (id: string, config: { commissionRate: number; platformRate: number; level1Rate: number; level2Rate: number; partnerRate: number; splitModel?: 'GMV_PERCENTAGE' | 'SERVICE_FEE_SHARE'; businessSplitRules?: BusinessSplitRules }) => void;
+  updateStoreSplitConfig: (id: string, config: {
+    commissionRate?: number;
+    platformRate?: number;
+    level1Rate?: number;
+    level2Rate?: number;
+    partnerRate?: number;
+    splitModel?: 'GMV_PERCENTAGE' | 'SERVICE_FEE_SHARE';
+    businessSplitRules?: BusinessSplitRules;
+    splitBeneficiaries?: StoreBeneficiarySplit[];
+  }) => void;
+  updateStoreSplitBeneficiaries: (storeId: string, beneficiaries: StoreBeneficiarySplit[]) => void;
+
+  // Platform Risk Control Audit Center (4 Categories)
+  auditUnifiedItem: (id: string, approved: boolean, auditComment?: string) => void;
+  addUnifiedAudit: (item: Omit<UnifiedAuditItem, 'id' | 'createdAt' | 'status'>) => void;
 
   // Deletion & Platform Approval Flow
   requestDeletion: (targetType: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER' | 'STORE', targetId: string, targetName: string, targetDetail: string, reason: string) => { success: boolean; directDeleted: boolean };
@@ -66,6 +117,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [stores, setStores] = useState<StoreMerchant[]>(initialStores);
   const [splitOrders, setSplitOrders] = useState<SplitOrderRecord[]>(initialSplitOrders);
   const [deletionRequests, setDeletionRequests] = useState<DeletionAuditRequest[]>(initialDeletionRequests);
+  const [unifiedAudits, setUnifiedAudits] = useState<UnifiedAuditItem[]>(initialUnifiedAudits);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string>('usr_l1_sz'); // Default to Level 1 city partner for rich experience
   const [viewMode, setViewMode] = useState<'PC' | 'MOBILE'>('PC');
@@ -89,6 +141,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deviceCount: 0,
       joinDate: new Date().toISOString().split('T')[0],
       status: 'active',
+      accountType: accountData.accountType || 'MAIN_AGENT',
+      operatorRoleName: accountData.operatorRoleName || (accountData.role === 'INVESTMENT_AGENT' ? '招商拓店专员' : accountData.role === 'PARTNER' ? '渠道合作专员' : '服务商负责人'),
+      username: accountData.username || `pjl_${accountData.role.toLowerCase()}_${newId.slice(-4)}`,
+      password: accountData.password || `Pjl#${Math.floor(100000 + Math.random() * 900000)}`,
+      createdById: currentUser.id,
+      createdByName: currentUser.name,
+      lastLoginAt: '尚未登录',
+      loginCount: 0,
     };
     setAccounts(prev => [newAcc, ...prev]);
   };
@@ -104,6 +164,156 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return a;
     }));
+  };
+
+  const updateAccountCredentials = (
+    id: string,
+    updates: {
+      username?: string;
+      password?: string;
+      permissions?: string[];
+      status?: 'active' | 'disabled' | 'pending_deletion';
+      operatorRoleName?: string;
+      name?: string;
+      phone?: string;
+    }
+  ) => {
+    setAccounts(prev => prev.map(a => {
+      if (a.id === id) {
+        return {
+          ...a,
+          ...updates,
+        };
+      }
+      return a;
+    }));
+  };
+
+  const addOperatorAccount = (operatorData: {
+    name: string;
+    phone: string;
+    username: string;
+    password: string;
+    operatorRoleName: string;
+    permissions: string[];
+    parentId?: string;
+    parentName?: string;
+    region?: string;
+  }) => {
+    const parent = accounts.find(a => a.id === (operatorData.parentId || currentUser.id)) || currentUser;
+    const newId = `usr_op_${Date.now().toString().slice(-6)}`;
+    const newOp: UserAccount = {
+      id: newId,
+      name: operatorData.name,
+      phone: operatorData.phone,
+      username: operatorData.username,
+      password: operatorData.password,
+      role: parent.role,
+      levelName: `${parent.levelName} · 机构子账号`,
+      region: operatorData.region || parent.region,
+      parentId: parent.id,
+      parentName: parent.name,
+      createdById: currentUser.id,
+      createdByName: currentUser.name,
+      accountType: 'SUB_OPERATOR',
+      operatorRoleName: operatorData.operatorRoleName,
+      permissions: operatorData.permissions,
+      balance: 0,
+      totalIncome: 0,
+      frozenBalance: 0,
+      monthGMV: 0,
+      storeCount: 0,
+      deviceCount: 0,
+      commissionRate: parent.commissionRate,
+      serviceFeeShareRate: parent.serviceFeeShareRate,
+      businessSplitRules: parent.businessSplitRules,
+      joinDate: new Date().toISOString().split('T')[0],
+      status: 'active',
+      lastLoginAt: '尚未登录',
+      loginCount: 0,
+    };
+    setAccounts(prev => [newOp, ...prev]);
+  };
+
+  const resetAccountPassword = (id: string, customPass?: string): string => {
+    const generated = customPass || `Pjl#${Math.floor(100000 + Math.random() * 900000)}`;
+    setAccounts(prev => prev.map(a => (a.id === id ? { ...a, password: generated } : a)));
+    return generated;
+  };
+
+  const toggleAccountStatus = (id: string) => {
+    setAccounts(prev => prev.map(a => {
+      if (a.id === id) {
+        const nextStatus = a.status === 'disabled' ? 'active' : 'disabled';
+        return { ...a, status: nextStatus };
+      }
+      return a;
+    }));
+  };
+
+  const hasPermission = (permissionKey: PermissionKey): boolean => {
+    return hasUserPermission(currentUser, permissionKey);
+  };
+
+  const updateYinshengStatus = (
+    id: string,
+    status: YinshengStatus,
+    merchantNo?: string,
+    yinshengData?: YinshengOnboardingData
+  ) => {
+    setAccounts(prev =>
+      prev.map(a => {
+        if (a.id === id) {
+          const generatedMerchantNo =
+            merchantNo || (status === 'PASSED' ? a.yinshengMerchantNo || `YS${Date.now().toString().slice(-10)}` : undefined);
+          return {
+            ...a,
+            yinshengStatus: status,
+            yinshengMerchantNo: generatedMerchantNo,
+            yinshengData: yinshengData || a.yinshengData,
+          };
+        }
+        return a;
+      })
+    );
+  };
+
+  const updateStoreYinshengStatus = (
+    storeId: string,
+    status: YinshengStatus,
+    merchantNo?: string,
+    yinshengData?: YinshengOnboardingData
+  ) => {
+    setStores(prev =>
+      prev.map(s => {
+        if (s.id === storeId) {
+          const generatedMerchantNo =
+            merchantNo || (status === 'PASSED' ? s.yinshengMerchantNo || `YS${Date.now().toString().slice(-10)}` : undefined);
+          return {
+            ...s,
+            yinshengStatus: status,
+            yinshengMerchantNo: generatedMerchantNo,
+            yinshengData: yinshengData || s.yinshengData,
+          };
+        }
+        return s;
+      })
+    );
+  };
+
+  const updateAgentSplitRules = (id: string, rules: BusinessSplitRules) => {
+    setAccounts(prev =>
+      prev.map(a => {
+        if (a.id === id) {
+          return {
+            ...a,
+            businessSplitRules: rules,
+            serviceFeeShareRate: rules.cashier.value / 100,
+          };
+        }
+        return a;
+      })
+    );
   };
 
   const addStore = (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'>) => {
@@ -150,13 +360,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateStoreSplitConfig = (
     id: string,
     config: {
-      commissionRate: number;
-      platformRate: number;
-      level1Rate: number;
-      level2Rate: number;
-      partnerRate: number;
+      commissionRate?: number;
+      platformRate?: number;
+      level1Rate?: number;
+      level2Rate?: number;
+      partnerRate?: number;
       splitModel?: 'GMV_PERCENTAGE' | 'SERVICE_FEE_SHARE';
       businessSplitRules?: BusinessSplitRules;
+      splitBeneficiaries?: StoreBeneficiarySplit[];
     }
   ) => {
     setStores(prev => prev.map(s => {
@@ -166,10 +377,63 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...config,
           splitModel: config.splitModel || s.splitModel || 'GMV_PERCENTAGE',
           businessSplitRules: config.businessSplitRules || s.businessSplitRules,
+          splitBeneficiaries: config.splitBeneficiaries || s.splitBeneficiaries,
         };
       }
       return s;
     }));
+  };
+
+  const updateStoreSplitBeneficiaries = (storeId: string, beneficiaries: StoreBeneficiarySplit[]) => {
+    setStores(prev => prev.map(s => {
+      if (s.id === storeId) {
+        return {
+          ...s,
+          splitBeneficiaries: beneficiaries,
+        };
+      }
+      return s;
+    }));
+  };
+
+  const auditUnifiedItem = (id: string, approved: boolean, auditComment?: string) => {
+    const item = unifiedAudits.find(i => i.id === id);
+    const commentText = auditComment || (approved ? '经平台审核，符合规范准予通过' : '未通过平台风控审核，予以驳回');
+    const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
+
+    setUnifiedAudits(prev => prev.map(it => {
+      if (it.id === id) {
+        return {
+          ...it,
+          status: approved ? 'approved' : 'rejected',
+          auditComment: commentText,
+          auditedAt: nowStr,
+          auditorName: currentUser.name,
+        };
+      }
+      return it;
+    }));
+
+    if (!item) return;
+
+    if (item.category === 'STORE_UNBIND_AUDIT' && approved) {
+      setStores(prev => prev.filter(s => s.id !== item.targetId));
+      setAccounts(prev => prev.filter(a => a.id !== item.targetId));
+    } else if (item.category === 'STORE_ONBOARD_AUDIT' && approved) {
+      setStores(prev => prev.map(s => s.id === item.targetId ? { ...s, status: 'active', yinshengStatus: 'PASSED' } : s));
+    } else if (item.category === 'AGENT_AUDIT' && approved) {
+      setAccounts(prev => prev.map(a => a.id === item.targetId ? { ...a, status: 'active', yinshengStatus: 'PASSED' } : a));
+    }
+  };
+
+  const addUnifiedAudit = (item: Omit<UnifiedAuditItem, 'id' | 'createdAt' | 'status'>) => {
+    const newItem: UnifiedAuditItem = {
+      ...item,
+      id: `audit_${Date.now().toString().slice(-6)}`,
+      createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      status: 'pending',
+    };
+    setUnifiedAudits(prev => [newItem, ...prev]);
   };
 
   // Deletion Request & Platform Approval Workflow
@@ -356,9 +620,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         switchUser,
         addAccount,
         updateAccountCommission,
+        updateAccountCredentials,
+        addOperatorAccount,
+        resetAccountPassword,
+        toggleAccountStatus,
+        hasPermission,
+        updateYinshengStatus,
+        updateStoreYinshengStatus,
+        updateAgentSplitRules,
         addStore,
         updateStore,
         updateStoreSplitConfig,
+        updateStoreSplitBeneficiaries,
+        unifiedAudits,
+        auditUnifiedItem,
+        addUnifiedAudit,
         requestDeletion,
         auditDeletionRequest,
         requestWithdrawal,

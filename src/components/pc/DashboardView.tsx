@@ -62,22 +62,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Top Banner / Welcome with Quick Actions */}
-      <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 rounded-3xl p-6 text-white shadow-md relative overflow-hidden">
+      <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 rounded-2xl p-5 text-white shadow-xs relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="px-3 py-0.5 rounded-full text-xs font-black bg-white/20 backdrop-blur-md text-white border border-white/30">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-white/20 backdrop-blur-md text-white border border-white/30">
                 {currentUser.levelName}
               </span>
               <span className="text-xs text-orange-100 font-medium">
                 {currentUser.region}
               </span>
             </div>
-            <h2 className="text-2xl font-black tracking-tight">
+            <h2 className="text-xl md:text-2xl font-black tracking-tight">
               {currentUser.name}
             </h2>
             <p className="text-xs text-orange-100 max-w-xl leading-relaxed">
@@ -85,11 +85,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onOpenWithdraw}
-              className="px-4 py-2.5 bg-white text-orange-700 hover:bg-orange-50 font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+              className="px-3.5 py-2 bg-white text-orange-700 hover:bg-orange-50 font-bold text-xs rounded-xl shadow-2xs transition-all flex items-center gap-1.5"
             >
               <Wallet className="w-4 h-4" />
               <span>收益提现</span>
@@ -97,7 +97,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onOpenAddStore}
-              className="px-4 py-2.5 bg-orange-950/40 hover:bg-orange-950/60 text-white font-bold text-xs rounded-xl border border-white/20 backdrop-blur-md transition-all flex items-center gap-1.5"
+              className="px-3.5 py-2 bg-orange-950/40 hover:bg-orange-950/60 text-white font-bold text-xs rounded-xl border border-white/20 backdrop-blur-md transition-all flex items-center gap-1.5"
             >
               <Store className="w-4 h-4" />
               <span>新增签约门店</span>
@@ -107,7 +107,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Card 1: Balance */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
@@ -205,7 +205,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Chart Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Main GMV & Split Trend */}
         <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-4">
           <div className="flex items-center justify-between">
