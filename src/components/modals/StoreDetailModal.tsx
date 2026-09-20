@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useApp } from '../../context/AppContext';
 import { StoreMerchant } from '../../types';
 import {
   X,
@@ -37,6 +38,8 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   onOpenSplitConfig,
   onOpenDelete
 }) => {
+  const { viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   if (!isOpen || !store) return null;
@@ -48,8 +51,12 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
+        isMobile
+          ? 'max-w-[390px] w-[calc(100%-16px)] p-3.5 max-h-[82vh] text-xs'
+          : 'max-w-3xl w-full p-6 max-h-[92vh]'
+      }`}>
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-4">
           <div className="flex items-center gap-3">
@@ -85,28 +92,28 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
           {/* Key Metrics */}
-          <div className="grid grid-cols-4 gap-3 bg-orange-50/50 p-3.5 rounded-2xl border border-orange-100">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 bg-orange-50/50 p-3 sm:p-3.5 rounded-2xl border border-orange-100">
             <div>
-              <span className="text-[11px] text-gray-500">预估月交易额</span>
-              <div className="text-base font-black text-gray-900 font-mono mt-0.5">
+              <span className="text-[10px] sm:text-[11px] text-gray-500">预估月交易额</span>
+              <div className="text-sm sm:text-base font-black text-gray-900 font-mono mt-0.5">
                 ¥{store.monthlyGMV.toLocaleString()}
               </div>
             </div>
             <div>
-              <span className="text-[11px] text-gray-500">日均出单量</span>
-              <div className="text-base font-black text-orange-600 font-mono mt-0.5">
+              <span className="text-[10px] sm:text-[11px] text-gray-500">日均出单量</span>
+              <div className="text-sm sm:text-base font-black text-orange-600 font-mono mt-0.5">
                 {store.dailyAverageOrders} 单
               </div>
             </div>
             <div>
-              <span className="text-[11px] text-gray-500">智能桌牌音箱</span>
-              <div className="text-base font-black text-blue-600 font-mono mt-0.5">
+              <span className="text-[10px] sm:text-[11px] text-gray-500">智能桌牌音箱</span>
+              <div className="text-sm sm:text-base font-black text-blue-600 font-mono mt-0.5">
                 {store.deviceCount} 套
               </div>
             </div>
             <div>
-              <span className="text-[11px] text-gray-500">技术服务扣点</span>
-              <div className="text-base font-black text-emerald-600 font-mono mt-0.5">
+              <span className="text-[10px] sm:text-[11px] text-gray-500">技术服务扣点</span>
+              <div className="text-sm sm:text-base font-black text-emerald-600 font-mono mt-0.5">
                 {(store.commissionRate * 100).toFixed(1)}%
               </div>
             </div>
@@ -156,7 +163,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                       <span className="text-[10px] text-gray-400 font-mono">ID: {b.accountId}</span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 text-[11px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2 text-[11px]">
                       <div className="p-2 bg-white rounded-lg border border-orange-100">
                         <span className="text-gray-400 block text-[10px]">1. 到店业务 ({b.dineIn.calcMode === 'ORDER_FIXED' ? '按订单' : b.dineIn.calcMode === 'PORTION_FIXED' ? '按份数' : '按比例'})</span>
                         <strong className="text-orange-700">
@@ -180,7 +187,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
               {/* 1. 到店业务 */}
               <div className="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-1">
                 <div className="flex items-center justify-between">
@@ -242,14 +249,14 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
               商户营业执照与现场照片资质
             </h4>
 
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
               {store.licenseImageUrl && (
                 <div className="space-y-1 text-center">
                   <img
                     src={store.licenseImageUrl}
                     alt="营业执照"
                     onClick={() => setPreviewImage(store.licenseImageUrl!)}
-                    className="h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
+                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
                   />
                   <span className="text-[10px] text-gray-600 font-semibold block">营业执照</span>
                 </div>
@@ -261,7 +268,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                     src={store.storeFrontImageUrl}
                     alt="门头照片"
                     onClick={() => setPreviewImage(store.storeFrontImageUrl!)}
-                    className="h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
+                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
                   />
                   <span className="text-[10px] text-gray-600 font-semibold block">门头全景</span>
                 </div>
@@ -273,7 +280,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                     src={store.indoorImageUrl}
                     alt="店内环境"
                     onClick={() => setPreviewImage(store.indoorImageUrl!)}
-                    className="h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
+                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
                   />
                   <span className="text-[10px] text-gray-600 font-semibold block">店内环境</span>
                 </div>
@@ -285,7 +292,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                     src={store.cashierImageUrl}
                     alt="收银台"
                     onClick={() => setPreviewImage(store.cashierImageUrl!)}
-                    className="h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
+                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
                   />
                   <span className="text-[10px] text-gray-600 font-semibold block">收银台与台卡</span>
                 </div>
@@ -294,12 +301,12 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
           </div>
 
           {/* Multi-tier agent binding chain */}
-          <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-2.5">
+          <div className="p-3 sm:p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
             <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-orange-600" />
               渠道归属及代理商链路
             </h4>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
               <div className="bg-white p-2.5 rounded-xl border border-gray-200">
                 <span className="text-[10px] text-gray-400 block">一级城市代理</span>
                 <span className="font-bold text-gray-900 text-xs block mt-0.5">
@@ -322,7 +329,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
           </div>
 
           {/* Hardware & Settlement Info */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
             <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
               <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
                 <Speaker className="w-4 h-4 text-blue-600" />

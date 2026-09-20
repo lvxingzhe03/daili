@@ -103,7 +103,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   onClose,
   presetParent
 }) => {
-  const { currentUser, accounts, addAccount } = useApp();
+  const { currentUser, accounts, addAccount, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   // 2-step Wizard:
   // Step 1: 代理主体与层级 (numbers removed from text)
@@ -332,18 +333,22 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
+        isMobile
+          ? 'max-w-[390px] w-[calc(100%-16px)] p-3.5 max-h-[82vh] text-xs'
+          : 'max-w-2xl w-full p-5 sm:p-6 max-h-[92vh]'
+      }`}>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-3 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-orange-100 text-orange-600 rounded-xl">
-              <UserPlus className="w-5 h-5" />
+        <div className="flex items-center justify-between border-b border-gray-100 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="p-2 sm:p-2.5 bg-orange-100 text-orange-600 rounded-xl shrink-0">
+              <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900 text-base">开设下级代理 / 招商合伙人</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                支持向下开设各级代理商并统一分配登录账号、业务细分权限及直辖负责区域
+              <h3 className="font-bold text-gray-900 text-sm sm:text-base">开设下级代理 / 招商合伙人</h3>
+              <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5 line-clamp-1">
+                支持向下开设各级代理商并统一分配登录账号及负责区域
               </p>
             </div>
           </div>
@@ -821,11 +826,11 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
               >
                 取消
               </button>
@@ -840,7 +845,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     }
                     setActiveStep(2);
                   }}
-                  className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+                  className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
                 >
                   <span>下一步</span>
                   <ChevronRight className="w-4 h-4" />
@@ -848,7 +853,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               ) : (
                 <button
                   type="submit"
-                  className="px-6 py-2 text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+                  className="px-4 sm:px-6 py-1.5 sm:py-2 text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>确认开设下级代理</span>

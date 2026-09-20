@@ -36,7 +36,8 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   onClose,
   presetAgent
 }) => {
-  const { currentUser, accounts, addStore } = useApp();
+  const { currentUser, accounts, addStore, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
   const boundAgent = presetAgent || currentUser;
 
   // Active Tab: 1 = 门店基础信息, 2 = 法人及营业执照, 3 = 门店照片上传
@@ -238,23 +239,27 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-5xl w-full p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[94vh] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
+        isMobile
+          ? 'max-w-[390px] w-[calc(100%-16px)] p-3.5 max-h-[82vh] text-xs'
+          : 'max-w-5xl w-full p-6 max-h-[94vh]'
+      }`}>
         {/* Modal Header (Matching 入驻门店01.jpg) */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3.5 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-emerald-600 text-white font-black text-sm flex items-center justify-center shadow-xs">
+        <div className="flex items-center justify-between border-b border-gray-100 pb-2.5 sm:pb-3.5 mb-2.5 sm:mb-4 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-600 text-white font-black text-xs sm:text-sm flex items-center justify-center shadow-xs shrink-0">
               入
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-gray-900 text-base">实体门店入驻资料申报系统</h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  本地生活线上自动化审核
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <h3 className="font-bold text-gray-900 text-sm sm:text-base">实体门店入驻申报</h3>
+                <span className="px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  线上快审
                 </span>
               </div>
-              <p className="text-xs text-gray-500 mt-0.5">
-                请完整、合规填写以下板块资料，以通过线上自动化审核流转
+              <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5 line-clamp-1">
+                请填写合规资料，以通过线上审核流转
               </p>
             </div>
           </div>
@@ -268,79 +273,123 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
 
         {/* Toast Alert */}
         {toastMessage && (
-          <div className="mb-3 px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-md animate-in fade-in">
+          <div className="mb-2.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-emerald-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-md animate-in fade-in shrink-0">
             <Check className="w-4 h-4" />
             <span>{toastMessage}</span>
           </div>
         )}
 
-        {/* Two-Column Layout: Left Vertical Navigation + Right Content */}
-        <div className="flex-1 flex gap-5 overflow-hidden text-xs">
-          {/* Left Navigation Sidebar */}
-          <div className="w-64 shrink-0 space-y-2 border-r border-gray-100 pr-4">
-            <button
-              type="button"
-              onClick={() => setActiveTab(1)}
-              className={`w-full p-3 rounded-xl text-left flex items-start gap-3 transition-all ${
-                activeTab === 1
-                  ? 'bg-emerald-500 text-white shadow-xs'
-                  : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              <Store className={`w-5 h-5 mt-0.5 shrink-0 ${activeTab === 1 ? 'text-white' : 'text-emerald-600'}`} />
-              <div>
-                <div className="font-bold text-xs">门店基础信息</div>
-                <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 1 ? 'text-emerald-100' : 'text-gray-400'}`}>
-                  行业类目、工商代码、营业场所及商家LOGO
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab(2)}
-              className={`w-full p-3 rounded-xl text-left flex items-start gap-3 transition-all ${
-                activeTab === 2
-                  ? 'bg-emerald-500 text-white shadow-xs'
-                  : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              <FileText className={`w-5 h-5 mt-0.5 shrink-0 ${activeTab === 2 ? 'text-white' : 'text-emerald-600'}`} />
-              <div>
-                <div className="font-bold text-xs">法人及营业执照</div>
-                <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 2 ? 'text-emerald-100' : 'text-gray-400'}`}>
-                  营业执照、食品/卫生许可证及法人身份证原件核验
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab(3)}
-              className={`w-full p-3 rounded-xl text-left flex items-start gap-3 transition-all ${
-                activeTab === 3
-                  ? 'bg-emerald-500 text-white shadow-xs'
-                  : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              <ImageIcon className={`w-5 h-5 mt-0.5 shrink-0 ${activeTab === 3 ? 'text-white' : 'text-emerald-600'}`} />
-              <div>
-                <div className="font-bold text-xs">门店照片上传</div>
-                <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 3 ? 'text-emerald-100' : 'text-gray-400'}`}>
-                  门头全貌、店内经营环境及收银台设备照片
-                </div>
-              </div>
-            </button>
-
-            {/* Quick Agent Chain Info Box */}
-            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 mt-4 space-y-1.5 text-[11px]">
-              <span className="text-gray-500 block font-semibold">推荐渠道与归属代理</span>
-              <div className="font-bold text-gray-900">{boundAgent.name}</div>
-              <div className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block font-semibold">
-                {boundAgent.levelName}
-              </div>
+        {/* Mobile Horizontal Tabs or Desktop Sidebar */}
+        {isMobile && (
+          <div className="shrink-0 mb-2.5 space-y-1.5 border-b border-gray-100 pb-2">
+            <div className="grid grid-cols-3 gap-1 bg-gray-100 p-1 rounded-xl text-center">
+              <button
+                type="button"
+                onClick={() => setActiveTab(1)}
+                className={`py-1.5 px-1 rounded-lg font-bold text-[11px] transition-all flex items-center justify-center gap-1 ${
+                  activeTab === 1 ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <Store className="w-3.5 h-3.5 shrink-0" />
+                <span>基础信息</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab(2)}
+                className={`py-1.5 px-1 rounded-lg font-bold text-[11px] transition-all flex items-center justify-center gap-1 ${
+                  activeTab === 2 ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5 shrink-0" />
+                <span>资质执照</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab(3)}
+                className={`py-1.5 px-1 rounded-lg font-bold text-[11px] transition-all flex items-center justify-center gap-1 ${
+                  activeTab === 3 ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>门店照片</span>
+              </button>
+            </div>
+            <div className="flex items-center justify-between text-[10px] bg-emerald-50 text-emerald-800 px-2 py-1 rounded-lg border border-emerald-100">
+              <span>归属: <strong>{boundAgent.name}</strong></span>
+              <span className="bg-white px-1.5 py-0.2 rounded border border-emerald-200">{boundAgent.levelName}</span>
             </div>
           </div>
+        )}
+
+        {/* Layout: Sidebar on Desktop + Content */}
+        <div className="flex-1 flex gap-4 sm:gap-5 overflow-hidden text-xs">
+          {/* Desktop Left Navigation Sidebar */}
+          {!isMobile && (
+            <div className="w-64 shrink-0 space-y-2 border-r border-gray-100 pr-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab(1)}
+                className={`w-full p-3 rounded-xl text-left flex items-start gap-3 transition-all ${
+                  activeTab === 1
+                    ? 'bg-emerald-500 text-white shadow-xs'
+                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <Store className={`w-5 h-5 mt-0.5 shrink-0 ${activeTab === 1 ? 'text-white' : 'text-emerald-600'}`} />
+                <div>
+                  <div className="font-bold text-xs">门店基础信息</div>
+                  <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 1 ? 'text-emerald-100' : 'text-gray-400'}`}>
+                    行业类目、工商代码、营业场所及商家LOGO
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab(2)}
+                className={`w-full p-3 rounded-xl text-left flex items-start gap-3 transition-all ${
+                  activeTab === 2
+                    ? 'bg-emerald-500 text-white shadow-xs'
+                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <FileText className={`w-5 h-5 mt-0.5 shrink-0 ${activeTab === 2 ? 'text-white' : 'text-emerald-600'}`} />
+                <div>
+                  <div className="font-bold text-xs">法人及营业执照</div>
+                  <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 2 ? 'text-emerald-100' : 'text-gray-400'}`}>
+                    营业执照、食品/卫生许可证及法人身份证原件核验
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab(3)}
+                className={`w-full p-3 rounded-xl text-left flex items-start gap-3 transition-all ${
+                  activeTab === 3
+                    ? 'bg-emerald-500 text-white shadow-xs'
+                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <ImageIcon className={`w-5 h-5 mt-0.5 shrink-0 ${activeTab === 3 ? 'text-white' : 'text-emerald-600'}`} />
+                <div>
+                  <div className="font-bold text-xs">门店照片上传</div>
+                  <div className={`text-[10px] mt-0.5 leading-tight ${activeTab === 3 ? 'text-emerald-100' : 'text-gray-400'}`}>
+                    门头全貌、店内经营环境及收银台设备照片
+                  </div>
+                </div>
+              </button>
+
+              {/* Quick Agent Chain Info Box */}
+              <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 mt-4 space-y-1.5 text-[11px]">
+                <span className="text-gray-500 block font-semibold">推荐渠道与归属代理</span>
+                <div className="font-bold text-gray-900">{boundAgent.name}</div>
+                <div className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block font-semibold">
+                  {boundAgent.levelName}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Right Content Form Area */}
           <div className="flex-1 overflow-y-auto pr-1">
@@ -363,7 +412,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                 </div>
 
                 {/* 1 & 2: 所属行业 与 是否连锁店/连锁企业 (并排卡片) */}
-                <div className="grid grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
                   {/* 所属行业 */}
                   <div className="bg-white p-3.5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-1.5">
                     <label className="block text-xs font-bold text-gray-800">
@@ -760,7 +809,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                 </div>
 
                 {/* 营业执照 & 食品/卫生许可证 */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   {/* 营业执照 */}
                   <div className="space-y-1.5">
                     <label className="block font-bold text-gray-800">
@@ -840,7 +889,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                     <span className="text-red-500 font-black">* </span>身份证正反面 (法人)
                   </label>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     {/* 身份证正面 (人像面) */}
                     <div className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center bg-gray-50/50 min-h-[120px] flex flex-col items-center justify-center">
                       {idCardFrontUrl ? (
@@ -916,7 +965,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                 </div>
 
                 {/* 3 Big Image Upload Cards */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                   {/* 门头照片 */}
                   <div className="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center bg-gray-50/50 hover:border-emerald-500 transition-colors min-h-[220px] flex flex-col items-center justify-center">
                     {storeFrontImageUrl ? (
@@ -1025,11 +1074,11 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
         </div>
 
         {/* Modal Footer Controls (Matching 入驻门店01.jpg) */}
-        <div className="flex items-center justify-end gap-3 pt-3.5 mt-3 border-t border-gray-100">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 pt-2.5 sm:pt-3.5 mt-2 sm:mt-3 border-t border-gray-100 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+            className="px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
           >
             取消
           </button>
@@ -1037,7 +1086,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
           <button
             type="button"
             onClick={handleSaveDraft}
-            className="px-5 py-2.5 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+            className="px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
           >
             <Save className="w-3.5 h-3.5" />
             暂时保存
@@ -1046,7 +1095,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="px-6 py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+            className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
           >
             <CheckCircle2 className="w-4 h-4" />
             提交入驻审核

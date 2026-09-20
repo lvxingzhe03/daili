@@ -34,7 +34,8 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
   onClose,
   store,
 }) => {
-  const { updateStoreSplitConfig, accounts } = useApp();
+  const { updateStoreSplitConfig, accounts, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   const [beneficiaries, setBeneficiaries] = useState<StoreBeneficiarySplit[]>([]);
   const [activeTab, setActiveTab] = useState<'beneficiaries' | 'simulator'>('beneficiaries');
@@ -281,33 +282,39 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
       : beneficiaries.filter(b => b.id === selectedPartyId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-5xl my-4 max-h-[92vh] flex flex-col overflow-hidden text-slate-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-slate-900/50 backdrop-blur-xs overflow-y-auto">
+      <div
+        className={`bg-white rounded-2xl sm:rounded-xl shadow-xl border border-slate-200 my-2 sm:my-4 flex flex-col overflow-hidden text-slate-800 transition-all ${
+          isMobile
+            ? 'max-w-[390px] w-[calc(100%-16px)] max-h-[82vh] text-xs'
+            : 'w-full max-w-5xl max-h-[92vh]'
+        }`}
+      >
         {/* Clean, Refined Header */}
-        <div className="px-6 py-4 border-b border-slate-200 bg-white flex items-center justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-lg bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0">
-              <Sliders className="w-5 h-5" />
+        <div className="p-3 sm:px-6 sm:py-4 border-b border-slate-200 bg-white flex items-center justify-between">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0">
+              <Sliders className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h3 className="font-bold text-base text-slate-900">
-                  【{store.storeName}】商户分润设置
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                  【{store.storeName}】商户分润
                 </h3>
                 {store.yinshengStatus === 'PASSED' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    银盛分账已激活
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                    银盛已激活
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                按业务线（到店、外卖、收银）独立配置各方分成规则 · 银盛结算实时多方划拨
+              <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                按到店、外卖、收银独立配置分成 · 银盛结算实时划拨
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 shrink-0 ml-2">
             <button
               type="button"
               onClick={onClose}
@@ -319,22 +326,22 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
         </div>
 
         {/* 重点突出分润方总览：Prominent Beneficiary Architecture Bar */}
-        <div className="bg-slate-50 px-6 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center justify-center w-7 h-7 rounded-md bg-orange-600 text-white font-black text-xs shrink-0 shadow-xs">
+        <div className="bg-slate-50 p-3 sm:px-6 sm:py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-orange-600 text-white font-black text-xs shrink-0 shadow-xs">
               {beneficiaries.length}
             </div>
-            <div>
-              <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 flex items-center gap-1 flex-wrap">
                 <span>当前共配置</span>
-                <span className="text-orange-600 text-sm font-extrabold">{beneficiaries.length}</span>
+                <span className="text-orange-600 font-extrabold">{beneficiaries.length}</span>
                 <span>方分润主体</span>
-                <span className="text-[11px] font-normal text-slate-400">
+                <span className="text-[10px] font-normal text-slate-400 truncate">
                   ({beneficiaries.map(b => b.roleName).join(' + ')})
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
-                每笔订单交易资金将按照下方 {beneficiaries.length} 方设定的比例与规则由支付通道直接划拨
+              <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                每笔订单交易资金将由支付通道按规则直接划拨
               </p>
             </div>
           </div>
@@ -379,62 +386,73 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
           </div>
         </div>
 
-        {/* Beneficiary Party Selector Tabs (清晰标明第1方、第2方、第3方) */}
+        {/* Beneficiary Party Selector (全新胶囊分段形式，彻底杜绝滚动条) */}
         {activeTab === 'beneficiaries' && (
-          <div className="bg-white px-6 pt-3 border-b border-slate-200 flex items-center justify-between gap-2 overflow-x-auto">
-            <div className="flex items-center gap-1.5">
-              {/* Tab for ALL */}
-              <button
-                type="button"
-                onClick={() => setSelectedPartyId('ALL')}
-                className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                  selectedPartyId === 'ALL'
-                    ? 'border-orange-600 text-orange-600 bg-orange-50/40 rounded-t-lg'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-t-lg'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>全部 {beneficiaries.length} 方总览</span>
-              </button>
-
-              {/* Tabs for Each Individual Party */}
-              {beneficiaries.map((b, idx) => {
-                const isActive = selectedPartyId === b.id;
-                return (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => setSelectedPartyId(b.id)}
-                    className={`px-3 py-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                      isActive
-                        ? 'border-orange-600 text-orange-600 font-bold bg-orange-50/40 rounded-t-lg'
-                        : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-t-lg'
+          <div className="bg-white px-6 py-2.5 border-b border-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200/70">
+                {/* 全部总览 */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedPartyId('ALL')}
+                  className={`px-3 py-1.5 text-xs rounded-md font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    selectedPartyId === 'ALL'
+                      ? 'bg-white text-slate-900 shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5 text-slate-500" />
+                  <span>全部总览</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      selectedPartyId === 'ALL'
+                        ? 'bg-orange-100 text-orange-700'
+                        : 'bg-slate-200 text-slate-600'
                     }`}
                   >
-                    <span
-                      className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                        isActive ? 'bg-orange-600 text-white' : 'bg-slate-200 text-slate-600'
+                    {beneficiaries.length}方
+                  </span>
+                </button>
+
+                {/* 各分润方胶囊选项卡 */}
+                {beneficiaries.map((b, idx) => {
+                  const isActive = selectedPartyId === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setSelectedPartyId(b.id)}
+                      title={`${b.accountName} (${b.roleName})`}
+                      className={`px-2.5 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5 cursor-pointer ${
+                        isActive
+                          ? 'bg-white text-orange-600 shadow-xs font-bold'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                       }`}
                     >
-                      {idx + 1}
-                    </span>
-                    <span>第 {idx + 1} 方：</span>
-                    <span className="font-bold">{b.accountName}</span>
-                    <span className="text-[11px] text-slate-400 font-normal">({b.roleName})</span>
-                  </button>
-                );
-              })}
-            </div>
+                      <span
+                        className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                          isActive ? 'bg-orange-600 text-white' : 'bg-slate-300 text-slate-700'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span>第{idx + 1}方:</span>
+                      <span className="font-semibold">{b.roleName}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Add party button on tab row */}
-            <button
-              type="button"
-              onClick={() => setIsAddingBeneficiary(true)}
-              className="px-2.5 py-1 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-md flex items-center gap-1 transition-colors shrink-0 mb-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>添加分润方</span>
-            </button>
+              {/* 添加分润方操作 */}
+              <button
+                type="button"
+                onClick={() => setIsAddingBeneficiary(true)}
+                className="px-3 py-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-lg border border-dashed border-orange-300 flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>添加分润方</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -1208,28 +1226,28 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
         </div>
 
         {/* Clean Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-xs text-slate-500 flex items-center gap-2">
+        <div className="p-3 sm:px-6 sm:py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
             <span>当前已配置</span>
             <strong className="text-slate-900 font-bold">{beneficiaries.length}</strong>
-            <span>个分润方 · 资金由银盛支付对公商户分账引擎实时结算</span>
+            <span>个分润方 · 银盛支付多方实时分账结算</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors"
+              className="flex-1 sm:flex-initial px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors text-center"
             >
               取消
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="flex-1 sm:flex-initial px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              <span>保存商户分润方案</span>
+              <span>保存分润方案</span>
             </button>
           </div>
         </div>

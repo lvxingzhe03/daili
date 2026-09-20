@@ -311,10 +311,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div>
             <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2">
               <Clock className="w-4 h-4 text-orange-600" />
-              最新扫码就餐分账流水记录 (实时到账)
+              最新门店分账流水记录 (T+1)
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              各级代理根据“门店系统业务套件-分账扣点”费率即时拆账结算
+              银盛特约商户结算通道 T+1 自动清算划付 · 严格按当前账户权限隔离展示
             </p>
           </div>
           <button
@@ -329,47 +329,87 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
-                <th className="py-2.5 px-3 rounded-l-lg">订单号 / 时间</th>
-                <th className="py-2.5 px-3">就餐门店</th>
-                <th className="py-2.5 px-3">订单金额 (GMV)</th>
-                <th className="py-2.5 px-3">总扣点服务费</th>
-                <th className="py-2.5 px-3">一级代理分成</th>
-                <th className="py-2.5 px-3">二级服务商</th>
-                <th className="py-2.5 px-3">招商/伙伴分成</th>
-                <th className="py-2.5 px-3 rounded-r-lg">商户实际到账</th>
-              </tr>
+              {currentUser.role === 'HEADQUARTERS' ? (
+                /* 平台总部查看全量各方分账明细 */
+                <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
+                  <th className="py-2.5 px-3 rounded-l-lg">订单号 / 时间</th>
+                  <th className="py-2.5 px-3">就餐门店</th>
+                  <th className="py-2.5 px-3">订单金额 (GMV)</th>
+                  <th className="py-2.5 px-3">总技术服务费</th>
+                  <th className="py-2.5 px-3 text-orange-700">一级代理分成</th>
+                  <th className="py-2.5 px-3 text-blue-700">二级服务商</th>
+                  <th className="py-2.5 px-3 text-emerald-700">招商/伙伴分成</th>
+                  <th className="py-2.5 px-3 rounded-r-lg text-slate-800">商户实际到账</th>
+                </tr>
+              ) : (
+                /* 非平台方角色仅能看到自身的分账金额 */
+                <tr className="border-b border-gray-100 bg-orange-50/40 text-gray-600 font-semibold">
+                  <th className="py-2.5 px-3 rounded-l-lg">订单号 / 时间</th>
+                  <th className="py-2.5 px-3">就餐门店</th>
+                  <th className="py-2.5 px-3">订单金额 (GMV)</th>
+                  <th className="py-2.5 px-3">总技术服务费</th>
+                  <th className="py-2.5 px-3 text-orange-700 font-bold bg-orange-100/50">
+                    我的分账金额 ({currentUser.levelName})
+                  </th>
+                  <th className="py-2.5 px-3 rounded-r-lg">结算通道 / 周期</th>
+                </tr>
+              )}
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {splitOrders.slice(0, 5).map(order => (
-                <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
-                  <td className="py-3 px-3">
-                    <span className="font-mono font-bold text-gray-900 block">{order.orderNo}</span>
-                    <span className="text-[10px] text-gray-400">{order.createdAt}</span>
-                  </td>
-                  <td className="py-3 px-3">
-                    <span className="font-bold text-gray-800">{order.storeName}</span>
-                  </td>
-                  <td className="py-3 px-3 font-mono font-black text-gray-900">
-                    ¥{order.orderAmount.toFixed(2)}
-                  </td>
-                  <td className="py-3 px-3 font-mono text-purple-700 font-bold">
-                    ¥{order.serviceFee.toFixed(2)}
-                  </td>
-                  <td className="py-3 px-3 font-mono text-orange-600 font-bold">
-                    ¥{order.level1Amount.toFixed(2)}
-                  </td>
-                  <td className="py-3 px-3 font-mono text-blue-600 font-bold">
-                    ¥{order.level2Amount.toFixed(2)}
-                  </td>
-                  <td className="py-3 px-3 font-mono text-emerald-600 font-bold">
-                    ¥{order.partnerAmount.toFixed(2)}
-                  </td>
-                  <td className="py-3 px-3 font-mono text-gray-900 font-bold">
-                    ¥{order.storePayoutAmount.toFixed(2)}
-                  </td>
-                </tr>
-              ))}
+              {splitOrders.slice(0, 5).map(order => {
+                const myAmount =
+                  currentUser.role === 'LEVEL_1'
+                    ? order.level1Amount
+                    : currentUser.role === 'LEVEL_2'
+                    ? order.level2Amount
+                    : order.partnerAmount;
+
+                return (
+                  <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
+                    <td className="py-3 px-3">
+                      <span className="font-mono font-bold text-gray-900 block">{order.orderNo}</span>
+                      <span className="text-[10px] text-gray-400">{order.createdAt}</span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className="font-bold text-gray-800">{order.storeName}</span>
+                    </td>
+                    <td className="py-3 px-3 font-mono font-black text-gray-900">
+                      ¥{order.orderAmount.toFixed(2)}
+                    </td>
+                    <td className="py-3 px-3 font-mono text-purple-700 font-bold">
+                      ¥{order.serviceFee.toFixed(2)}
+                    </td>
+
+                    {currentUser.role === 'HEADQUARTERS' ? (
+                      <>
+                        <td className="py-3 px-3 font-mono text-orange-600 font-bold">
+                          ¥{order.level1Amount.toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-blue-600 font-bold">
+                          ¥{order.level2Amount.toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-emerald-600 font-bold">
+                          ¥{order.partnerAmount.toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-gray-900 font-bold">
+                          ¥{order.storePayoutAmount.toFixed(2)}
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="py-3 px-3 font-mono text-orange-600 font-black text-sm bg-orange-50/30">
+                          ¥{myAmount.toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            银盛通道 T+1 清算
+                          </span>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

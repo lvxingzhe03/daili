@@ -47,7 +47,8 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
   store,
   onOpenSplitRules,
 }) => {
-  const { updateYinshengStatus, updateStoreYinshengStatus } = useApp();
+  const { updateYinshengStatus, updateStoreYinshengStatus, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   // Active view: null means Main Task Dashboard; non-null means inside that task's subform
   const [activeTask, setActiveTask] = useState<TaskKey | null>(null);
@@ -353,10 +354,16 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-gray-200 relative max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
+      <div
+        className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative my-2 sm:my-4 flex flex-col overflow-hidden transition-all ${
+          isMobile
+            ? 'max-w-[390px] w-[calc(100%-16px)] max-h-[82vh] text-xs'
+            : 'max-w-2xl w-full max-h-[92vh]'
+        }`}
+      >
         {/* Top Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
           <div className="flex items-center gap-3">
             {activeTask ? (
               <button

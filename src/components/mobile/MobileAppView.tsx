@@ -5,6 +5,8 @@ import { formatRoleBadge } from '../../utils/permissionUtils';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
 import { StoreDetailModal } from '../modals/StoreDetailModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
+import { YinshengOnboardModal } from '../modals/YinshengOnboardModal';
+import { AddExistingStoreModal } from '../modals/AddExistingStoreModal';
 import {
   Wallet,
   TrendingUp,
@@ -22,18 +24,22 @@ import {
   DollarSign,
   Lock,
   ChevronRight,
+  ChevronDown,
   Sparkles,
   ArrowUpRight,
   Building,
+  Building2,
+  UploadCloud,
   CheckCircle2,
   AlertCircle,
   HelpCircle,
-  Phone
+  Phone,
+  GitBranch
 } from 'lucide-react';
 
 interface MobileAppViewProps {
-  onOpenAddStore: () => void;
-  onOpenAddAgent: () => void;
+  onOpenAddStore: (agent?: UserAccount) => void;
+  onOpenAddAgent: (parent?: UserAccount) => void;
   onOpenWithdraw: () => void;
 }
 
@@ -50,7 +56,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     splitOrders,
     simulateOrder,
     withdrawals,
-    accounts
+    accounts,
+    stores
   } = useApp();
 
   // Active navigation tab
@@ -66,6 +73,9 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   // Modals state
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [splitConfigStore, setSplitConfigStore] = useState<StoreMerchant | null>(null);
+  const [onboardStore, setOnboardStore] = useState<StoreMerchant | null>(null);
+  const [isAddStoreMenuOpen, setIsAddStoreMenuOpen] = useState(false);
+  const [isAddExistingStoreOpen, setIsAddExistingStoreOpen] = useState(false);
   const [deleteModalState, setDeleteModalState] = useState<{
     isOpen: boolean;
     store: StoreMerchant | null;
@@ -91,6 +101,291 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
       a => a.name.toLowerCase().includes(q) || a.region.toLowerCase().includes(q) || a.phone.includes(q)
     );
   }, [accessibleSubAccounts, teamSearch]);
+
+  // Expanded nodes for mobile hierarchy tree
+  const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
+    usr_hq_admin: true,
+    usr_l1_sz: true,
+    usr_l2_nanshan: true,
+  });
+
+  const toggleNode = (nodeId: string) => {
+    setExpandedNodes(prev => ({ ...prev, [nodeId]: !prev[nodeId] }));
+  };
+
+  const expandAll = () => {
+    const all: Record<string, boolean> = {};
+    accounts.forEach(a => {
+      all[a.id] = true;
+    });
+    setExpandedNodes(all);
+  };
+
+  const collapseAll = () => {
+    setExpandedNodes({});
+  };
+
+  // Find stores for a given agent in tree
+  const getStoresForAgent = (agent: UserAccount): StoreMerchant[] => {
+    if (agent.role === 'HEADQUARTERS') {
+      return stores.filter(
+        s =>
+          (!s.level1AgentId && !s.level2AgentId && !s.partnerId) ||
+          s.level1AgentId === 'usr_hq_admin' ||
+          s.level1AgentId === agent.id ||
+          (!accounts.some(a => a.id === s.level1AgentId) &&
+            !accounts.some(a => a.id === s.level2AgentId) &&
+            !accounts.some(a => a.id === s.partnerId))
+      );
+    }
+    if (agent.role === 'LEVEL_1') {
+      return stores.filter(
+        s =>
+          s.level1AgentId === agent.id &&
+          (!s.level2AgentId || !accounts.some(a => a.id === s.level2AgentId)) &&
+          (!s.partnerId || !accounts.some(a => a.id === s.partnerId))
+      );
+    }
+    if (agent.role === 'LEVEL_2') {
+      return stores.filter(
+        s =>
+          s.level2AgentId === agent.id &&
+          (!s.partnerId || !accounts.some(a => a.id === s.partnerId))
+      );
+    }
+    if (agent.role === 'INVESTMENT_AGENT' || agent.role === 'PARTNER') {
+      return stores.filter(s => s.partnerId === agent.id);
+    }
+    return [];
+  };
+
+  const rootAccounts = useMemo(() => {
+    if (currentUser.role === 'HEADQUARTERS') {
+      return accounts.filter(
+        a => a.role === 'HEADQUARTERS' && a.accountType !== 'SUB_OPERATOR'
+      );
+    }
+    const me = accounts.find(a => a.id === currentUser.id);
+    if (me) return [me];
+    return accounts.filter(a => a.parentId === currentUser.id && a.accountType !== 'SUB_OPERATOR');
+  }, [currentUser, accounts]);
+
+  // Tree helper: check if node or any descendant matches search
+  const matchesSearch = (agent: UserAccount): boolean => {
+    if (!teamSearch.trim()) return true;
+    const q = teamSearch.toLowerCase();
+    if (
+      agent.name.toLowerCase().includes(q) ||
+      agent.region.toLowerCase().includes(q) ||
+      agent.phone.includes(q)
+    ) {
+      return true;
+    }
+    const boundStores = getStoresForAgent(agent);
+    if (boundStores.some(s => s.storeName.toLowerCase().includes(q) || (s.region && s.region.toLowerCase().includes(q)))) {
+      return true;
+    }
+    const subAgents = accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
+    return subAgents.some(sub => matchesSearch(sub));
+  };
+
+  // Render a Store leaf node in the mobile tree view
+  const renderMobileStoreNode = (store: StoreMerchant, depth: number) => {
+    return (
+      <div key={store.id} className="relative flex items-start group my-1.5">
+        {/* Curved Tree Branch Connector for Store */}
+        <div className="w-3 h-5 border-b-2 border-l-2 border-dashed border-emerald-400 rounded-bl-lg shrink-0 mt-2 -ml-2" />
+
+        {/* Store Leaf Card */}
+        <div className="flex-1 bg-white border border-emerald-200/90 rounded-xl p-2.5 shadow-2xs space-y-1.5 transition-all">
+          <div className="flex items-start justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="p-1 bg-emerald-100 text-emerald-700 rounded-md shrink-0">
+                <Store className="w-3 h-3" />
+              </span>
+              <span className="font-bold text-gray-900 text-xs truncate">
+                {store.storeName}
+              </span>
+            </div>
+            <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-md font-bold shrink-0">
+              {store.status === 'pending_deletion' ? '审批中' : '营业中'}
+            </span>
+          </div>
+
+          <div className="text-[10px] text-gray-500 flex items-center justify-between">
+            <span className="truncate">{store.category} · {store.region}</span>
+            <span className="font-mono text-emerald-700 font-semibold shrink-0">
+              月营: ¥{(store.monthlyGMV / 10000).toFixed(1)}万
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-[10px]">
+            <span className="text-gray-500">
+              设备: <strong className="text-gray-800">{store.deviceCount}</strong> 套
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedStoreDetail(store)}
+                className="px-2 py-0.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded active:scale-95 transition-all"
+              >
+                详情
+              </button>
+              <button
+                type="button"
+                onClick={() => setSplitConfigStore(store)}
+                className="px-2 py-0.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-semibold rounded active:scale-95 transition-all"
+              >
+                分账
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Render an Agent node in the mobile tree view (recursive with collapsible branches)
+  const renderMobileAgentNode = (agent: UserAccount, depth = 0) => {
+    const isExpanded = !!expandedNodes[agent.id] || (teamSearch.trim() !== '' && matchesSearch(agent));
+    const subAgents = accounts.filter(
+      a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR'
+    );
+    const boundStores = getStoresForAgent(agent);
+    const hasChildren = subAgents.length > 0 || boundStores.length > 0;
+
+    const roleBorderColor =
+      depth === 0
+        ? 'border-slate-800 bg-slate-900 text-white'
+        : agent.role === 'LEVEL_1'
+        ? 'border-l-4 border-l-orange-500 border-gray-200 bg-white'
+        : agent.role === 'LEVEL_2'
+        ? 'border-l-4 border-l-blue-500 border-gray-200 bg-white'
+        : 'border-l-4 border-l-purple-500 border-gray-200 bg-white';
+
+    return (
+      <div key={agent.id} className="relative select-none my-1.5">
+        {/* Branch connector for nodes with depth > 0 */}
+        {depth > 0 && (
+          <div className="absolute -left-3 top-5 w-2.5 h-4 border-b-2 border-l-2 border-dashed border-gray-300 rounded-bl-lg pointer-events-none" />
+        )}
+
+        <div className={`p-3 rounded-2xl border transition-all ${roleBorderColor} shadow-2xs`}>
+          {/* Top Bar: Expand Toggle + Level Badge + Name + Add Sub-agent button */}
+          <div className="flex items-start justify-between gap-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              {hasChildren ? (
+                <button
+                  type="button"
+                  onClick={() => toggleNode(agent.id)}
+                  className={`p-1 rounded-md transition-colors shrink-0 ${
+                    depth === 0
+                      ? 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+                  }`}
+                  title={isExpanded ? '折叠分支' : '展开分支'}
+                >
+                  {isExpanded ? (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              ) : (
+                <div className={`w-5 h-5 flex items-center justify-center shrink-0 ${depth === 0 ? 'text-slate-400' : 'text-gray-300'}`}>
+                  <GitBranch className="w-3.5 h-3.5" />
+                </div>
+              )}
+
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    className={`text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                      depth === 0
+                        ? 'bg-white/20 text-white'
+                        : agent.role === 'LEVEL_1'
+                        ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                        : agent.role === 'LEVEL_2'
+                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                        : 'bg-purple-50 text-purple-700 border border-purple-200'
+                    }`}
+                  >
+                    {agent.levelName}
+                  </span>
+                  <span className={`font-bold text-xs truncate ${depth === 0 ? 'text-white' : 'text-gray-900'}`}>
+                    {agent.name}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Action: Add Child Agent */}
+            {agent.role !== 'PARTNER' && (
+              <button
+                type="button"
+                onClick={() => onOpenAddAgent(agent)}
+                className={`text-[10px] px-2 py-0.5 rounded-lg font-bold flex items-center gap-0.5 shrink-0 transition-all active:scale-95 ${
+                  depth === 0
+                    ? 'bg-white/20 hover:bg-white/30 text-white'
+                    : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200'
+                }`}
+                title="为此代理开设下级"
+              >
+                <Plus className="w-3 h-3" />
+                <span>下级</span>
+              </button>
+            )}
+          </div>
+
+          {/* Body: Region & Contact Phone */}
+          <div className={`mt-2 text-[10px] flex items-center justify-between flex-wrap gap-1 ${depth === 0 ? 'text-slate-300' : 'text-gray-500'}`}>
+            <span className="flex items-center gap-1">
+              <MapPin className="w-3 h-3 opacity-70 shrink-0" />
+              <span className="truncate">{agent.region}</span>
+            </span>
+            <span className="flex items-center gap-1 font-mono shrink-0">
+              <Phone className="w-3 h-3 opacity-70 shrink-0" />
+              <span>{agent.phone}</span>
+            </span>
+          </div>
+
+          {/* Footer Metrics Row */}
+          <div className={`mt-2 pt-2 border-t flex items-center justify-between text-[10px] ${
+            depth === 0 ? 'border-slate-800 text-slate-300' : 'border-gray-100 text-gray-600'
+          }`}>
+            <span>
+              直属门店: <strong className={depth === 0 ? 'text-amber-400' : 'text-gray-900'}>{boundStores.length}</strong> 家
+            </span>
+            <span>
+              提成: <strong className={`font-mono ${depth === 0 ? 'text-emerald-400' : 'text-orange-600'}`}>{(agent.commissionRate * 100).toFixed(2)}%</strong>
+            </span>
+            <span>
+              状态:{' '}
+              {agent.yinshengStatus === 'PASSED' ? (
+                <strong className="text-emerald-500 font-bold">正常运行</strong>
+              ) : (
+                <strong className="text-red-500 font-bold">不可分账</strong>
+              )}
+            </span>
+          </div>
+        </div>
+
+        {/* Indented Children Container (Step-by-step tree indentation with vertical dashed line) */}
+        {isExpanded && hasChildren && (
+          <div className="relative pl-3 sm:pl-4 my-1 ml-2.5 sm:ml-3">
+            {/* Vertical dashed guide rail */}
+            <div className="absolute left-0 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300 pointer-events-none" />
+
+            {/* Direct Stores under this Agent */}
+            {boundStores.map(store => renderMobileStoreNode(store, depth + 1))}
+
+            {/* Recursive Sub-Agents */}
+            {subAgents.map(child => renderMobileAgentNode(child, depth + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="flex justify-center py-6 px-2 w-full">
@@ -177,7 +472,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 <div className="grid grid-cols-2 gap-2.5 w-full">
                   <button
                     type="button"
-                    onClick={onOpenAddStore}
+                    onClick={() => onOpenAddStore()}
                     className="w-full p-3 bg-orange-50/90 border border-orange-200 rounded-2xl text-orange-700 font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform text-xs"
                   >
                     <Plus className="w-4 h-4" />
@@ -186,7 +481,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
 
                   <button
                     type="button"
-                    onClick={onOpenAddAgent}
+                    onClick={() => onOpenAddAgent()}
                     className="w-full p-3 bg-blue-50/90 border border-blue-200 rounded-2xl text-blue-700 font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform text-xs"
                   >
                     <Users className="w-4 h-4" />
@@ -286,14 +581,63 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={onOpenAddStore}
-                    className="px-3 py-2 bg-orange-600 text-white rounded-xl font-bold text-xs flex items-center gap-1 shadow-2xs shrink-0 active:scale-95 transition-all"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>入驻</span>
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsAddStoreMenuOpen(prev => !prev)}
+                      className="px-3 py-2 bg-orange-600 text-white rounded-xl font-bold text-xs flex items-center gap-1 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>入驻</span>
+                      <ChevronDown className="w-3 h-3 opacity-80" />
+                    </button>
+
+                    {isAddStoreMenuOpen && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-40"
+                          onClick={() => setIsAddStoreMenuOpen(false)}
+                        />
+                        <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-xl shadow-xl border border-gray-100 z-50 p-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsAddStoreMenuOpen(false);
+                              setIsAddExistingStoreOpen(true);
+                            }}
+                            className="w-full px-2.5 py-2 text-left hover:bg-gray-50 rounded-lg transition-colors flex items-center gap-2 cursor-pointer text-gray-800"
+                          >
+                            <div className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                              <Building2 className="w-3.5 h-3.5" />
+                            </div>
+                            <div>
+                              <div className="text-xs font-bold text-gray-900">已有门店添加</div>
+                              <div className="text-[10px] text-gray-400">连锁库/公海池直接绑定</div>
+                            </div>
+                          </button>
+
+                          <div className="my-1 border-t border-gray-100" />
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsAddStoreMenuOpen(false);
+                              onOpenAddStore();
+                            }}
+                            className="w-full px-2.5 py-2 text-left hover:bg-gray-50 rounded-lg transition-colors flex items-center gap-2 cursor-pointer text-gray-800"
+                          >
+                            <div className="w-6 h-6 rounded-md bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
+                              <UploadCloud className="w-3.5 h-3.5" />
+                            </div>
+                            <div>
+                              <div className="text-xs font-bold text-gray-900">本地上传添加</div>
+                              <div className="text-[10px] text-gray-400">填资料开通新商户</div>
+                            </div>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 <div className="text-[11px] text-gray-500 px-1">
@@ -349,13 +693,38 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           查看入驻资料
                         </button>
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setSplitConfigStore(store)}
-                            className="text-[11px] text-orange-600 font-bold px-2 py-1 bg-orange-50 hover:bg-orange-100 rounded-lg"
-                          >
-                            分润设置
-                          </button>
+                          {/* Yinsheng Qualification Indicator */}
+                          {store.yinshengStatus === 'PASSED' ? (
+                            <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 font-bold px-1.5 py-0.5 rounded">
+                              银盛已通
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setOnboardStore(store)}
+                              className="text-[10px] text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 font-bold px-1.5 py-0.5 rounded transition-colors cursor-pointer"
+                            >
+                              银盛申请
+                            </button>
+                          )}
+
+                          {(() => {
+                            const isYinshengActive = store.yinshengStatus === 'PASSED';
+                            return (
+                              <button
+                                type="button"
+                                disabled={!isYinshengActive}
+                                onClick={() => isYinshengActive && setSplitConfigStore(store)}
+                                className={
+                                  !isYinshengActive
+                                    ? 'text-[11px] text-gray-400 font-medium px-2 py-1 bg-gray-100 rounded-lg cursor-not-allowed opacity-60'
+                                    : 'text-[11px] text-orange-600 font-bold px-2 py-1 bg-orange-50 hover:bg-orange-100 rounded-lg cursor-pointer'
+                                }
+                              >
+                                分润设置
+                              </button>
+                            );
+                          })()}
                           <button
                             type="button"
                             disabled={isPending}
@@ -373,7 +742,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             )}
 
             {/* ========================================================================= */}
-            {/* TAB 3: 渠道 (Team / Hierarchy) */}
+            {/* TAB 3: 渠道 (Team / Hierarchy Tree View) */}
             {/* ========================================================================= */}
             {activeTab === 'team' && (
               <div className="space-y-3 w-full">
@@ -383,7 +752,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="搜索代理商名称/区域/电话..."
+                      placeholder="搜索代理商/区域/电话/门店..."
                       value={teamSearch}
                       onChange={e => setTeamSearch(e.target.value)}
                       className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
@@ -391,63 +760,53 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={onOpenAddAgent}
+                    onClick={() => onOpenAddAgent()}
                     className="px-3 py-2 bg-orange-600 text-white rounded-xl font-bold text-xs flex items-center gap-1 shadow-2xs shrink-0 active:scale-95 transition-all"
+                    title="开设下级代理"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>开设</span>
                   </button>
                 </div>
 
-                <div className="text-[11px] text-gray-500 px-1">
-                  下级服务商/合伙人：<strong>{filteredSubAccounts.length}</strong> 位
+                {/* Tree Controls & Statistics */}
+                <div className="flex items-center justify-between px-1 text-[11px] text-gray-500">
+                  <span>
+                    树状架构：<strong>{accounts.filter(a => a.accountType !== 'SUB_OPERATOR').length}</strong> 家代理 · <strong>{stores.length}</strong> 家门店
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={expandAll}
+                      className="text-orange-600 hover:text-orange-700 font-bold active:scale-95 transition-colors"
+                    >
+                      全部展开
+                    </button>
+                    <span className="text-gray-300">|</span>
+                    <button
+                      type="button"
+                      onClick={collapseAll}
+                      className="text-gray-500 hover:text-gray-700 active:scale-95 transition-colors"
+                    >
+                      全部折叠
+                    </button>
+                  </div>
                 </div>
 
-                {filteredSubAccounts.map(sub => (
-                  <div key={sub.id} className="w-full bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs space-y-2.5">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <div className="font-bold text-gray-900 text-xs">{sub.name}</div>
-                        <div className="text-[10px] text-gray-500 mt-0.5 flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-gray-400" />
-                          <span>{sub.region}</span>
-                        </div>
-                      </div>
-                      <span className="text-[10px] bg-orange-50 text-orange-700 border border-orange-200 px-2 py-0.5 rounded-full font-bold shrink-0">
-                        {sub.levelName}
-                      </span>
+                {/* Recursive Hierarchy Tree Rendering */}
+                <div className="space-y-2">
+                  {rootAccounts.filter(r => matchesSearch(r)).length > 0 ? (
+                    rootAccounts
+                      .filter(r => matchesSearch(r))
+                      .map(root => renderMobileAgentNode(root, 0))
+                  ) : (
+                    <div className="bg-white rounded-2xl p-8 text-center border border-gray-200 text-gray-400 space-y-2">
+                      <Users className="w-8 h-8 mx-auto text-gray-300" />
+                      <div className="text-xs font-bold text-gray-600">未找到匹配的代理商或门店</div>
+                      <p className="text-[10px] text-gray-400">请尝试清空或修改搜索关键词</p>
                     </div>
-
-                    {/* Contact Phone & Service Provider Status (Requirement 3: 不可分账 in red if not passed!) */}
-                    <div className="bg-gray-50 p-2.5 rounded-xl space-y-1 text-[11px]">
-                      <div className="flex items-center justify-between text-gray-600">
-                        <span className="flex items-center gap-1">
-                          <Phone className="w-3 h-3 text-gray-400" />
-                          <span>联系电话:</span>
-                        </span>
-                        <span className="font-mono">{sub.phone}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-600">服务商状态:</span>
-                        {sub.yinshengStatus === 'PASSED' ? (
-                          <span className="text-emerald-600 font-bold">正常运行</span>
-                        ) : (
-                          <span className="text-red-500 font-normal">不可分账</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Metrics Summary */}
-                    <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-gray-100">
-                      <span>
-                        直属门店: <strong className="text-gray-900">{sub.storeCount}</strong> 家
-                      </span>
-                      <span>
-                        提成比例: <strong className="text-orange-600 font-mono">{(sub.commissionRate * 100).toFixed(2)}%</strong>
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  )}
+                </div>
               </div>
             )}
 
@@ -688,6 +1047,15 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
       </div>
 
       {/* Modals */}
+      <AddExistingStoreModal
+        isOpen={isAddExistingStoreOpen}
+        onClose={() => setIsAddExistingStoreOpen(false)}
+      />
+      <YinshengOnboardModal
+        isOpen={!!onboardStore}
+        onClose={() => setOnboardStore(null)}
+        store={onboardStore || undefined}
+      />
       <StoreDetailModal
         isOpen={!!selectedStoreDetail}
         onClose={() => setSelectedStoreDetail(null)}

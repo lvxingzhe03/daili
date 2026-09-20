@@ -89,8 +89,8 @@ const MainLayout: React.FC = () => {
           /* Mobile View Simulator */
           <main className="flex-1 p-4 flex items-center justify-center">
             <MobileAppView
-              onOpenAddStore={() => handleOpenAddStore()}
-              onOpenAddAgent={() => handleOpenAddAgent()}
+              onOpenAddStore={handleOpenAddStore}
+              onOpenAddAgent={handleOpenAddAgent}
               onOpenWithdraw={() => setIsWithdrawOpen(true)}
             />
           </main>

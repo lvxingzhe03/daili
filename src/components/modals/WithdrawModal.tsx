@@ -10,7 +10,8 @@ interface WithdrawModalProps {
 type AccountType = 'SYNTHETIC' | 'PJL';
 
 export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, requestWithdrawal, withdrawals } = useApp();
+  const { currentUser, requestWithdrawal, withdrawals, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   // Active view: 'OVERVIEW' | 'WITHDRAW_FORM' | 'RECORDS' | 'EDIT_ACCOUNT'
   const [currentView, setCurrentView] = useState<'OVERVIEW' | 'WITHDRAW_FORM' | 'RECORDS' | 'EDIT_ACCOUNT'>('OVERVIEW');
@@ -90,8 +91,12 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 ${
+        isMobile
+          ? 'max-w-[390px] w-[calc(100%-16px)] p-3.5 max-h-[82vh] overflow-y-auto text-xs'
+          : 'max-w-lg w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto'
+      }`}>
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
           <div className="flex items-center gap-2">

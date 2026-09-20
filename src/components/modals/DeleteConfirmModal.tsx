@@ -29,7 +29,8 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   targetName,
   targetDetail,
 }) => {
-  const { currentUser, requestDeletion } = useApp();
+  const { currentUser, requestDeletion, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   const [reason, setReason] = useState('业务范围调整/合同到期注销，已清点结清所有交易分润款项及硬件设备');
   const [agreeRisk, setAgreeRisk] = useState(false);
@@ -66,8 +67,10 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 ${
+        isMobile ? 'max-w-[390px] w-[calc(100%-16px)] p-4 text-xs' : 'max-w-lg w-full p-6'
+      }`}>
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100"

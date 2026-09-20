@@ -5,6 +5,7 @@ import { StoreDetailModal } from '../modals/StoreDetailModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
 import { YinshengOnboardModal } from '../modals/YinshengOnboardModal';
+import { AddExistingStoreModal } from '../modals/AddExistingStoreModal';
 import {
   Store,
   Plus,
@@ -21,7 +22,12 @@ import {
   Layers,
   ArrowUpRight,
   CreditCard,
-  AlertCircle
+  AlertCircle,
+  ChevronDown,
+  Building2,
+  UploadCloud,
+  ShieldCheck,
+  FileText
 } from 'lucide-react';
 
 interface StoresViewProps {
@@ -33,6 +39,8 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [isAddStoreMenuOpen, setIsAddStoreMenuOpen] = useState(false);
+  const [isAddExistingStoreOpen, setIsAddExistingStoreOpen] = useState(false);
 
   // Modals
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
@@ -79,14 +87,72 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenAddStore}
-          className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
-        >
-          <Plus className="w-4 h-4" />
-          <span>新门店入驻签约</span>
-        </button>
+        {/* 添加门店下拉菜单 (已有门店添加 / 本地上传添加) */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setIsAddStoreMenuOpen(prev => !prev)}
+            className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>添加商户门店</span>
+            <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+          </button>
+
+          {isAddStoreMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-20"
+                onClick={() => setIsAddStoreMenuOpen(false)}
+              />
+              <div className="absolute right-0 top-full mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddStoreMenuOpen(false);
+                    setIsAddExistingStoreOpen(true);
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 transition-colors flex items-center gap-3 cursor-pointer text-slate-800 group"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 group-hover:bg-blue-100 transition-colors">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                      已有门店添加
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      从连锁库/公海池直接选择绑定
+                    </div>
+                  </div>
+                </button>
+
+                <div className="my-1 border-t border-slate-100" />
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddStoreMenuOpen(false);
+                    onOpenAddStore();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 transition-colors flex items-center gap-3 cursor-pointer text-slate-800 group"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100 group-hover:bg-orange-100 transition-colors">
+                    <UploadCloud className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
+                      本地上传添加
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      填写执照法人上传资料新开门店
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Summary KPI Pills */}
@@ -305,21 +371,53 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                         <button
                           type="button"
                           onClick={() => setSelectedStoreDetail(store)}
-                          className="px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors"
+                          className="px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors cursor-pointer"
                         >
                           详情
                         </button>
 
+                        {/* 银盛资质判断: 已通 vs 进件/分账申请 */}
+                        {store.yinshengStatus === 'PASSED' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg shrink-0">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>银盛资质已通</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setOnboardStore(store)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer shrink-0 shadow-2xs"
+                            title="该门店银盛进件/分账未开通，点击进行进件资料提交与开通"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-blue-600" />
+                            <span>银盛进件/分账申请</span>
+                          </button>
+                        )}
+
                         {/* Split Rate Config */}
-                        <button
-                          type="button"
-                          onClick={() => setSplitConfigStore(store)}
-                          className="px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1 shadow-2xs"
-                          title="配置该商户门店的分润方与到店/外卖/收银业务分账规则"
-                        >
-                          <Sliders className="w-3 h-3" />
-                          <span>分润设置</span>
-                        </button>
+                        {(() => {
+                          const isYinshengActive = store.yinshengStatus === 'PASSED';
+                          return (
+                            <button
+                              type="button"
+                              disabled={!isYinshengActive}
+                              onClick={() => isYinshengActive && setSplitConfigStore(store)}
+                              className={
+                                !isYinshengActive
+                                  ? 'px-2.5 py-1 text-xs font-semibold text-gray-400 bg-gray-100 rounded-lg border border-gray-200 cursor-not-allowed flex items-center gap-1 opacity-60 select-none'
+                                  : 'px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1 shadow-2xs cursor-pointer'
+                              }
+                              title={
+                                !isYinshengActive
+                                  ? '银盛进件/分账未开通，暂不可进行分润设置（需先完成银盛进件开通）'
+                                  : '配置该商户门店的分润方与到店/外卖/收银业务分账规则'
+                              }
+                            >
+                              <Sliders className="w-3 h-3" />
+                              <span>分润设置</span>
+                            </button>
+                          );
+                        })()}
 
                         {/* Delete / Dissociate Store */}
                         <button
@@ -360,6 +458,11 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
         isOpen={Boolean(onboardStore)}
         onClose={() => setOnboardStore(null)}
         store={onboardStore}
+      />
+
+      <AddExistingStoreModal
+        isOpen={isAddExistingStoreOpen}
+        onClose={() => setIsAddExistingStoreOpen(false)}
       />
 
       {deleteModalState.store && (
