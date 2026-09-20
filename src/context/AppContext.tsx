@@ -62,6 +62,7 @@ interface AppContextType {
     parentName?: string;
     region?: string;
   }) => void;
+  deleteOperatorAccount: (id: string) => void;
   resetAccountPassword: (id: string, customPass?: string) => string;
   toggleAccountStatus: (id: string) => void;
   hasPermission: (permissionKey: PermissionKey) => boolean;
@@ -241,6 +242,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return generated;
   };
 
+  const deleteOperatorAccount = (id: string) => {
+    setAccounts(prev => prev.filter(a => a.id !== id));
+  };
+
   const toggleAccountStatus = (id: string) => {
     setAccounts(prev => prev.map(a => {
       if (a.id === id) {
@@ -418,7 +423,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (item.category === 'STORE_UNBIND_AUDIT' && approved) {
       setStores(prev => prev.filter(s => s.id !== item.targetId));
-      setAccounts(prev => prev.filter(a => a.id !== item.targetId));
+      deleteAgentAndReassignStores(item.targetId);
     } else if (item.category === 'STORE_ONBOARD_AUDIT' && approved) {
       setStores(prev => prev.map(s => s.id === item.targetId ? { ...s, status: 'active', yinshengStatus: 'PASSED' } : s));
     } else if (item.category === 'AGENT_AUDIT' && approved) {
@@ -436,6 +441,111 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUnifiedAudits(prev => [newItem, ...prev]);
   };
 
+  // Business logic for Requirement 3:
+  // 当删除代理商层级中某一级时，如果该级别下面有门店，则该级别下面所有门店自动归上级所有，如果所有级别都删除了，则门店归平台总部
+  const deleteAgentAndReassignStores = (targetAgentId: string) => {
+    const targetAgent = accounts.find(a => a.id === targetAgentId);
+    const hqAccount = accounts.find(a => a.role === 'HEADQUARTERS') || {
+      id: 'usr_hq_admin',
+      name: '拼就乐总部运营中心',
+      role: 'HEADQUARTERS' as const,
+    };
+
+    // Find direct upper parent that is not being deleted
+    let fallbackParent: UserAccount = hqAccount as UserAccount;
+    if (targetAgent?.parentId) {
+      const parentAcc = accounts.find(a => a.id === targetAgent.parentId && a.id !== targetAgentId);
+      if (parentAcc) {
+        fallbackParent = parentAcc;
+      }
+    }
+
+    // 1. Re-assign stores whose chain links to this deleted agent
+    setStores(prevStores =>
+      prevStores.map(store => {
+        const wasPartner = store.partnerId === targetAgentId;
+        const wasL2 = store.level2AgentId === targetAgentId;
+        const wasL1 = store.level1AgentId === targetAgentId;
+
+        if (!wasPartner && !wasL2 && !wasL1) {
+          if (store.splitBeneficiaries?.some(b => b.accountId === targetAgentId)) {
+            return {
+              ...store,
+              splitBeneficiaries: store.splitBeneficiaries.filter(b => b.accountId !== targetAgentId),
+            };
+          }
+          return store;
+        }
+
+        const updated: StoreMerchant = { ...store };
+
+        if (wasPartner) {
+          updated.partnerId = undefined;
+          updated.partnerName = undefined;
+          if (fallbackParent.role === 'LEVEL_2') {
+            updated.level2AgentId = fallbackParent.id;
+            updated.level2AgentName = fallbackParent.name;
+          } else if (fallbackParent.role === 'LEVEL_1') {
+            updated.level2AgentId = undefined;
+            updated.level2AgentName = undefined;
+            updated.level1AgentId = fallbackParent.id;
+            updated.level1AgentName = fallbackParent.name;
+          } else {
+            updated.level2AgentId = undefined;
+            updated.level2AgentName = undefined;
+            updated.level1AgentId = hqAccount.id;
+            updated.level1AgentName = hqAccount.name;
+          }
+        }
+
+        if (wasL2) {
+          updated.level2AgentId = undefined;
+          updated.level2AgentName = undefined;
+          if (fallbackParent.role === 'LEVEL_1') {
+            updated.level1AgentId = fallbackParent.id;
+            updated.level1AgentName = fallbackParent.name;
+          } else {
+            updated.level1AgentId = hqAccount.id;
+            updated.level1AgentName = hqAccount.name;
+          }
+        }
+
+        if (wasL1) {
+          // If level 1 is deleted, stores automatically belong to Platform Headquarters
+          updated.level1AgentId = hqAccount.id;
+          updated.level1AgentName = hqAccount.name;
+          if (!updated.level2AgentId && !updated.partnerId) {
+            updated.level2AgentId = undefined;
+            updated.partnerId = undefined;
+          }
+        }
+
+        // Clean up split beneficiaries
+        if (updated.splitBeneficiaries) {
+          updated.splitBeneficiaries = updated.splitBeneficiaries.filter(b => b.accountId !== targetAgentId);
+        }
+
+        return updated;
+      })
+    );
+
+    // 2. Re-assign any child agents of targetAgent to fallbackParent
+    setAccounts(prevAccounts =>
+      prevAccounts
+        .filter(a => a.id !== targetAgentId)
+        .map(a => {
+          if (a.parentId === targetAgentId) {
+            return {
+              ...a,
+              parentId: fallbackParent.id,
+              parentName: fallbackParent.name,
+            };
+          }
+          return a;
+        })
+    );
+  };
+
   // Deletion Request & Platform Approval Workflow
   const requestDeletion = (
     targetType: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER' | 'STORE',
@@ -449,7 +559,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (targetType === 'STORE') {
         setStores(prev => prev.filter(s => s.id !== targetId));
       } else {
-        setAccounts(prev => prev.filter(a => a.id !== targetId));
+        deleteAgentAndReassignStores(targetId);
       }
       return { success: true, directDeleted: true };
     }
@@ -502,7 +612,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (req.targetType === 'STORE') {
         setStores(prev => prev.filter(s => s.id !== req.targetId));
       } else {
-        setAccounts(prev => prev.filter(a => a.id !== req.targetId));
+        deleteAgentAndReassignStores(req.targetId);
       }
     } else {
       // Revert status to active
@@ -622,6 +732,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateAccountCommission,
         updateAccountCredentials,
         addOperatorAccount,
+        deleteOperatorAccount,
         resetAccountPassword,
         toggleAccountStatus,
         hasPermission,

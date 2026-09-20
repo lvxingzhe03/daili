@@ -96,14 +96,17 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
   // UI status feedback
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
+  const [showFullDetailsWhenPassed, setShowFullDetailsWhenPassed] = useState(false);
 
   // Initialize data from target entity
   useEffect(() => {
     if (!isOpen) {
       setActiveTask(null);
       setActionSuccessMsg('');
+      setShowFullDetailsWhenPassed(false);
       return;
     }
+    setShowFullDetailsWhenPassed(false);
 
     if (store) {
       // Initialize from StoreMerchant
@@ -114,38 +117,60 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
       setContactMail(`store_${store.id.slice(-4)}@pinjiule.com`);
       setCusMgrNm(store.level1AgentName || '拼就乐渠道运营部');
 
-      // Legal person
-      setCrpNm(store.legalPerson || store.contactName);
-      setCrpPhone(store.phone);
-      setCrpCertNo(`4403011988${store.phone.slice(-6)}`);
-      setCertExpire('20361231');
-      setIdFrontUrl(store.idCardFrontUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
-      setIdBackUrl(store.idCardBackUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
-
-      // License
+      // License - 营业执照信息 (默认已完成)
       setBusLicNo(store.licenseNumber || `91440300MA5K${store.id.slice(-4)}88X`);
       setBusAddr(`${store.region} · ${store.address}`);
-      setBusExpire('29991231');
+      setBusExpire('20391231');
       setBusLicUrl(store.licenseImageUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&auto=format&fit=crop&q=80');
 
-      // Settlement
-      if (store.settlementType === '对公银行账户') {
-        setSettleType('public');
-        setStlAccNm(store.merchantName || store.storeName);
-      } else {
-        setSettleType('private_crp');
-        setStlAccNm(store.legalPerson || store.contactName);
-      }
-      setStlAccNo(store.settlementAccount || `621483${store.phone.slice(-10)}`);
-      setBankName(store.bankBranch || '中国工商银行深圳大冲支行');
-      setPublicLicenseUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&auto=format&fit=crop&q=80');
-      setCardFrontUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
-      setCardBackUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
+      if (store.yinshengStatus === 'PASSED') {
+        // Legal person
+        setCrpNm(store.legalPerson || store.contactName);
+        setCrpPhone(store.phone);
+        setCrpCertNo(`4403011988${store.phone.slice(-6)}`);
+        setCertExpire('20361231');
+        setIdFrontUrl(store.idCardFrontUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
+        setIdBackUrl(store.idCardBackUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
 
-      // Photos
-      setDoorPhotoUrl(store.storeFrontImageUrl || 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=600&auto=format&fit=crop&q=80');
-      setInteriorPhotoUrl(store.indoorImageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&auto=format&fit=crop&q=80');
-      setCashierPhotoUrl(store.cashierImageUrl || 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=600&auto=format&fit=crop&q=80');
+        // Settlement
+        if (store.settlementType === '对公银行账户') {
+          setSettleType('public');
+          setStlAccNm(store.merchantName || store.storeName);
+        } else {
+          setSettleType('private_crp');
+          setStlAccNm(store.legalPerson || store.contactName);
+        }
+        setStlAccNo(store.settlementAccount || `621483${store.phone.slice(-10)}`);
+        setBankName(store.bankBranch || '中国工商银行深圳大冲支行');
+        setPublicLicenseUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&auto=format&fit=crop&q=80');
+        setCardFrontUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
+        setCardBackUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
+
+        // Photos
+        setDoorPhotoUrl(store.storeFrontImageUrl || 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=600&auto=format&fit=crop&q=80');
+        setInteriorPhotoUrl(store.indoorImageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&auto=format&fit=crop&q=80');
+        setCashierPhotoUrl(store.cashierImageUrl || 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=600&auto=format&fit=crop&q=80');
+      } else {
+        // 未开通时：默认进度40%，法人信息/结算账户/门店照片为待填写
+        setCrpNm('');
+        setCrpPhone('');
+        setCrpCertNo('');
+        setCertExpire('20361231');
+        setIdFrontUrl('');
+        setIdBackUrl('');
+
+        setSettleType('public');
+        setStlAccNm('');
+        setStlAccNo('');
+        setBankName('');
+        setPublicLicenseUrl('');
+        setCardFrontUrl('');
+        setCardBackUrl('');
+
+        setDoorPhotoUrl('');
+        setInteriorPhotoUrl('');
+        setCashierPhotoUrl('');
+      }
 
     } else if (agent) {
       // Initialize from UserAccount
@@ -156,34 +181,56 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
       setContactMail(`agent_${agent.id.slice(-4)}@pinjiule.com`);
       setCusMgrNm('拼就乐总部渠道风控部');
 
-      // Legal person
-      const derivedLegal = agent.name.replace(/\(.*\)/, '').replace(/有限公司|运营中心|服务部|分部/, '').trim();
-      setCrpNm(derivedLegal || '李华');
-      setCrpPhone(agent.phone);
-      setCrpCertNo(`4403011985${agent.phone.slice(-6)}`);
-      setCertExpire('20381020');
-      setIdFrontUrl('https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
-      setIdBackUrl('https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
-
-      // License
+      // License: 营业执照信息 (默认已完成)
       setBusLicNo(`91440300MA5H${agent.phone.slice(-6)}88M`);
       setBusAddr(`${agent.region} · 高新南九道科技生态园10栋B座1208室`);
-      setBusExpire('29991231');
+      setBusExpire('20391231');
       setBusLicUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&auto=format&fit=crop&q=80');
 
-      // Settlement
-      setSettleType('public');
-      setStlAccNm(agent.name);
-      setStlAccNo(`621483${agent.phone.slice(-10)}`);
-      setBankName('招商银行股份有限公司深圳高新园支行');
-      setPublicLicenseUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&auto=format&fit=crop&q=80');
-      setCardFrontUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
-      setCardBackUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
+      if (agent.yinshengStatus === 'PASSED') {
+        // Legal person
+        const derivedLegal = agent.name.replace(/\(.*\)/, '').replace(/有限公司|运营中心|服务部|分部/, '').trim();
+        setCrpNm(derivedLegal || '李华');
+        setCrpPhone(agent.phone);
+        setCrpCertNo(`4403011985${agent.phone.slice(-6)}`);
+        setCertExpire('20381020');
+        setIdFrontUrl('https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
+        setIdBackUrl('https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80');
 
-      // Photos
-      setDoorPhotoUrl('https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=600&auto=format&fit=crop&q=80');
-      setInteriorPhotoUrl('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&auto=format&fit=crop&q=80');
-      setCashierPhotoUrl('https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=600&auto=format&fit=crop&q=80');
+        // Settlement
+        setSettleType('public');
+        setStlAccNm(agent.name);
+        setStlAccNo(`621483${agent.phone.slice(-10)}`);
+        setBankName('招商银行股份有限公司深圳高新园支行');
+        setPublicLicenseUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&auto=format&fit=crop&q=80');
+        setCardFrontUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
+        setCardBackUrl('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&auto=format&fit=crop&q=80');
+
+        // Photos
+        setDoorPhotoUrl('https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=600&auto=format&fit=crop&q=80');
+        setInteriorPhotoUrl('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&auto=format&fit=crop&q=80');
+        setCashierPhotoUrl('https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=600&auto=format&fit=crop&q=80');
+      } else {
+        // 未开通时：默认进度40% (商户基本信息/营业执照信息已完成，其他为“待填写”)
+        setCrpNm('');
+        setCrpPhone('');
+        setCrpCertNo('');
+        setCertExpire('20381020');
+        setIdFrontUrl('');
+        setIdBackUrl('');
+
+        setSettleType('public');
+        setStlAccNm('');
+        setStlAccNo('');
+        setBankName('');
+        setPublicLicenseUrl('');
+        setCardFrontUrl('');
+        setCardBackUrl('');
+
+        setDoorPhotoUrl('');
+        setInteriorPhotoUrl('');
+        setCashierPhotoUrl('');
+      }
     }
   }, [isOpen, agent, store]);
 
@@ -407,10 +454,94 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
         {/* Scrollable Container */}
         <div className="flex-1 overflow-y-auto p-5 text-xs space-y-4">
           {/* =========================================================================
-              VIEW 1: Main Task List Dashboard (Exact Flow matching Uploaded HTML)
+              VIEW 0: PASSED Status View (User Request 1)
+              如果“银盛资质已通”，弹窗显示一个打钩，下面提示“银盛进件/分账申请成功”
              ========================================================================= */}
-          {!activeTask && (
+          {currentStatus === 'PASSED' && !showFullDetailsWhenPassed && (
+            <div className="py-8 px-6 text-center space-y-5">
+              {/* Green circular checkmark */}
+              <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner ring-8 ring-emerald-50">
+                <Check className="w-10 h-10 stroke-[3]" />
+              </div>
+
+              <div>
+                <h3 className="text-xl font-black text-gray-900 tracking-tight">
+                  银盛进件/分账申请成功
+                </h3>
+                <p className="text-xs text-gray-500 mt-1.5 max-w-md mx-auto">
+                  特约商户资质已通过银盛支付与合作银行资质核验，已正式具备法定资金存管与多级自动分账清算能力。
+                </p>
+              </div>
+
+              {/* Status details card */}
+              <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-left space-y-3 max-w-lg mx-auto text-xs">
+                <div className="flex items-center justify-between pb-2.5 border-b border-gray-200">
+                  <span className="text-gray-500">申报主体名称</span>
+                  <span className="font-bold text-gray-900">{store ? store.storeName : agent?.name}</span>
+                </div>
+                <div className="flex items-center justify-between pb-2.5 border-b border-gray-200">
+                  <span className="text-gray-500">主体层级 / 类型</span>
+                  <span className="font-semibold text-gray-700">{store ? `商户门店 (${store.category})` : agent?.levelName}</span>
+                </div>
+                <div className="flex items-center justify-between pb-2.5 border-b border-gray-200">
+                  <span className="text-gray-500">银盛特约商户号</span>
+                  <span className="font-mono font-bold text-blue-600 text-sm bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">
+                    {currentMerchantNo || (store ? store.yinshengMerchantNo || 'YS2026090881' : agent?.yinshengMerchantNo || 'YS2026081099')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pb-2.5 border-b border-gray-200">
+                  <span className="text-gray-500">分账权限状态</span>
+                  <span className="font-bold text-emerald-700 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    已开通 (到店/外卖/收银机全业务线支持)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">商户类型</span>
+                  <span className="text-gray-700 font-medium">企业商户</span>
+                </div>
+              </div>
+
+              <div className="pt-3 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+                >
+                  确定并完成
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFullDetailsWhenPassed(true)}
+                  className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  查看完整申报资料
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* =========================================================================
+              VIEW 1: Main Task List Dashboard (Exact Flow matching Uploaded HTML)
+              User Request 2: 如果“银盛进件/分账”还未开通，弹窗是现有的弹窗，默认进度是40%，默认“商户基本信息/营业执照信息”已完成，其他状态为“待填写”
+             ========================================================================= */}
+          {(currentStatus !== 'PASSED' || showFullDetailsWhenPassed) && !activeTask && (
             <div className="space-y-4">
+              {showFullDetailsWhenPassed && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center justify-between font-medium">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>该主体银盛进件与分账已成功通过。以下为已备案的5项申报资料：</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowFullDetailsWhenPassed(false)}
+                    className="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 rounded-lg text-[11px] font-bold border border-emerald-300 transition-colors cursor-pointer"
+                  >
+                    返回成功结果
+                  </button>
+                </div>
+              )}
               {/* Progress Card */}
               <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-2xl p-4 shadow-2xs">
                 <div className="flex items-center justify-between mb-2">
@@ -472,41 +603,7 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Task 2: crpInfo */}
-                  <div
-                    onClick={() => setActiveTask('crpInfo')}
-                    className="p-3.5 bg-white hover:bg-gray-50 rounded-xl border border-gray-200 hover:border-blue-400 transition-all cursor-pointer flex items-center justify-between shadow-2xs group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${isCrpInfoComplete ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
-                        <User className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-gray-900 text-xs group-hover:text-blue-600 flex items-center gap-1.5">
-                          <span>法人/经营者信息</span>
-                          <span className="text-red-500 font-bold">*</span>
-                        </div>
-                        <p className="text-[10px] text-gray-500 mt-0.5">
-                          身份证人像面/国徽面照片、法人姓名、身份证号及签约手机号
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${isCrpInfoComplete ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500'}`}>
-                        {isCrpInfoComplete ? '已完成' : '待填写'}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Group 2: 经营与结算 */}
-                <div className="space-y-2">
-                  <div className="text-[11px] font-bold text-gray-500 px-1 uppercase tracking-wider">
-                    经营与结算
-                  </div>
-
-                  {/* Task 3: busInfo */}
+                  {/* Task 2: busInfo (营业执照信息) */}
                   <div
                     onClick={() => setActiveTask('busInfo')}
                     className="p-3.5 bg-white hover:bg-gray-50 rounded-xl border border-gray-200 hover:border-blue-400 transition-all cursor-pointer flex items-center justify-between shadow-2xs group"
@@ -528,6 +625,40 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
                     <div className="flex items-center gap-2">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${isBusInfoComplete ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500'}`}>
                         {isBusInfoComplete ? '已完成' : '待填写'}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Group 2: 法人与经营场所 */}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold text-gray-500 px-1 uppercase tracking-wider">
+                    法人、结算与经营场所
+                  </div>
+
+                  {/* Task 3: crpInfo (法人/经营者信息) */}
+                  <div
+                    onClick={() => setActiveTask('crpInfo')}
+                    className="p-3.5 bg-white hover:bg-gray-50 rounded-xl border border-gray-200 hover:border-blue-400 transition-all cursor-pointer flex items-center justify-between shadow-2xs group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg ${isCrpInfoComplete ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
+                        <User className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-xs group-hover:text-blue-600 flex items-center gap-1.5">
+                          <span>法人/经营者信息</span>
+                          <span className="text-red-500 font-bold">*</span>
+                        </div>
+                        <p className="text-[10px] text-gray-500 mt-0.5">
+                          身份证人像面/国徽面照片、法人姓名、身份证号及签约手机号
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${isCrpInfoComplete ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500'}`}>
+                        {isCrpInfoComplete ? '已完成' : '待填写'}
                       </span>
                       <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
                     </div>

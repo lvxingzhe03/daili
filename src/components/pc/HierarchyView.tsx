@@ -104,11 +104,34 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
   // Find stores for a given agent
   const getStoresForAgent = (agent: UserAccount): StoreMerchant[] => {
+    if (agent.role === 'HEADQUARTERS') {
+      // Platform headquarters directly owns stores if:
+      // - level1AgentId is HQ or empty, or
+      // - The agent levels originally bound have all been deleted
+      return stores.filter(
+        s =>
+          (!s.level1AgentId && !s.level2AgentId && !s.partnerId) ||
+          s.level1AgentId === 'usr_hq_admin' ||
+          s.level1AgentId === agent.id ||
+          (!accounts.some(a => a.id === s.level1AgentId) &&
+            !accounts.some(a => a.id === s.level2AgentId) &&
+            !accounts.some(a => a.id === s.partnerId))
+      );
+    }
     if (agent.role === 'LEVEL_1') {
-      return stores.filter(s => s.level1AgentId === agent.id && !s.level2AgentId && !s.partnerId);
+      return stores.filter(
+        s =>
+          s.level1AgentId === agent.id &&
+          (!s.level2AgentId || !accounts.some(a => a.id === s.level2AgentId)) &&
+          (!s.partnerId || !accounts.some(a => a.id === s.partnerId))
+      );
     }
     if (agent.role === 'LEVEL_2') {
-      return stores.filter(s => s.level2AgentId === agent.id && !s.partnerId);
+      return stores.filter(
+        s =>
+          s.level2AgentId === agent.id &&
+          (!s.partnerId || !accounts.some(a => a.id === s.partnerId))
+      );
     }
     if (agent.role === 'INVESTMENT_AGENT' || agent.role === 'PARTNER') {
       return stores.filter(s => s.partnerId === agent.id);
@@ -119,6 +142,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
   // Render a Store Leaf Node under its owning agent
   const renderStoreNode = (store: StoreMerchant, depth: number) => {
     const isPendingDel = store.status === 'pending_deletion';
+    const splitCount = store.splitBeneficiaries && store.splitBeneficiaries.length > 0 ? store.splitBeneficiaries.length : 3;
 
     return (
       <div key={store.id} className="relative flex items-start group my-1">
@@ -133,8 +157,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-gray-900 text-xs">{store.storeName}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  直辖餐饮终端
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                  终端门店
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] text-gray-600 bg-gray-100">
                   {store.category}
@@ -148,14 +172,9 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
               </div>
 
               <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-0.5 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <Speaker className="w-3 h-3 text-orange-500" />
-                  智能音箱: <strong className="text-gray-800 font-semibold">{store.deviceCount}套</strong>
-                </span>
-                <span>·</span>
                 <span>日均流水: <strong className="text-gray-800 font-semibold">¥{store.dailyAverageGMV}</strong></span>
                 <span>·</span>
-                <span>扣点费率: <strong className="text-orange-600 font-semibold">{(store.commissionRate * 100).toFixed(1)}%</strong></span>
+                <span>代理分账: <strong className="text-orange-600 font-semibold">{splitCount}家</strong></span>
                 <span>·</span>
                 <span>所在区域: {store.region}</span>
               </div>
@@ -194,10 +213,10 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                   `所属区域: ${store.region} | 智能音箱: ${store.deviceCount}套`
                 )
               }
-              className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-600 rounded-lg text-xs font-semibold border border-red-200 flex items-center gap-1 transition-colors"
+              className="px-2.5 py-1.5 bg-gray-50 hover:bg-gray-100 disabled:opacity-50 text-gray-700 rounded-lg text-xs font-semibold border border-gray-200 flex items-center gap-1 transition-colors"
               title="解绑/注销门店（须提交拼就乐平台审批）"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5 text-gray-500" />
               <span>{isPendingDel ? '审批中' : '解绑门店'}</span>
             </button>
           </div>
@@ -224,15 +243,6 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     // Yinsheng Status presentation
     const isYinshengPassed = agent.yinshengStatus === 'PASSED';
     const isYinshengAuditing = agent.yinshengStatus === 'AUDITING';
-
-    // Depth-based hierarchical styling for crystal clear visual stagger
-    const depthLevelTitle = depth === 0
-      ? '【平台总部 · 根节点】'
-      : depth === 1
-      ? '【一级下属 · 城市合伙】'
-      : depth === 2
-      ? '【二级下属 · 区域服务】'
-      : '【三级下属 · 拓店/渠道】';
 
     const cardTheme = depth === 0
       ? 'bg-slate-900 text-white border-slate-700 shadow-sm'
@@ -278,20 +288,12 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  {/* Staggered level indicator label */}
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      depth === 0
-                        ? 'bg-slate-800 text-orange-400 border border-slate-700'
-                        : depth === 1
-                        ? 'bg-orange-100 text-orange-800 border border-orange-200'
-                        : depth === 2
-                        ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                        : 'bg-purple-100 text-purple-800 border border-purple-200'
-                    }`}
-                  >
-                    {depthLevelTitle}
-                  </span>
+                  {/* Staggered level indicator label - only show for HQ */}
+                  {depth === 0 && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700">
+                      【平台总部 · 根节点】
+                    </span>
+                  )}
 
                   {/* Prominent Agent Name */}
                   <span
@@ -316,13 +318,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     </span>
                   )}
 
-                  {/* Yinsheng Onboarding Status Badge (Requirement 4) */}
-                  {isYinshengPassed ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      银盛进件已通过 · 自动分账生效
-                    </span>
-                  ) : isYinshengAuditing ? (
+                  {/* Yinsheng Onboarding Status Badge */}
+                  {isYinshengPassed ? null : isYinshengAuditing ? (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1">
                       <Clock className="w-3 h-3 text-blue-600" />
                       银盛审核中 · 分润待生效
@@ -353,7 +350,12 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                   <span>负责人电话: <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>{agent.phone}</strong></span>
                   <span>·</span>
                   <span>
-                    服务商状态: <span className="text-emerald-600 font-medium">正常运行</span>
+                    服务商状态:{' '}
+                    {agent.yinshengStatus === 'PASSED' ? (
+                      <span className="text-emerald-600 font-medium">正常运行</span>
+                    ) : (
+                      <span className="text-red-500 font-normal">不可分账</span>
+                    )}
                   </span>
                   {hasChildren && (
                     <span
@@ -397,19 +399,23 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 <span>添加门店</span>
               </button>
 
-              {/* Yinsheng Onboard Button (Requirement 4) */}
+              {/* Yinsheng Onboard Button */}
               <button
                 type="button"
                 onClick={() => setYinshengTargetAgent(agent)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors ${
                   isYinshengPassed
-                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
-                    : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 ring-1 ring-blue-400/30'
+                    ? depth === 0
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
+                    : depth === 0
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
                 }`}
                 title="管理银盛支付进件、特约商户号与资金分账协议"
               >
-                <CreditCard className="w-3.5 h-3.5 text-blue-600" />
-                <span>{isYinshengPassed ? '银盛资质已通' : '银盛进件/分账'}</span>
+                <CreditCard className={`w-3.5 h-3.5 ${isYinshengPassed ? 'text-gray-500' : 'text-purple-600'}`} />
+                <span>{isYinshengPassed ? '银盛资质已通' : '银盛进件/分账申请'}</span>
               </button>
 
               {/* Account & Permission Assignment */}

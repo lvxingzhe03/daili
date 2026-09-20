@@ -89,6 +89,22 @@ export interface BusinessSplitRules {
   };
 }
 
+// 订单范围类型：仅抽奖订单 | 抽奖订单+直购订单
+export type OrderScopeType = 'LOTTERY_ONLY' | 'LOTTERY_AND_DIRECT';
+
+// 门店分业务项分润设置 (到店/外卖业务)
+export interface StoreBusinessSplitItem {
+  settlementType?: 'GUARANTEED' | 'PERCENTAGE';
+  orderScope?: OrderScopeType; // 订单类型范围：'LOTTERY_ONLY' (仅抽奖订单) | 'LOTTERY_AND_DIRECT' (抽奖订单+直购订单)
+  calcMode: 'PERCENTAGE' | 'ORDER_FIXED' | 'PORTION_FIXED'; // 抽奖订单计算方式: 按比例(%) | 按订单(元/单) | 按份数(元/份)
+  value: number; // 抽奖订单分润数额
+  desc?: string; // 抽奖订单分润说明
+  // 直购订单分润设置 (当 orderScope === 'LOTTERY_AND_DIRECT' 时生效，仅限按比例设置)
+  directCalcMode?: 'PERCENTAGE';
+  directValue?: number; // 直购订单分润比例 (%)
+  directDesc?: string; // 直购订单分润说明
+}
+
 // 门店平台收益分润方配置 (每个商户门店可添加多个不同层级代理进来做分润方)
 export interface StoreBeneficiarySplit {
   id: string; // 唯一分润方项ID
@@ -98,20 +114,10 @@ export interface StoreBeneficiarySplit {
   accountName: string; // 分润账号名称 (如 '华强北运营部')
   
   // 到店业务 (保底价结算)
-  dineIn: {
-    settlementType?: 'GUARANTEED' | 'PERCENTAGE';
-    calcMode: 'PERCENTAGE' | 'ORDER_FIXED' | 'PORTION_FIXED'; // 按比例 (%) | 按订单 (元/单) | 按份数 (元/份)
-    value: number;
-    desc?: string;
-  };
+  dineIn: StoreBusinessSplitItem;
   
   // 外卖业务 (保底价结算)
-  takeaway: {
-    settlementType?: 'GUARANTEED' | 'PERCENTAGE';
-    calcMode: 'PERCENTAGE' | 'ORDER_FIXED' | 'PORTION_FIXED'; // 按比例 (%) | 按订单 (元/单) | 按份数 (元/份)
-    value: number;
-    desc?: string;
-  };
+  takeaway: StoreBusinessSplitItem;
 
   // 收银机业务 (扣点溢价分润 - 只能按比例)
   cashier: {
@@ -167,6 +173,7 @@ export interface UserAccount {
   deviceCount: number;
   commissionRate: number; // GMV percentage, e.g. 0.018 for 1.8%
   serviceFeeShareRate?: number; // Service fee pool percentage, e.g. 0.6 for 60%
+  depositAmount?: number; // 保证金 (一级代理商5万, 二级代理商3万, 其他1万)
   businessSplitRules?: BusinessSplitRules; // 分业务设置分润 (到店、外卖、收银机)
   joinDate: string;
   status: 'active' | 'disabled' | 'pending_deletion';

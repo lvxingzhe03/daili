@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserRole, UserAccount, BusinessSplitRules, PermissionKey } from '../../types';
+import { UserRole, UserAccount, PermissionKey } from '../../types';
+import { CHINA_PROVINCES } from '../../data/chinaRegions';
 import {
   ALL_PERMISSIONS,
-  PERMISSION_GROUPS,
   PERMISSION_PRESETS,
   ROLE_DEFAULT_PERMISSIONS,
   getAssignablePermissionsForUser
@@ -11,33 +11,86 @@ import {
 import {
   X,
   UserPlus,
-  Shield,
   Building,
-  Percent,
-  Layers,
-  Sparkles,
-  Speaker,
-  TrendingUp,
   CreditCard,
   CheckCircle2,
-  HelpCircle,
-  Utensils,
-  Bike,
-  Monitor,
-  Trash2,
-  Plus,
-  Search,
-  KeyRound,
   Lock,
   RefreshCw,
-  Sliders,
-  ShieldCheck,
   ChevronRight,
-  User,
-  AlertCircle,
-  FileCheck,
-  Banknote
+  MapPin,
+  Speaker,
+  ShieldCheck
 } from 'lucide-react';
+
+// Generate street & business district options for any city/district in China
+const getStreetAndCircles = (cityName: string, districtName: string): string[] => {
+  if (districtName === '不选' || !districtName) return [];
+
+  if (districtName === '南山区') {
+    return [
+      '粤海街道 / 高新科技园商圈',
+      '蛇口街道 / 海上世界商圈',
+      '西丽街道 / 大学城商圈',
+      '南头街道 / 南山中心区商圈',
+      '沙河街道 / 华侨城商圈',
+      '招商街道 / 后海总部商圈',
+      '海岸城 / 保利文化广场商圈',
+      '万象天地 / 大冲商圈',
+      '深圳湾万象城商圈',
+      '其他自定义街道/商圈',
+    ];
+  }
+  if (districtName === '福田区') {
+    return [
+      '华强北街道 / 电子商业步行街',
+      '福田CBD中心商务区商圈',
+      '香蜜湖街道商圈',
+      '车公庙街道 / 泰然商圈',
+      '皇岗街道 / 水围夜市商圈',
+      '星河COCO Park商圈',
+      '其他自定义街道/商圈',
+    ];
+  }
+  if (districtName === '天河区') {
+    return [
+      '天河路 / 太古汇正佳广场商圈',
+      '珠江新城CBD商圈',
+      '石牌街道 / 电脑城商圈',
+      '棠下街道商圈',
+      '车陂街道商圈',
+      '其他自定义街道/商圈',
+    ];
+  }
+  if (districtName === '朝阳区') {
+    return [
+      '三里屯街道 / 太古里商圈',
+      '国贸CBD中央商务区商圈',
+      '望京街道 / 望京SOHO商圈',
+      '亚运村街道商圈',
+      '朝外街道 / 悠唐广场商圈',
+      '其他自定义街道/商圈',
+    ];
+  }
+  if (districtName === '浦东新区') {
+    return [
+      '陆家嘴金融贸易区商圈',
+      '张江高科技园区商圈',
+      '世纪大道 / 八佰伴商圈',
+      '金桥国际商业广场商圈',
+      '其他自定义街道/商圈',
+    ];
+  }
+
+  return [
+    `${districtName}中心步行街 / 核心商圈`,
+    `${districtName}万达广场 / 商业综合体`,
+    `${districtName}老城生活区 / 美食商圈`,
+    `${districtName}高新产业园区商圈`,
+    `${districtName}高铁站 / 交通枢纽商圈`,
+    `${districtName}大学城 / 青年文创商圈`,
+    '其他自定义街道/商圈',
+  ];
+};
 
 interface AddAgentModalProps {
   isOpen: boolean;
@@ -52,16 +105,25 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 }) => {
   const { currentUser, accounts, addAccount } = useApp();
 
-  // 3-step Wizard:
-  // Step 1: 代理主体与层级角色
-  // Step 2: 登录账号与权限分配
-  // Step 3: 银盛支付进件与业务分润准入
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
+  // 2-step Wizard:
+  // Step 1: 代理主体与层级 (numbers removed from text)
+  // Step 2: 登录账号与权限 (numbers removed from text)
+  const [activeStep, setActiveStep] = useState<1 | 2>(1);
 
   const [role, setRole] = useState<UserRole>('LEVEL_2');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+
+  // Nationwide cascade region selection
+  // Requirement 1: 城市/区县/街道或商圈 顶部有个选择的值“不选”
+  const [selectedProvince, setSelectedProvince] = useState('广东省');
+  const [selectedCity, setSelectedCity] = useState('深圳市');
+  const [selectedDistrict, setSelectedDistrict] = useState('南山区');
+  const [selectedStreetCircle, setSelectedStreetCircle] = useState('不选');
+  const [customStreetCircle, setCustomStreetCircle] = useState('');
+  const [isCustomEdit, setIsCustomEdit] = useState(false);
   const [region, setRegion] = useState('广东省·深圳市·南山区');
+
   const [parentId, setParentId] = useState(
     presetParent ? presetParent.id : currentUser.role === 'HEADQUARTERS' ? 'usr_l1_sz' : currentUser.id
   );
@@ -72,45 +134,104 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   const [operatorRoleName, setOperatorRoleName] = useState('服务商负责人');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
-  // Quota & Range
-  const [minStoreCommission, setMinStoreCommission] = useState<number>(0.025);
-  const [maxStoreCommission, setMaxStoreCommission] = useState<number>(0.040);
-  const [initialDeviceQuota, setInitialDeviceQuota] = useState<number>(100);
+  // Requirement 4: 增加“保证金”，一级代理商5万，二级代理商3万，其他为1万
+  const getDepositDefault = (r: UserRole): number => {
+    if (r === 'LEVEL_1') return 50000;
+    if (r === 'LEVEL_2') return 30000;
+    return 10000;
+  };
+  const [depositAmount, setDepositAmount] = useState<number>(30000);
 
-  // Step 3: Yinsheng Onboarding & Split Rule Gating
-  const [yinshengChoice, setYinshengChoice] = useState<'AUTO_PASS' | 'WAIT_SUBMIT'>('AUTO_PASS');
-  const [legalPerson, setLegalPerson] = useState('');
-  const [bankAccountNo, setBankAccountNo] = useState('6228480402918821');
-  const [bankName, setBankName] = useState('中国工商银行深圳南山支行');
+  // Synchronize region string when cascading selections change
+  useEffect(() => {
+    if (!isCustomEdit) {
+      const parts: string[] = [selectedProvince];
+      if (selectedCity && selectedCity !== '不选') {
+        parts.push(selectedCity);
+        if (selectedDistrict && selectedDistrict !== '不选') {
+          parts.push(selectedDistrict);
+          if (selectedStreetCircle && selectedStreetCircle !== '不选') {
+            if (selectedStreetCircle === '其他自定义街道/商圈') {
+              if (customStreetCircle.trim()) {
+                parts.push(customStreetCircle.trim());
+              }
+            } else {
+              parts.push(selectedStreetCircle);
+            }
+          }
+        }
+      }
+      setRegion(parts.join('·'));
+    }
+  }, [selectedProvince, selectedCity, selectedDistrict, selectedStreetCircle, customStreetCircle, isCustomEdit]);
 
-  // Business Suite Commission Split (Only enabled if Yinsheng is passed)
-  const [dineInVal, setDineInVal] = useState<number>(1.0);
-  const [takeawayVal, setTakeawayVal] = useState<number>(1.0);
-  const [cashierVal, setCashierVal] = useState<number>(50);
+  const currentProvinceData = CHINA_PROVINCES.find(p => p.name === selectedProvince) || CHINA_PROVINCES[4]; // default 广东省
+  const availableCities = currentProvinceData.cities;
+  const currentCityData = availableCities.find(c => c.name === selectedCity) || availableCities[0];
+  const availableDistricts = selectedCity === '不选' ? [] : (currentCityData?.districts || []);
+  const availableStreetCircles = (selectedCity === '不选' || selectedDistrict === '不选')
+    ? []
+    : getStreetAndCircles(selectedCity, selectedDistrict);
+
+  const handleProvinceChange = (newProvName: string) => {
+    setSelectedProvince(newProvName);
+    const prov = CHINA_PROVINCES.find(p => p.name === newProvName);
+    if (prov && prov.cities.length > 0) {
+      const firstCity = prov.cities[0];
+      setSelectedCity(firstCity.name);
+      setSelectedDistrict(firstCity.districts[0] || '不选');
+      setSelectedStreetCircle('不选');
+      setCustomStreetCircle('');
+    } else {
+      setSelectedCity('不选');
+      setSelectedDistrict('不选');
+      setSelectedStreetCircle('不选');
+      setCustomStreetCircle('');
+    }
+  };
+
+  const handleCityChange = (newCityName: string) => {
+    setSelectedCity(newCityName);
+    if (newCityName === '不选') {
+      setSelectedDistrict('不选');
+      setSelectedStreetCircle('不选');
+      setCustomStreetCircle('');
+      return;
+    }
+    const city = availableCities.find(c => c.name === newCityName);
+    if (city && city.districts.length > 0) {
+      setSelectedDistrict(city.districts[0]);
+    } else {
+      setSelectedDistrict('不选');
+    }
+    setSelectedStreetCircle('不选');
+    setCustomStreetCircle('');
+  };
+
+  const handleDistrictChange = (newDistrictName: string) => {
+    setSelectedDistrict(newDistrictName);
+    setSelectedStreetCircle('不选');
+    setCustomStreetCircle('');
+  };
+
+  const handleStreetCircleChange = (newVal: string) => {
+    setSelectedStreetCircle(newVal);
+    if (newVal !== '其他自定义街道/商圈') {
+      setCustomStreetCircle('');
+    }
+  };
 
   useEffect(() => {
     const defaults = ROLE_DEFAULT_PERMISSIONS[role] || [];
     setSelectedPermissions(defaults);
     if (role === 'LEVEL_1') {
       setOperatorRoleName('城市合伙人总法人');
-      setDineInVal(1.5);
-      setTakeawayVal(1.5);
-      setCashierVal(60);
     } else if (role === 'LEVEL_2') {
       setOperatorRoleName('区域服务商负责人');
-      setDineInVal(0.8);
-      setTakeawayVal(0.8);
-      setCashierVal(40);
     } else if (role === 'INVESTMENT_AGENT') {
       setOperatorRoleName('招商拓店专员');
-      setDineInVal(0.5);
-      setTakeawayVal(0.5);
-      setCashierVal(30);
     } else if (role === 'PARTNER') {
       setOperatorRoleName('渠道合作合伙人');
-      setDineInVal(0.3);
-      setTakeawayVal(0.3);
-      setCashierVal(20);
     }
   }, [role]);
 
@@ -121,25 +242,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
   const handleRoleChange = (newRole: UserRole) => {
     setRole(newRole);
+    setDepositAmount(getDepositDefault(newRole));
     if (newRole === 'LEVEL_1') {
-      setInitialDeviceQuota(500);
-      setMinStoreCommission(0.025);
-      setMaxStoreCommission(0.045);
       setParentId('');
     } else if (newRole === 'LEVEL_2') {
-      setInitialDeviceQuota(200);
-      setMinStoreCommission(0.028);
-      setMaxStoreCommission(0.040);
       const l1 = accounts.find(a => a.role === 'LEVEL_1');
       setParentId(l1 ? l1.id : '');
-    } else if (newRole === 'INVESTMENT_AGENT') {
-      setInitialDeviceQuota(50);
-      setMinStoreCommission(0.030);
-      setMaxStoreCommission(0.040);
-    } else {
-      setInitialDeviceQuota(20);
-      setMinStoreCommission(0.030);
-      setMaxStoreCommission(0.038);
     }
   };
 
@@ -189,31 +297,6 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     const parentAcc = accounts.find(a => a.id === parentId);
     const newAgentId = `usr_${role.toLowerCase()}_${Date.now().toString().slice(-4)}`;
 
-    const willBePassed = yinshengChoice === 'AUTO_PASS';
-
-    const businessSplitRules: BusinessSplitRules | undefined = willBePassed
-      ? {
-          dineIn: {
-            settlementType: 'GUARANTEED',
-            calcMode: 'ORDER_FIXED',
-            value: dineInVal,
-            desc: '就餐抽奖订单固定分润',
-          },
-          takeaway: {
-            settlementType: 'GUARANTEED',
-            calcMode: 'PORTION_FIXED',
-            value: takeawayVal,
-            desc: '外卖抽奖商品份数固定分润',
-          },
-          cashier: {
-            settlementType: 'PREMIUM_SHARE',
-            calcMode: 'PERCENTAGE',
-            value: cashierVal,
-            desc: '收银业务溢价分成',
-          },
-        }
-      : undefined;
-
     const newAccount: UserAccount = {
       id: newAgentId,
       name,
@@ -234,24 +317,14 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       monthGMV: 0,
       storeCount: 0,
       deviceCount: 0,
+      depositAmount,
       commissionRate: role === 'LEVEL_1' ? 0.018 : role === 'LEVEL_2' ? 0.006 : role === 'INVESTMENT_AGENT' ? 0.004 : 0.003,
-      serviceFeeShareRate: cashierVal / 100,
+      serviceFeeShareRate: 0.50,
       status: 'active',
       joinDate: new Date().toISOString().split('T')[0],
-      yinshengStatus: willBePassed ? 'PASSED' : 'NOT_SUBMITTED',
-      yinshengMerchantNo: willBePassed ? `YS2026${Date.now().toString().slice(-8)}` : undefined,
-      yinshengData: {
-        merchantType: 'ENTERPRISE',
-        certName: name,
-        certNo: '91440300MA5H0K88XX',
-        bankCardNo: bankAccountNo,
-        bankName,
-        settlePhone: phone,
-        legalPersonName: legalPerson || name,
-        signedAgreement: true,
-        submittedAt: new Date().toISOString().split('T')[0],
-      },
-      businessSplitRules,
+      // Since Step 3 (Yinsheng onboarding) is removed from modal, status is NOT_SUBMITTED
+      // Requirement 3: Service provider status will show "不可分账" in red
+      yinshengStatus: 'NOT_SUBMITTED',
     };
 
     addAccount(newAccount);
@@ -270,7 +343,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
             <div>
               <h3 className="font-bold text-gray-900 text-base">开设下级代理 / 招商合伙人</h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                支持向下开设各级代理商并统一分配登录账号、业务细分权限及银盛进件管理
+                支持向下开设各级代理商并统一分配登录账号、业务细分权限及直辖负责区域
               </p>
             </div>
           </div>
@@ -282,8 +355,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
           </button>
         </div>
 
-        {/* Wizard Step Indicator */}
-        <div className="flex items-center justify-between px-2 mb-4 shrink-0">
+        {/* Wizard Step Indicator - Step 1 and Step 2 only, no redundant numbers in text */}
+        <div className="flex items-center justify-between px-4 mb-4 shrink-0">
           <div
             onClick={() => setActiveStep(1)}
             className={`flex items-center gap-2 cursor-pointer transition-colors ${
@@ -297,10 +370,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
             >
               1
             </span>
-            <span className="text-xs">1. 代理主体与层级</span>
+            <span className="text-xs">代理主体与层级</span>
           </div>
 
-          <div className="flex-1 h-px bg-gray-200 mx-3" />
+          <div className="flex-1 h-px bg-gray-200 mx-4" />
 
           <div
             onClick={() => {
@@ -317,27 +390,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
             >
               2
             </span>
-            <span className="text-xs">2. 登录账号与权限</span>
-          </div>
-
-          <div className="flex-1 h-px bg-gray-200 mx-3" />
-
-          <div
-            onClick={() => {
-              if (name && phone) setActiveStep(3);
-            }}
-            className={`flex items-center gap-2 cursor-pointer transition-colors ${
-              activeStep === 3 ? 'text-orange-600 font-bold' : 'text-gray-400 font-medium'
-            }`}
-          >
-            <span
-              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
-                activeStep === 3 ? 'bg-orange-600 text-white font-bold' : 'bg-gray-100 text-gray-500'
-              }`}
-            >
-              3
-            </span>
-            <span className="text-xs">3. 银盛进件与分润准入</span>
+            <span className="text-xs">登录账号与权限</span>
           </div>
         </div>
 
@@ -449,19 +502,135 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-gray-600 font-semibold mb-1">直辖代理/负责区域</label>
-                    <input
-                      type="text"
-                      value={region}
-                      onChange={e => setRegion(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    />
+                  {/* Nationwide Province/City/District/Street Cascading Selector */}
+                  <div className="md:col-span-2 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-gray-600 font-semibold flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                        <span>直辖代理/负责区域 (全国省/市/区/街道与商圈)</span>
+                        <span className="text-red-500">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setIsCustomEdit(!isCustomEdit)}
+                        className="text-[11px] text-orange-600 font-medium hover:underline"
+                      >
+                        {isCustomEdit ? '切换为级联选择' : '自定义微调'}
+                      </button>
+                    </div>
+
+                    {!isCustomEdit ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {/* 1. Province / Municipality */}
+                          <div>
+                            <label className="block text-[11px] text-gray-500 mb-1">省份 / 直辖市</label>
+                            <select
+                              value={selectedProvince}
+                              onChange={e => handleProvinceChange(e.target.value)}
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer truncate"
+                            >
+                              {CHINA_PROVINCES.map(p => (
+                                <option key={p.name} value={p.name}>
+                                  {p.isMunicipality ? `[直辖市] ${p.name}` : p.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* 2. City */}
+                          <div>
+                            <label className="block text-[11px] text-gray-500 mb-1">城市 / 市辖区</label>
+                            <select
+                              value={selectedCity}
+                              onChange={e => handleCityChange(e.target.value)}
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer truncate"
+                            >
+                              <option value="不选">不选</option>
+                              {availableCities.map(c => (
+                                <option key={c.name} value={c.name}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* 3. District */}
+                          <div>
+                            <label className="block text-[11px] text-gray-500 mb-1">区 / 县</label>
+                            <select
+                              value={selectedDistrict}
+                              onChange={e => handleDistrictChange(e.target.value)}
+                              disabled={selectedCity === '不选'}
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
+                            >
+                              <option value="不选">不选</option>
+                              {availableDistricts.map(d => (
+                                <option key={d} value={d}>
+                                  {d}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* 4. Street / Business District */}
+                          <div>
+                            <label className="block text-[11px] text-gray-500 mb-1">街道 / 商圈</label>
+                            <select
+                              value={selectedStreetCircle}
+                              onChange={e => handleStreetCircleChange(e.target.value)}
+                              disabled={selectedCity === '不选' || selectedDistrict === '不选'}
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
+                            >
+                              <option value="不选">不选</option>
+                              {availableStreetCircles.map(s => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Custom Street/Circle input when selected */}
+                        {selectedStreetCircle === '其他自定义街道/商圈' && (
+                          <div className="pt-1">
+                            <input
+                              type="text"
+                              placeholder="请输入具体的街道或商圈名称 (例如: 科技园中区 / 万象天地商圈)"
+                              value={customStreetCircle}
+                              onChange={e => setCustomStreetCircle(e.target.value)}
+                              className="w-full px-2.5 py-1.5 border border-orange-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                            />
+                          </div>
+                        )}
+
+                        {/* Selected Preview Badge */}
+                        <div className="flex items-center justify-between bg-orange-50/50 px-3 py-2 rounded-lg border border-orange-100 text-xs">
+                          <span className="text-gray-600">
+                            当前选定管辖区域：<strong className="text-orange-600 font-bold">{region}</strong>
+                          </span>
+                          <span className="text-[11px] text-gray-400 hidden sm:inline">
+                            支持全国精细化到省市区及商圈
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <input
+                          type="text"
+                          value={region}
+                          onChange={e => setRegion(e.target.value)}
+                          placeholder="例如: 广东省·深圳市·南山区·粤海街道/高新科技园商圈"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Upper agent binding */}
                   {role !== 'LEVEL_1' && (
-                    <div>
+                    <div className="md:col-span-2">
                       <label className="block text-gray-600 font-semibold mb-1">
                         归属上级服务商/总代
                       </label>
@@ -489,109 +658,119 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                 </div>
               </div>
 
-              {/* Quota & Range */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3 bg-orange-50/60 rounded-xl border border-orange-200">
-                  <div className="flex items-center gap-1.5 font-bold text-orange-800 mb-1">
-                    <Speaker className="w-3.5 h-3.5 text-orange-600" />
-                    <span>首期免押智能桌牌音箱调配额度</span>
+              {/* Requirement 4: 保证金设置 (一级5万，二级3万，其他1万) */}
+              <div className="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200">
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900 text-xs">
+                    <ShieldCheck className="w-4 h-4 text-amber-600" />
+                    <span>保证金</span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full font-medium">
+                    {role === 'LEVEL_1' ? '一级代理商基准: 5万元' : role === 'LEVEL_2' ? '二级代理商基准: 3万元' : '其他代理/合作商基准: 1万元'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="relative flex items-center">
+                    <span className="absolute left-2.5 text-xs text-gray-500 font-semibold">¥</span>
                     <input
                       type="number"
-                      value={initialDeviceQuota}
-                      onChange={e => setInitialDeviceQuota(Number(e.target.value))}
-                      className="w-24 px-2.5 py-1 border border-orange-300 rounded-lg text-xs bg-white font-bold text-orange-700"
+                      value={depositAmount}
+                      onChange={e => setDepositAmount(Number(e.target.value))}
+                      step={5000}
+                      min={0}
+                      className="w-40 pl-6 pr-2.5 py-1.5 border border-amber-300 rounded-lg text-xs bg-white font-bold text-amber-800 focus:ring-2 focus:ring-amber-500 focus:outline-none"
                     />
-                    <span className="text-gray-500 text-[11px]">套 (含免押立牌、扫码台卡与主控音箱)</span>
                   </div>
-                </div>
-
-                <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200">
-                  <div className="flex items-center gap-1.5 font-bold text-blue-800 mb-1">
-                    <CreditCard className="w-3.5 h-3.5 text-blue-600" />
-                    <span>签约商户费率推荐范围</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-gray-700">{(minStoreCommission * 100).toFixed(1)}%</span>
-                    <span className="text-gray-400">~</span>
-                    <span className="font-mono text-gray-700">{(maxStoreCommission * 100).toFixed(1)}%</span>
-                    <span className="text-gray-500 text-[11px]">(受平台餐饮保底与扣点控制)</span>
-                  </div>
+                  <span className="text-gray-500 text-[11px]">
+                    元 (一级代理商5万，二级代理商3万，其他为1万；合规履约保障金)
+                  </span>
                 </div>
               </div>
             </div>
           )}
 
-          {/* STEP 2: Login Credentials & Permissions Assignment */}
+          {/* STEP 2: Auth Credentials & Permissions Assignment */}
           {activeStep === 2 && (
             <div className="space-y-4">
-              <div className="bg-orange-50/60 p-4 rounded-xl border border-orange-200 space-y-3">
+              {/* Account Credentials */}
+              <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-orange-950 flex items-center gap-1.5 text-xs">
-                    <KeyRound className="w-4 h-4 text-orange-600" />
-                    为该代理商开通 PC 端管理后台登录账号
+                  <h4 className="font-bold text-gray-800 text-xs flex items-center gap-1.5">
+                    <Lock className="w-4 h-4 text-orange-600" />
+                    登录账号与安全凭证
                   </h4>
-                  <span className="text-[11px] text-orange-700">支持代理独立登录</span>
+                  <span className="text-[11px] text-gray-400">开通后可使用该账号登录系统</span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-gray-700 font-semibold mb-1">
-                      登录账号 (用户名) <span className="text-red-500">*</span>
+                    <label className="block text-gray-600 font-semibold mb-1">
+                      登录账号 (用户名/手机号) <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="如: sz_nanshan_01"
                       value={username}
                       onChange={e => setUsername(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white font-mono focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                      placeholder="默认使用手机号后四位"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-gray-700 font-semibold mb-1">
-                      初始登录密码 <span className="text-red-500">*</span>
-                    </label>
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="text"
-                        required
-                        value={password}
-                        onChange={e => setPassword(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white font-mono font-bold text-orange-700 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                      />
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-gray-600 font-semibold">
+                        初始登录密码 <span className="text-red-500">*</span>
+                      </label>
                       <button
                         type="button"
                         onClick={handleGeneratePassword}
-                        className="p-2 text-gray-500 hover:text-orange-600 hover:bg-orange-100 rounded-lg transition-colors shrink-0"
-                        title="随机生成安全密码"
+                        className="text-orange-600 hover:text-orange-700 text-[11px] flex items-center gap-0.5"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" />
+                        <RefreshCw className="w-3 h-3" />
+                        随机生成
                       </button>
                     </div>
+                    <input
+                      type="text"
+                      required
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono font-bold"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-gray-600 font-semibold mb-1">负责人管理身份岗位</label>
+                    <input
+                      type="text"
+                      value={operatorRoleName}
+                      onChange={e => setOperatorRoleName(e.target.value)}
+                      placeholder="如: 区域总负责人、财务负责人、商务主管"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                    />
                   </div>
                 </div>
               </div>
 
-              {/* Fine-grained Permissions Selector */}
-              <div className="space-y-2">
+              {/* Permissions Selection */}
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="block text-gray-800 font-bold text-xs flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-purple-600" />
-                    <span>分配管理后台细分业务权限 (已选 {selectedPermissions.length} 项)</span>
-                  </label>
+                  <div>
+                    <h4 className="font-bold text-gray-800 text-xs">下级功能与业务操作权限分配</h4>
+                    <p className="text-[11px] text-gray-500">可分配权限受当前登录者的权限树严格向下约束</p>
+                  </div>
+
                   <div className="flex items-center gap-1 text-[11px]">
-                    <span className="text-gray-400">快速套用模板:</span>
-                    {PERMISSION_PRESETS.map(preset => (
+                    <span className="text-gray-400">快速模版:</span>
+                    {PERMISSION_PRESETS.map(p => (
                       <button
-                        key={preset.id}
                         type="button"
-                        onClick={() => handleApplyPreset(preset.id)}
-                        className="px-2 py-0.5 bg-gray-100 hover:bg-orange-50 hover:text-orange-700 text-gray-600 rounded text-[10px] font-semibold transition-colors"
+                        key={p.id}
+                        onClick={() => handleApplyPreset(p.id)}
+                        className="px-2 py-0.5 bg-gray-100 hover:bg-orange-50 hover:text-orange-600 text-gray-600 rounded text-[11px] font-medium"
                       >
-                        {preset.name}
+                        {p.name}
                       </button>
                     ))}
                   </div>
@@ -628,168 +807,13 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
             </div>
           )}
 
-          {/* STEP 3: Yinsheng Onboarding Requirement & Business Split Rules */}
-          {activeStep === 3 && (
-            <div className="space-y-4">
-              {/* Critical Notice about Requirement 4 */}
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
-                <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
-                  <ShieldCheck className="w-4.5 h-4.5 text-amber-600 shrink-0" />
-                  <span>核心监管准则：银盛支付进件通过后，方可配置与生效分润规则</span>
-                </div>
-                <p className="text-[11px] text-amber-800 leading-relaxed">
-                  按照央行与银盛支付合规要求，代理商添加入系统后，<strong>必须完成特约商户资质认证与银行结算账户核验</strong>。
-                  审核通过后银盛系统才会分配资金存管商户号，此时分润规则才能生效与打款。
-                </p>
-              </div>
-
-              {/* Onboarding Mode Selection */}
-              <div className="space-y-2">
-                <label className="block text-gray-800 font-bold text-xs">选择新代理商进件申报方式：</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div
-                    onClick={() => setYinshengChoice('AUTO_PASS')}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                      yinshengChoice === 'AUTO_PASS'
-                        ? 'bg-blue-50/70 border-blue-500 ring-2 ring-blue-500/20'
-                        : 'bg-white border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 bg-blue-100 text-blue-600 rounded-lg">
-                        <FileCheck className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-gray-900 text-xs">快速进件申报并同步审核通过</div>
-                        <span className="text-[10px] text-emerald-600 font-bold">推荐：立即解锁业务套件分润</span>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-gray-500 mt-2 leading-relaxed">
-                      系统自动为该代理商生成银盛特约商户号并完成协议签署，分润规则立即可配置并生效。
-                    </p>
-                  </div>
-
-                  <div
-                    onClick={() => setYinshengChoice('WAIT_SUBMIT')}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                      yinshengChoice === 'WAIT_SUBMIT'
-                        ? 'bg-amber-50/70 border-amber-500 ring-2 ring-amber-500/20'
-                        : 'bg-white border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 bg-amber-100 text-amber-600 rounded-lg">
-                        <Lock className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-gray-900 text-xs">稍后在层级架构中发起进件</div>
-                        <span className="text-[10px] text-amber-600 font-bold">初始分润规则处于锁定状态</span>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-gray-500 mt-2 leading-relaxed">
-                      先创建代理商账号与权限，后续由代理商登录或管理员在架构中点击「银盛进件/分账」再办理。
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* If Auto Pass: Show Business Suite Configuration */}
-              {yinshengChoice === 'AUTO_PASS' ? (
-                <div className="space-y-3 pt-2 border-t border-gray-100">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
-                      <Sliders className="w-4 h-4 text-orange-600" />
-                      <span>配置该代理商生效的业务套件分润规则：</span>
-                    </span>
-                    <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      进件通过 · 规则已解锁
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {/* 1. 到店 */}
-                    <div className="p-3 bg-orange-50/60 rounded-xl border border-orange-200 space-y-1.5">
-                      <div className="flex items-center gap-1.5 font-bold text-orange-950 text-xs">
-                        <Utensils className="w-3.5 h-3.5 text-orange-600" />
-                        <span>1. 到店业务 (保底结算)</span>
-                      </div>
-                      <div className="text-[10px] text-gray-500">就餐抽奖订单固定分润</div>
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          step="0.1"
-                          min="0.1"
-                          value={dineInVal}
-                          onChange={e => setDineInVal(Number(e.target.value))}
-                          className="w-full px-2 py-1 bg-white border border-orange-300 rounded-lg text-xs font-bold text-orange-700"
-                        />
-                        <span className="text-gray-500 font-bold text-[10px] shrink-0">元/单</span>
-                      </div>
-                    </div>
-
-                    {/* 2. 外卖 */}
-                    <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200 space-y-1.5">
-                      <div className="flex items-center gap-1.5 font-bold text-blue-950 text-xs">
-                        <Bike className="w-3.5 h-3.5 text-blue-600" />
-                        <span>2. 外卖业务 (保底结算)</span>
-                      </div>
-                      <div className="text-[10px] text-gray-500">抽奖商品份数固定分润</div>
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          step="0.1"
-                          min="0.1"
-                          value={takeawayVal}
-                          onChange={e => setTakeawayVal(Number(e.target.value))}
-                          className="w-full px-2 py-1 bg-white border border-blue-300 rounded-lg text-xs font-bold text-blue-700"
-                        />
-                        <span className="text-gray-500 font-bold text-[10px] shrink-0">元/份</span>
-                      </div>
-                    </div>
-
-                    {/* 3. 收银 */}
-                    <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-200 space-y-1.5">
-                      <div className="flex items-center gap-1.5 font-bold text-purple-950 text-xs">
-                        <Monitor className="w-3.5 h-3.5 text-purple-600" />
-                        <span>3. 收银机业务 (溢价分成)</span>
-                      </div>
-                      <div className="text-[10px] text-gray-500">平台收银业务溢价提成</div>
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          step="5"
-                          min="5"
-                          max="100"
-                          value={cashierVal}
-                          onChange={e => setCashierVal(Number(e.target.value))}
-                          className="w-full px-2 py-1 bg-white border border-purple-300 rounded-lg text-xs font-bold text-purple-700"
-                        />
-                        <span className="text-gray-500 font-bold text-[10px] shrink-0">%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 text-center space-y-2">
-                  <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 mx-auto">
-                    <Lock className="w-5 h-5" />
-                  </div>
-                  <h5 className="font-bold text-gray-800 text-xs">分润规则当前处于锁定状态</h5>
-                  <p className="text-[11px] text-gray-500 max-w-sm mx-auto">
-                    完成创建后，该代理商状态将标记为【未提交银盛进件】。在层级架构中审核通过前，系统不会为其计算或结算分润。
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Modal Footer Controls */}
           <div className="flex items-center justify-between pt-3 border-t border-gray-100 shrink-0">
             <div>
               {activeStep > 1 && (
                 <button
                   type="button"
-                  onClick={() => setActiveStep((activeStep - 1) as any)}
+                  onClick={() => setActiveStep(1)}
                   className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
                 >
                   上一步
@@ -806,15 +830,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                 取消
               </button>
 
-              {activeStep < 3 ? (
+              {activeStep === 1 ? (
                 <button
                   type="button"
                   onClick={() => {
-                    if (activeStep === 1 && (!name || !phone)) {
+                    if (!name || !phone) {
                       alert('请填写代理商名称与联系手机');
                       return;
                     }
-                    setActiveStep((activeStep + 1) as any);
+                    setActiveStep(2);
                   }}
                   className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
                 >
@@ -827,7 +851,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   className="px-6 py-2 text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>完成开通并提交银盛准入</span>
+                  <span>确认开设下级代理</span>
                 </button>
               )}
             </div>

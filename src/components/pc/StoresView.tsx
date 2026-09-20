@@ -169,7 +169,6 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
               <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
                 <th className="py-3 px-4">门店招牌 / 经营地址</th>
                 <th className="py-3 px-3">主营品类</th>
-                <th className="py-3 px-3">智能桌牌音箱</th>
                 <th className="py-3 px-3">预估月交易额</th>
                 <th className="py-3 px-3">分账扣点费率</th>
                 <th className="py-3 px-3">代理归属链路</th>
@@ -201,18 +200,6 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                         {store.category}
                       </span>
-                    </td>
-
-                    <td className="py-3.5 px-3">
-                      <div className="space-y-0.5">
-                        <span className="font-black text-blue-700 font-mono text-xs flex items-center gap-1">
-                          <Speaker className="w-3.5 h-3.5 text-blue-500" />
-                          {store.deviceCount} 套
-                        </span>
-                        <span className="text-[10px] text-gray-400 font-mono block">
-                          SN: {store.speakerSn}
-                        </span>
-                      </div>
                     </td>
 
                     <td className="py-3.5 px-3 font-mono">

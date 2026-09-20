@@ -115,6 +115,10 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
               <ul className="list-disc list-inside text-[11px] text-amber-800 space-y-1 pl-1 leading-relaxed">
                 <li>解绑或注销节点将切断上下游分润关系与智能播报桌牌硬件绑定。</li>
                 <li>
+                  <strong className="text-orange-700 font-semibold">层级继承保护：</strong>
+                  当删除代理商层级中某一级时，该级别名下所有门店将<strong>自动归上级代理商所有</strong>；若上级所有级别均已删除，门店将<strong>自动归拼就乐平台总部接管</strong>。
+                </li>
+                <li>
                   <strong className="text-red-700">关键提示：</strong>
                   为防范恶意或误操作导致账目混乱，<strong>所有层级的删除/解绑均须提交至拼就乐平台总部审批</strong>，审核通过后方可执行。
                 </li>

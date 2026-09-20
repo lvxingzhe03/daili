@@ -49,6 +49,7 @@ export const LevelSettingsView: React.FC = () => {
 
   const [savedMessage, setSavedMessage] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingLevel, setEditingLevel] = useState<LevelRuleConfig | null>(null);
 
   // New level modal state
   const [newRoleCode, setNewRoleCode] = useState('LEVEL_3');
@@ -202,6 +203,23 @@ export const LevelSettingsView: React.FC = () => {
     setLevelConfigs(prev => prev.filter(c => c.role !== roleCode));
   };
 
+  // Open edit modal for any level
+  const handleOpenEditModal = (cfg: LevelRuleConfig) => {
+    setEditingLevel({ ...cfg });
+  };
+
+  // Save edited level
+  const handleSaveEditedLevel = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingLevel) return;
+    setLevelConfigs(prev =>
+      prev.map(c => (c.role === editingLevel.role ? { ...editingLevel } : c))
+    );
+    setEditingLevel(null);
+    setSavedMessage(true);
+    setTimeout(() => setSavedMessage(false), 2000);
+  };
+
   const handleSaveAll = (e: React.FormEvent) => {
     e.preventDefault();
     setSavedMessage(true);
@@ -216,14 +234,14 @@ export const LevelSettingsView: React.FC = () => {
           <div className="flex items-center gap-2">
             <Sliders className="w-5 h-5 text-orange-600" />
             <h2 className="text-base font-bold text-gray-900">
-              代理商层级与业务套件分润规则配置
+              代理商层级与权限规则配置
             </h2>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
               平台管理员权限
             </span>
           </div>
           <p className="text-xs text-gray-500 mt-0.5">
-            允许平台管理员修改与添加层级规则 · 全局定义各层级代理基准分润、银盛准入要求与管理权限
+            允许平台管理员修改与添加层级规则 · 定义各层级代理硬件额度、开设下级与银盛准入要求（具体业务分润下沉至门店层面配置）
           </p>
         </div>
 
@@ -271,75 +289,39 @@ export const LevelSettingsView: React.FC = () => {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
-              <div className="flex items-center gap-1.5 text-orange-400 font-semibold mb-1">
-                <Utensils className="w-4 h-4" />
-                <span>1. 到店业务技术服务费</span>
-              </div>
-              <div className="flex items-center gap-2 mt-1">
-                <input
-                  type="number"
-                  step="0.05"
-                  disabled={!isPlatformAdmin}
-                  value={hqConfig.dineInVal}
-                  onChange={e =>
-                    setHqConfig({ ...hqConfig, dineInVal: Number(e.target.value) })
-                  }
-                  className="w-20 px-2 py-1 bg-slate-950 border border-slate-600 rounded text-amber-300 font-mono font-bold"
-                />
-                <span className="text-slate-400 font-bold">元/单</span>
-              </div>
-              <span className="text-[10px] text-slate-500 block mt-1">
-                {hqConfig.dineInDesc}
-              </span>
+              <span className="text-slate-400 block text-[11px] mb-1">银盛清算通道</span>
+              <strong className="text-amber-300 font-medium block">
+                {hqConfig.yinshengRequirement}
+              </strong>
             </div>
+            <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
+              <span className="text-slate-400 block text-[11px] mb-1">智能硬件仓池</span>
+              <strong className="text-amber-300 font-medium block">
+                {hqConfig.hardwareQuota}
+              </strong>
+            </div>
+            <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
+              <span className="text-slate-400 block text-[11px] mb-1">代理开设权限</span>
+              <strong className="text-emerald-400 font-medium block">
+                {hqConfig.canAddAgents}
+              </strong>
+            </div>
+            <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
+              <span className="text-slate-400 block text-[11px] mb-1">解绑注销审批</span>
+              <strong className="text-orange-400 font-medium block">
+                {hqConfig.canDeleteStore}
+              </strong>
+            </div>
+          </div>
 
-            <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
-              <div className="flex items-center gap-1.5 text-blue-400 font-semibold mb-1">
-                <Bike className="w-4 h-4" />
-                <span>2. 外卖业务技术服务费</span>
-              </div>
-              <div className="flex items-center gap-2 mt-1">
-                <input
-                  type="number"
-                  step="0.05"
-                  disabled={!isPlatformAdmin}
-                  value={hqConfig.takeawayVal}
-                  onChange={e =>
-                    setHqConfig({ ...hqConfig, takeawayVal: Number(e.target.value) })
-                  }
-                  className="w-20 px-2 py-1 bg-slate-950 border border-slate-600 rounded text-amber-300 font-mono font-bold"
-                />
-                <span className="text-slate-400 font-bold">元/份</span>
-              </div>
-              <span className="text-[10px] text-slate-500 block mt-1">
-                {hqConfig.takeawayDesc}
-              </span>
+          <div className="bg-slate-800/50 rounded-xl px-3.5 py-2.5 border border-slate-700/60 flex items-center justify-between text-xs text-slate-400">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>业务设置说明：到店保底抽奖、外卖按份分成与收银机溢价等业务分润，现已统一下沉至<strong>各签约门店层面</strong>独立配置。</span>
             </div>
-
-            <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700">
-              <div className="flex items-center gap-1.5 text-purple-400 font-semibold mb-1">
-                <Monitor className="w-4 h-4" />
-                <span>3. 收银机基准技术费率</span>
-              </div>
-              <div className="flex items-center gap-2 mt-1">
-                <input
-                  type="number"
-                  step="1"
-                  disabled={!isPlatformAdmin}
-                  value={hqConfig.cashierVal}
-                  onChange={e =>
-                    setHqConfig({ ...hqConfig, cashierVal: Number(e.target.value) })
-                  }
-                  className="w-20 px-2 py-1 bg-slate-950 border border-slate-600 rounded text-amber-300 font-mono font-bold"
-                />
-                <span className="text-slate-400 font-bold">%</span>
-              </div>
-              <span className="text-[10px] text-slate-500 block mt-1">
-                {hqConfig.cashierDesc}
-              </span>
-            </div>
+            <span className="text-[11px] font-mono text-amber-400/80 shrink-0">STORE_LEVEL_SETTING</span>
           </div>
         </div>
 
@@ -369,105 +351,35 @@ export const LevelSettingsView: React.FC = () => {
                   <p className="text-xs text-gray-500 mt-1">{cfg.desc}</p>
                 </div>
 
-                {isPlatformAdmin && cfg.isCustom && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveLevel(cfg.role)}
-                    className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg text-xs"
-                    title="删除该自定义层级"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              {/* 3 Business Splits Inputs */}
-              <div>
-                <h4 className="text-xs font-bold text-gray-800 mb-2">
-                  默认业务套件基准分润设定：
-                </h4>
-                <div className="grid grid-cols-3 gap-2">
-                  {/* Dine-in */}
-                  <div className="p-2.5 bg-orange-50/60 rounded-xl border border-orange-100 space-y-1">
-                    <div className="flex items-center gap-1 font-semibold text-orange-950 text-[11px]">
-                      <Utensils className="w-3 h-3 text-orange-600" />
-                      <span>1. 到店业务</span>
-                    </div>
-                    <div className="text-[10px] text-gray-500">按单结算</div>
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        step="0.1"
-                        disabled={!isPlatformAdmin}
-                        value={cfg.dineInVal}
-                        onChange={e => {
-                          const val = Number(e.target.value);
-                          setLevelConfigs(prev =>
-                            prev.map((c, i) => (i === idx ? { ...c, dineInVal: val } : c))
-                          );
-                        }}
-                        className="w-16 px-2 py-1 border border-orange-300 rounded-lg text-xs font-bold text-orange-700 bg-white"
-                      />
-                      <span className="font-bold text-[10px] text-gray-600">元/单</span>
-                    </div>
-                  </div>
-
-                  {/* Takeaway */}
-                  <div className="p-2.5 bg-blue-50/60 rounded-xl border border-blue-100 space-y-1">
-                    <div className="flex items-center gap-1 font-semibold text-blue-950 text-[11px]">
-                      <Bike className="w-3 h-3 text-blue-600" />
-                      <span>2. 外卖业务</span>
-                    </div>
-                    <div className="text-[10px] text-gray-500">份数结算</div>
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        step="0.1"
-                        disabled={!isPlatformAdmin}
-                        value={cfg.takeawayVal}
-                        onChange={e => {
-                          const val = Number(e.target.value);
-                          setLevelConfigs(prev =>
-                            prev.map((c, i) => (i === idx ? { ...c, takeawayVal: val } : c))
-                          );
-                        }}
-                        className="w-16 px-2 py-1 border border-blue-300 rounded-lg text-xs font-bold text-blue-700 bg-white"
-                      />
-                      <span className="font-bold text-[10px] text-gray-600">元/份</span>
-                    </div>
-                  </div>
-
-                  {/* Cashier (Strictly Percentage) */}
-                  <div className="p-2.5 bg-purple-50/60 rounded-xl border border-purple-100 space-y-1">
-                    <div className="flex items-center gap-1 font-semibold text-purple-950 text-[11px]">
-                      <Monitor className="w-3 h-3 text-purple-600" />
-                      <span>3. 收银机业务</span>
-                    </div>
-                    <div className="text-[10px] text-gray-500">溢价分成</div>
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        step="5"
-                        disabled={!isPlatformAdmin}
-                        value={cfg.cashierVal}
-                        onChange={e => {
-                          const val = Number(e.target.value);
-                          setLevelConfigs(prev =>
-                            prev.map((c, i) => (i === idx ? { ...c, cashierVal: val } : c))
-                          );
-                        }}
-                        className="w-16 px-2 py-1 border border-purple-300 rounded-lg text-xs font-bold text-purple-700 bg-white"
-                      />
-                      <span className="font-bold text-[10px] text-gray-600">%</span>
-                    </div>
-                  </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isPlatformAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditModal(cfg)}
+                      className="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors flex items-center gap-1 cursor-pointer"
+                      title="修改此层级规则"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>修改层级</span>
+                    </button>
+                  )}
+                  {isPlatformAdmin && cfg.isCustom && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveLevel(cfg.role)}
+                      className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg text-xs cursor-pointer"
+                      title="删除该自定义层级"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {/* Hardware Quota & Permissions */}
-              <div className="space-y-1.5 text-[11px] text-gray-600 pt-2 border-t border-gray-100">
-                <div className="flex justify-between items-center">
-                  <span>智能桌牌音箱申领额度:</span>
+              {/* Hardware Quota & Governance Permissions */}
+              <div className="space-y-2.5 text-xs text-gray-600">
+                <div className="flex justify-between items-center py-1 border-b border-gray-100">
+                  <span className="text-gray-500">智能桌牌音箱申领额度:</span>
                   {isPlatformAdmin ? (
                     <input
                       type="text"
@@ -478,14 +390,15 @@ export const LevelSettingsView: React.FC = () => {
                           prev.map((c, i) => (i === idx ? { ...c, hardwareQuota: val } : c))
                         );
                       }}
-                      className="px-2 py-0.5 border border-gray-300 rounded text-right font-bold text-gray-900 w-36 text-xs"
+                      className="px-2 py-1 border border-gray-300 rounded-lg text-right font-bold text-gray-900 w-44 text-xs bg-gray-50 focus:bg-white"
                     />
                   ) : (
                     <strong className="text-gray-900">{cfg.hardwareQuota}</strong>
                   )}
                 </div>
-                <div className="flex justify-between items-center">
-                  <span>开设下级代理商权限:</span>
+
+                <div className="flex justify-between items-center py-1 border-b border-gray-100">
+                  <span className="text-gray-500">开设下级代理商权限:</span>
                   {isPlatformAdmin ? (
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -513,15 +426,17 @@ export const LevelSettingsView: React.FC = () => {
                     </strong>
                   )}
                 </div>
-                <div className="flex justify-between items-center">
-                  <span>银盛进件/分账准入规则:</span>
+
+                <div className="flex justify-between items-center py-1 border-b border-gray-100">
+                  <span className="text-gray-500">银盛进件/分账准入规则:</span>
                   <strong className="text-blue-700 flex items-center gap-1">
-                    <CreditCard className="w-3 h-3 text-blue-600" />
+                    <CreditCard className="w-3.5 h-3.5 text-blue-600" />
                     {cfg.yinshengRequirement}
                   </strong>
                 </div>
-                <div className="flex justify-between">
-                  <span>解绑注销审批机制:</span>
+
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-gray-500">解绑注销审批机制:</span>
                   <strong className="text-orange-600">{cfg.canDeleteStore}</strong>
                 </div>
               </div>
@@ -599,43 +514,6 @@ export const LevelSettingsView: React.FC = () => {
                 />
               </div>
 
-              {/* 3 Business Splits */}
-              <div className="p-3.5 bg-orange-50/60 rounded-xl border border-orange-200 space-y-2">
-                <h5 className="font-bold text-orange-950">基准分润套件默认值：</h5>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label className="block text-[11px] text-gray-600 mb-1">到店 (元/单)：</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={newDineInVal}
-                      onChange={e => setNewDineInVal(Number(e.target.value))}
-                      className="w-full px-2 py-1 bg-white border border-gray-300 rounded font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-gray-600 mb-1">外卖 (元/份)：</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={newTakeawayVal}
-                      onChange={e => setNewTakeawayVal(Number(e.target.value))}
-                      className="w-full px-2 py-1 bg-white border border-gray-300 rounded font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-gray-600 mb-1">收银溢价 (%)：</label>
-                    <input
-                      type="number"
-                      step="1"
-                      value={newCashierVal}
-                      onChange={e => setNewCashierVal(Number(e.target.value))}
-                      className="w-full px-2 py-1 bg-white border border-gray-300 rounded font-bold"
-                    />
-                  </div>
-                </div>
-              </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-gray-700 mb-1">硬件申领额度：</label>
@@ -678,15 +556,140 @@ export const LevelSettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs"
+                  className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs cursor-pointer flex items-center gap-1.5"
                 >
-                  确认添加层级规则
+                  <Check className="w-4 h-4" />
+                  <span>确认添加层级规则</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Level Modal */}
+      {editingLevel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden my-6">
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Edit3 className="w-5 h-5 text-blue-400" />
+                <h3 className="font-bold text-sm text-white">
+                  修改代理层级规则 ({editingLevel.role})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingLevel(null)}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedLevel} className="p-6 space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">层级角色代码：</label>
+                  <input
+                    type="text"
+                    disabled
+                    value={editingLevel.role}
+                    className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg font-mono font-bold text-gray-600 cursor-not-allowed"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">层级显示名称：</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingLevel.title}
+                    onChange={e => setEditingLevel({ ...editingLevel, title: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">层级定位与职责描述：</label>
+                <textarea
+                  rows={2}
+                  value={editingLevel.desc}
+                  onChange={e => setEditingLevel({ ...editingLevel, desc: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">硬件申领额度：</label>
+                  <input
+                    type="text"
+                    value={editingLevel.hardwareQuota}
+                    onChange={e => setEditingLevel({ ...editingLevel, hardwareQuota: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">解绑注销审批机制：</label>
+                  <input
+                    type="text"
+                    value={editingLevel.canDeleteStore}
+                    onChange={e => setEditingLevel({ ...editingLevel, canDeleteStore: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">银盛进件/分账准入规则：</label>
+                <input
+                  type="text"
+                  value={editingLevel.yinshengRequirement}
+                  onChange={e => setEditingLevel({ ...editingLevel, yinshengRequirement: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg font-bold text-blue-700"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="editCanAddAgentsCheck"
+                  checked={editingLevel.canAddAgents}
+                  onChange={e =>
+                    setEditingLevel({
+                      ...editingLevel,
+                      canAddAgents: e.target.checked,
+                      canSetCommission: e.target.checked,
+                    })
+                  }
+                  className="rounded text-orange-600 w-4 h-4"
+                />
+                <label htmlFor="editCanAddAgentsCheck" className="font-semibold text-gray-800">
+                  授予该层级开设其自身下级代理的权限
+                </label>
+              </div>
+
+              <div className="pt-3 border-t border-gray-200 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingLevel(null)}
+                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs cursor-pointer flex items-center gap-1.5"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>保存修改</span>
                 </button>
               </div>
             </form>
