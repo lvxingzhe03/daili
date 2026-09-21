@@ -361,3 +361,100 @@ export function formatRoleBadge(role: UserRole): { text: string; bg: string; col
   }
 }
 
+// Known legacy agent IDs mapped to standardized Capital P + 5-digit number format
+export const KNOWN_AGENT_ID_MAP: Record<string, string> = {
+  usr_hq_admin: 'P10001',
+  usr_l1_sz: 'P10789', // Canonical agent example
+  usr_op_sz_finance: 'P10790',
+  usr_l1_gz: 'P10288',
+  usr_l2_nanshan: 'P20108',
+  usr_op_ns_bd: 'P20109',
+  usr_l2_futian: 'P20156',
+  usr_inv_agent_01: 'P30125',
+  usr_partner_01: 'P40168',
+};
+
+// Known legacy store IDs mapped to standardized Capital M + 5-digit number format
+export const KNOWN_STORE_ID_MAP: Record<string, string> = {
+  store_101: 'M36459', // Canonical store example requested by user
+  store_102: 'M36460',
+  store_103: 'M36461',
+  store_104: 'M36462',
+  store_105: 'M36463',
+  store_106: 'M36464',
+  store_107: 'M36465',
+  store_108: 'M36466',
+};
+
+/**
+ * Format Agent entity ID to capital 'P' + 5 digits (e.g. "P10789")
+ */
+export function formatAgentId(id?: string): string {
+  if (!id) return 'P10000';
+  if (/^P\d{5}$/.test(id)) return id;
+  if (KNOWN_AGENT_ID_MAP[id]) return KNOWN_AGENT_ID_MAP[id];
+
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) % 90000;
+  }
+  return `P${10000 + Math.abs(hash)}`;
+}
+
+/**
+ * Format Store entity ID to capital 'M' + 5 digits (e.g. "M36459")
+ */
+export function formatStoreId(id?: string): string {
+  if (!id) return 'M36459';
+  if (/^M\d{5}$/.test(id)) return id;
+  if (KNOWN_STORE_ID_MAP[id]) return KNOWN_STORE_ID_MAP[id];
+
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) % 90000;
+  }
+  return `M${10000 + Math.abs(hash)}`;
+}
+
+/**
+ * Backwards-compatible generic formatter
+ */
+export function formatEntityId(id?: string, type?: 'agent' | 'store'): string {
+  if (type === 'store' || (id && (id.startsWith('store_') || id.startsWith('M')))) {
+    return formatStoreId(id);
+  }
+  return formatAgentId(id);
+}
+
+/**
+ * Generate a new unique agent ID in the format of capital P + 5-digit number (e.g. "P10789")
+ */
+export function generatePCodeId(existingIds: string[] = []): string {
+  const formattedSet = new Set(existingIds.map(id => formatAgentId(id)));
+  for (let i = 0; i < 500; i++) {
+    const num = Math.floor(10000 + Math.random() * 90000);
+    const candidate = `P${num}`;
+    if (!formattedSet.has(candidate)) {
+      return candidate;
+    }
+  }
+  return `P${Math.floor(10000 + Math.random() * 90000)}`;
+}
+
+/**
+ * Generate a new unique store ID in the format of capital M + 5-digit number (e.g. "M36459")
+ */
+export function generateStoreMCodeId(existingIds: string[] = []): string {
+  const formattedSet = new Set(existingIds.map(id => formatStoreId(id)));
+  for (let i = 0; i < 500; i++) {
+    const num = Math.floor(10000 + Math.random() * 90000);
+    const candidate = `M${num}`;
+    if (!formattedSet.has(candidate)) {
+      return candidate;
+    }
+  }
+  return `M${Math.floor(10000 + Math.random() * 90000)}`;
+}
+
+
+

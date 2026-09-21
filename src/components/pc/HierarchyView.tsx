@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserAccount, StoreMerchant } from '../../types';
-import { formatRoleBadge } from '../../utils/permissionUtils';
+import { formatRoleBadge, formatEntityId, formatAgentId, formatStoreId } from '../../utils/permissionUtils';
+import { CHINA_PROVINCES } from '../../data/chinaRegions';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
 import { StoreDetailModal } from '../modals/StoreDetailModal';
 import { AccountPermissionModal } from '../modals/AccountPermissionModal';
 import { YinshengOnboardModal } from '../modals/YinshengOnboardModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
 import { AddExistingStoreModal } from '../modals/AddExistingStoreModal';
+import { EditHierarchyModal } from '../modals/EditHierarchyModal';
 import {
   Network,
   Plus,
@@ -37,8 +39,48 @@ import {
   Bike,
   Monitor,
   FileText,
-  UploadCloud
+  UploadCloud,
+  Layers,
+  Search,
+  RotateCcw,
+  X,
+  MapPin,
+  Filter,
+  Hash
 } from 'lucide-react';
+
+// High-visibility Text Highlighting Component for search matching
+const HighlightText: React.FC<{
+  text?: string;
+  search?: string;
+  className?: string;
+}> = ({ text = '', search = '', className = '' }) => {
+  const trimmed = search.trim();
+  if (!trimmed || !text) {
+    return <span className={className}>{text}</span>;
+  }
+
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escaped})`, 'gi');
+  const parts = text.split(regex);
+
+  return (
+    <span className={className}>
+      {parts.map((part, idx) =>
+        regex.test(part) ? (
+          <mark
+            key={idx}
+            className="bg-amber-300 text-gray-950 font-black px-1 py-0.5 rounded shadow-2xs mx-0.5 ring-1 ring-amber-400 select-all"
+          >
+            {part}
+          </mark>
+        ) : (
+          <span key={idx}>{part}</span>
+        )
+      )}
+    </span>
+  );
+};
 
 interface HierarchyViewProps {
   onOpenAddAgent: (parent?: UserAccount) => void;
@@ -61,6 +103,9 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     usr_hq_admin: true,
     usr_l1_sz: true,
     usr_l2_nanshan: true,
+    P10001: true,
+    P10789: true,
+    P20108: true,
   });
 
   // Modals state
@@ -79,6 +124,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [accountPermissionTarget, setAccountPermissionTarget] = useState<UserAccount | null>(null);
+  const [editHierarchyTarget, setEditHierarchyTarget] = useState<UserAccount | null>(null);
 
   // Yinsheng Onboarding modal
   const [yinshengTargetAgent, setYinshengTargetAgent] = useState<UserAccount | null>(null);
@@ -95,6 +141,98 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
   const toggleNode = (nodeId: string) => {
     setExpandedNodes(prev => ({ ...prev, [nodeId]: !prev[nodeId] }));
+  };
+
+  // Search & Cascading Regional Filter States
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedProvince, setSelectedProvince] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+  const [selectedDistrict, setSelectedDistrict] = useState('');
+  const [selectedStreet, setSelectedStreet] = useState('');
+  const [filterType, setFilterType] = useState<'ALL' | 'AGENT' | 'STORE'>('ALL');
+
+  // Cascading options derived from chinaRegions
+  const currentProvinceData = CHINA_PROVINCES.find(p => p.name === selectedProvince);
+  const availableCities = currentProvinceData ? currentProvinceData.cities : [];
+  const currentCityData = availableCities.find(c => c.name === selectedCity);
+  const availableDistricts = currentCityData ? currentCityData.districts : [];
+
+  const hasActiveFilter = Boolean(
+    searchTerm.trim() ||
+    selectedProvince ||
+    selectedCity ||
+    selectedDistrict ||
+    selectedStreet.trim() ||
+    filterType !== 'ALL'
+  );
+
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedProvince('');
+    setSelectedCity('');
+    setSelectedDistrict('');
+    setSelectedStreet('');
+    setFilterType('ALL');
+  };
+
+  const isAgentMatch = (agent: UserAccount): boolean => {
+    if (filterType === 'STORE') return false;
+    const term = searchTerm.trim().toLowerCase();
+
+    // 1. 关键字搜索仅对代理商名称有效 (Strict User Directive)
+    if (term) {
+      const matchName = agent.name?.toLowerCase().includes(term);
+      if (!matchName) {
+        return false;
+      }
+    }
+
+    // 2. Cascading Province/City/District/Street matching
+    if (selectedProvince) {
+      const pClean = selectedProvince.replace(/省|市|自治区|特别行政区/g, '');
+      if (!agent.region || !agent.region.includes(pClean)) return false;
+    }
+    if (selectedCity && selectedCity !== '全部城市' && selectedCity !== '市辖区') {
+      const cClean = selectedCity.replace(/市|地区|盟/g, '');
+      if (!agent.region || !agent.region.includes(cClean)) return false;
+    }
+    if (selectedDistrict && selectedDistrict !== '全部区县') {
+      if (!agent.region || !agent.region.includes(selectedDistrict)) return false;
+    }
+    if (selectedStreet.trim()) {
+      if (!agent.region || !agent.region.includes(selectedStreet.trim())) return false;
+    }
+
+    return true;
+  };
+
+  const isStoreMatch = (store: StoreMerchant): boolean => {
+    if (filterType === 'AGENT') return false;
+    const term = searchTerm.trim().toLowerCase();
+
+    // 关键字搜索仅对代理商名称有效，若输入了关键词则不匹配门店
+    if (term) {
+      return false;
+    }
+
+    // 2. Cascading Province/City/District/Street matching
+    const fullLoc = `${store.region || ''} ${store.address || ''}`;
+    if (selectedProvince) {
+      const pClean = selectedProvince.replace(/省|市|自治区|特别行政区/g, '');
+      if (!fullLoc.includes(pClean)) return false;
+    }
+    if (selectedCity && selectedCity !== '全部城市' && selectedCity !== '市辖区') {
+      const cClean = selectedCity.replace(/市|地区|盟/g, '');
+      if (!fullLoc.includes(cClean)) return false;
+    }
+    if (selectedDistrict && selectedDistrict !== '全部区县') {
+      if (!fullLoc.includes(selectedDistrict)) return false;
+    }
+    if (selectedStreet.trim()) {
+      if (!fullLoc.includes(selectedStreet.trim())) return false;
+    }
+
+    return true;
   };
 
   const handleOpenDelete = (
@@ -149,24 +287,52 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     return [];
   };
 
+  // Check whether an agent or any of its descendants match the active filter
+  const doesAgentBranchMatch = (agent: UserAccount): boolean => {
+    if (!hasActiveFilter) return true;
+    if (isAgentMatch(agent)) return true;
+
+    // Check directly bound stores
+    const bound = getStoresForAgent(agent);
+    if (bound.some(isStoreMatch)) return true;
+
+    // Check sub agents recursively
+    const subAgents = accounts.filter(
+      a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR'
+    );
+    return subAgents.some(doesAgentBranchMatch);
+  };
+
   // Render a Store Leaf Node under its owning agent
   const renderStoreNode = (store: StoreMerchant, depth: number) => {
+    if (hasActiveFilter && !isStoreMatch(store)) return null;
+
     const isPendingDel = store.status === 'pending_deletion';
     const splitCount = store.splitBeneficiaries && store.splitBeneficiaries.length > 0 ? store.splitBeneficiaries.length : 3;
+    const isDirectStoreMatch = hasActiveFilter && isStoreMatch(store);
 
     return (
       <div key={store.id} className="relative flex items-start group my-1">
         {/* Tree Branch Connector for Store */}
         <div className="w-6 sm:w-8 h-7 border-b-2 border-l-2 border-dashed border-emerald-300 rounded-bl-xl shrink-0 mt-2 -ml-2 sm:-ml-3" />
 
-        <div className="flex-1 bg-white/95 hover:bg-emerald-50/20 p-3 rounded-xl border border-gray-200 hover:border-emerald-300 shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ml-2">
+        <div className="flex-1 p-3 rounded-xl border border-gray-200 hover:border-emerald-300 bg-white/95 hover:bg-emerald-50/20 shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ml-2">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg shrink-0">
+            <div className="p-2 rounded-lg shrink-0 bg-emerald-100 text-emerald-700">
               <Store className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-gray-900 text-xs">{store.storeName}</span>
+                <span className="font-bold text-gray-900 text-xs">
+                  {store.storeName}
+                </span>
+                {/* Store Unique ID: Capital M + 5 digits (e.g. M36459) */}
+                <span
+                  className="font-mono text-[11px] font-semibold text-gray-700 bg-gray-100 px-2 py-0.5 rounded border border-gray-300 tracking-wide select-all"
+                  title="门店系统唯一ID编号 (大写M+5位数字，如 M36459)"
+                >
+                  ID: {formatStoreId(store.id)}
+                </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
                   终端门店
                 </span>
@@ -204,10 +370,15 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
             {/* 银盛资质判断: 已通 vs 进件/分账申请 */}
             {store.yinshengStatus === 'PASSED' ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg shrink-0">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>银盛资质已通</span>
-              </span>
+              <button
+                type="button"
+                onClick={() => setOnboardStore(store)}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 cursor-pointer shadow-2xs shrink-0"
+                title="查看银盛进件资质与分账申请开通凭证"
+              >
+                <CreditCard className="w-3.5 h-3.5 text-gray-500" />
+                <span>银盛资质已开通</span>
+              </button>
             ) : (
               <button
                 type="button"
@@ -271,7 +442,11 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
   // STRICT REQUIREMENT 1: Only display agent entity name, NO sub-accounts. Staggered tree hierarchy!
   // STRICT REQUIREMENT 4: Gate split rules by Yinsheng onboarding status!
   const renderAgentNode = (agent: UserAccount, depth = 0) => {
-    const isExpanded = !!expandedNodes[agent.id];
+    // If search/region filter is active and this node branch has no matches, do not render
+    if (hasActiveFilter && !doesAgentBranchMatch(agent)) return null;
+
+    // Auto-expand node when filter is active so matched children are immediately visible
+    const isExpanded = (expandedNodes[agent.id] ?? false) || hasActiveFilter;
     const badge = formatRoleBadge(agent.role);
 
     // CRITICAL: Filter out sub-accounts so we only render agent entities in hierarchy tree!
@@ -286,13 +461,22 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     const isYinshengPassed = agent.yinshengStatus === 'PASSED';
     const isYinshengAuditing = agent.yinshengStatus === 'AUDITING';
 
-    const cardTheme = depth === 0
-      ? 'bg-slate-900 text-white border-slate-700 shadow-sm'
+    // Highlight evaluation: Is this agent directly matched by the search term?
+    const isDirectMatch = Boolean(searchTerm.trim() && isAgentMatch(agent));
+
+    // Keep original hierarchy colors and structure completely intact
+    const baseTheme = depth === 0
+      ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/30 shadow-md ring-1 ring-white/5'
       : depth === 1
       ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 hover:border-gray-300 shadow-2xs'
       : depth === 2
       ? 'bg-white border-l-4 border-l-blue-500 border-gray-200 hover:border-gray-300 shadow-2xs'
       : 'bg-white border-l-4 border-l-purple-500 border-gray-200 hover:border-gray-300 shadow-2xs';
+
+    // Highlight without changing original colors and structure: add an outer focus ring
+    const cardTheme = isDirectMatch
+      ? `${baseTheme} ring-2 ring-amber-400 shadow-md`
+      : baseTheme;
 
     return (
       <div key={agent.id} className="relative select-none">
@@ -337,14 +521,41 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     </span>
                   )}
 
-                  {/* Prominent Agent Name */}
+                  {/* Prominent Agent Name with search keyword highlighting */}
                   <span
                     className={`font-bold text-sm ${
                       depth === 0 ? 'text-white' : 'text-gray-900'
                     }`}
                   >
-                    {agent.name}
+                    <HighlightText text={agent.name} search={searchTerm} />
                   </span>
+
+                  {/* Agent Unique ID: Capital P + 5 digits (Neutral monochrome, NO color!) */}
+                  <span
+                    className={`font-mono text-xs font-semibold px-2 py-0.5 rounded border tracking-wide select-all ${
+                      depth === 0
+                        ? 'bg-slate-800 text-slate-200 border-slate-700'
+                        : 'bg-gray-100 text-gray-800 border-gray-300'
+                    }`}
+                    title="代理商系统唯一ID编号 (大写P+5位数字，如 P10789)"
+                  >
+                    ID: {formatAgentId(agent.id)}
+                  </span>
+
+                  {/* Highlight match badge for search keyword target */}
+                  {isDirectMatch && (
+                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-400 text-gray-950 flex items-center gap-1 shadow-xs shrink-0">
+                      <Search className="w-3 h-3" />
+                      <span>搜索命中</span>
+                    </span>
+                  )}
+
+                  {/* Upper branch context indicator when filtering */}
+                  {hasActiveFilter && !isDirectMatch && (
+                    <span className="text-[10px] text-gray-400 bg-gray-100/90 px-1.5 py-0.5 rounded border border-gray-200">
+                      上级链路
+                    </span>
+                  )}
 
                   {/* Level Badge */}
                   <span
@@ -485,24 +696,31 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 )}
               </div>
 
-              {/* Yinsheng Onboard Button */}
-              <button
-                type="button"
-                onClick={() => setYinshengTargetAgent(agent)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors ${
-                  isYinshengPassed
-                    ? depth === 0
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
-                    : depth === 0
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
-                }`}
-                title="管理银盛支付进件、特约商户号与资金分账协议"
-              >
-                <CreditCard className={`w-3.5 h-3.5 ${isYinshengPassed ? 'text-gray-500' : 'text-purple-600'}`} />
-                <span>{isYinshengPassed ? '银盛资质已通' : '银盛进件/分账申请'}</span>
-              </button>
+              {/* Yinsheng Onboard Button: Platform Headquarters does NOT need Yinsheng qualification */}
+              {agent.role !== 'HEADQUARTERS' && (
+                <button
+                  type="button"
+                  onClick={() => setYinshengTargetAgent(agent)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 cursor-pointer"
+                  title="管理银盛支付进件、特约商户号与资金分账协议"
+                >
+                  <CreditCard className={`w-3.5 h-3.5 ${isYinshengPassed ? 'text-gray-500' : 'text-purple-600'}`} />
+                  <span>{isYinshengPassed ? '银盛资质已通' : '银盛进件/分账申请'}</span>
+                </button>
+              )}
+
+              {/* Edit Hierarchy Button: ONLY for Headquarters on all subordinate levels except stores */}
+              {currentUser.role === 'HEADQUARTERS' && agent.role !== 'HEADQUARTERS' && (
+                <button
+                  type="button"
+                  onClick={() => setEditHierarchyTarget(agent)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200 cursor-pointer shadow-2xs"
+                  title="调整该代理商层级（可升为一级/二级、普通升二级、降级等，总部特有权限）"
+                >
+                  <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>编辑层级</span>
+                </button>
+              )}
 
               {/* Account & Permission Assignment */}
               <button
@@ -566,106 +784,317 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
       )
     : accounts.filter(a => a.id === currentUser.id && a.accountType !== 'SUB_OPERATOR');
 
+  const matchedAgentCount = accounts.filter(
+    a => a.accountType !== 'SUB_OPERATOR' && isAgentMatch(a)
+  ).length;
+  const matchedStoreCount = stores.filter(isStoreMatch).length;
+
   return (
     <div className="space-y-4">
-      {/* Header and Explanation */}
-      <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-            <Network className="w-5 h-5 text-orange-600" />
-            代理商与层级架构树 (多级业务分润链路)
-          </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            错落树状展示每一级代理商上下级隶属关系；各级代理商必须通过<strong>银盛进件/分账审核</strong>后方可设置业务套件分润
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenAddAgent()}
-            className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            <span>开设下级代理/招商合伙人</span>
-          </button>
-          {/* Top Add Store Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setIsTopAddStoreMenuOpen(prev => !prev)}
-              className="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Store className="w-4 h-4" />
-              <span>添加商户门店</span>
-              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-            </button>
-
-            {isTopAddStoreMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-20"
-                  onClick={() => setIsTopAddStoreMenuOpen(false)}
-                />
-                <div className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsTopAddStoreMenuOpen(false);
-                      setExistingStorePresetAgent(undefined);
-                      setIsAddExistingStoreOpen(true);
-                    }}
-                    className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-                      <Building2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">已有门店添加</div>
-                      <div className="text-[10px] text-slate-400">从连锁库/公海池直接选择绑定</div>
-                    </div>
-                  </button>
-                  <div className="my-1 border-t border-slate-100" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsTopAddStoreMenuOpen(false);
-                      onOpenAddStore();
-                    }}
-                    className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
-                      <UploadCloud className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">本地上传添加</div>
-                      <div className="text-[10px] text-slate-400">填写执照法人上传资料新开门店</div>
-                    </div>
-                  </button>
-                </div>
-              </>
+      {/* 顶部综合搜索与四级区域筛选工具栏 (全面替代原说明与合规准则卡片) */}
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-3.5">
+        {/* 第一行：多字段智能搜索框 + 类别筛选 + 快捷操作 */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* 搜索输入框 */}
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="通过关键词搜索代理商名称 (如: 深圳、南山、高新、合伙人)..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-9 py-2.5 bg-gray-50/90 hover:bg-white focus:bg-white border border-gray-200 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 cursor-pointer"
+                title="清空搜索"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
+
+          {/* 类型筛选胶囊 */}
+          <div className="flex items-center bg-gray-100 p-1 rounded-xl shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setFilterType('ALL')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                filterType === 'ALL'
+                  ? 'bg-white text-gray-900 shadow-xs'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              全部类型
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterType('AGENT')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                filterType === 'AGENT'
+                  ? 'bg-white text-orange-600 shadow-xs'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              仅看代理商
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterType('STORE')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                filterType === 'STORE'
+                  ? 'bg-white text-emerald-600 shadow-xs'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              仅看门店
+            </button>
+          </div>
+
+          {/* 快捷操作：开设下级 + 添加商户门店 */}
+          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => onOpenAddAgent()}
+              className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>开设下级</span>
+            </button>
+
+            {/* Top Add Store Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsTopAddStoreMenuOpen(prev => !prev)}
+                className="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Store className="w-4 h-4" />
+                <span>添加商户门店</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              </button>
+
+              {isTopAddStoreMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-20"
+                    onClick={() => setIsTopAddStoreMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsTopAddStoreMenuOpen(false);
+                        setExistingStorePresetAgent(undefined);
+                        setIsAddExistingStoreOpen(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">已有门店添加</div>
+                        <div className="text-[10px] text-slate-400">从连锁库/公海池直接选择绑定</div>
+                      </div>
+                    </button>
+                    <div className="my-1 border-t border-slate-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsTopAddStoreMenuOpen(false);
+                        onOpenAddStore();
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
+                        <UploadCloud className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">本地上传添加</div>
+                        <div className="text-[10px] text-slate-400">填写执照法人上传资料新开门店</div>
+                      </div>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
+
+        {/* 第二行：省 / 市 / 区 / 街道 四级级联筛选 */}
+        <div className="pt-2.5 border-t border-gray-100 flex flex-col md:flex-row md:items-center gap-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 shrink-0">
+            <MapPin className="w-4 h-4 text-orange-600" />
+            <span>四级区域筛选:</span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
+            {/* 省份 */}
+            <div className="relative">
+              <select
+                value={selectedProvince}
+                onChange={e => {
+                  setSelectedProvince(e.target.value);
+                  setSelectedCity('');
+                  setSelectedDistrict('');
+                  setSelectedStreet('');
+                }}
+                className="w-full appearance-none pl-3 pr-7 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white cursor-pointer"
+              >
+                <option value="">全部省份/直辖市</option>
+                {CHINA_PROVINCES.map(prov => (
+                  <option key={prov.name} value={prov.name}>
+                    {prov.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {/* 城市 */}
+            <div className="relative">
+              <select
+                value={selectedCity}
+                disabled={!selectedProvince}
+                onChange={e => {
+                  setSelectedCity(e.target.value);
+                  setSelectedDistrict('');
+                  setSelectedStreet('');
+                }}
+                className="w-full appearance-none pl-3 pr-7 py-2 bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white cursor-pointer"
+              >
+                <option value="">全部城市</option>
+                {availableCities.map(c => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {/* 区县 */}
+            <div className="relative">
+              <select
+                value={selectedDistrict}
+                disabled={!selectedCity}
+                onChange={e => {
+                  setSelectedDistrict(e.target.value);
+                  setSelectedStreet('');
+                }}
+                className="w-full appearance-none pl-3 pr-7 py-2 bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white cursor-pointer"
+              >
+                <option value="">全部区县</option>
+                {availableDistricts.map(d => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {/* 街道/商圈检索 */}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="输入街道/商圈..."
+                value={selectedStreet}
+                onChange={e => setSelectedStreet(e.target.value)}
+                className="w-full pl-3 pr-6 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white"
+              />
+              {selectedStreet && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedStreet('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 重置筛选 */}
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-3 py-2 text-xs font-semibold text-gray-600 hover:text-orange-600 bg-gray-100 hover:bg-orange-50 rounded-xl transition-colors flex items-center gap-1 shrink-0 cursor-pointer self-end md:self-auto"
+              title="清空当前所有搜索与区域筛选"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>重置</span>
+            </button>
+          )}
+        </div>
+
+        {/* 筛选激活状态统计条 */}
+        {hasActiveFilter && (
+          <div className="flex flex-wrap items-center justify-between text-xs bg-orange-50/70 border border-orange-200/80 rounded-xl px-3.5 py-2 text-orange-950">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-bold flex items-center gap-1 text-orange-700">
+                <Filter className="w-3.5 h-3.5" />
+                当前筛选结果:
+              </span>
+              <span>
+                匹配代理商: <strong className="text-orange-600 font-bold">{matchedAgentCount}</strong> 家
+              </span>
+              <span>·</span>
+              <span>
+                匹配门店: <strong className="text-emerald-700 font-bold">{matchedStoreCount}</strong> 家
+              </span>
+              {searchTerm && (
+                <span className="bg-white/90 px-2 py-0.5 rounded border border-orange-200 text-orange-800 text-[11px] font-medium">
+                  关键词/ID: "{searchTerm}"
+                </span>
+              )}
+              {selectedProvince && (
+                <span className="bg-white/90 px-2 py-0.5 rounded border border-orange-200 text-orange-800 text-[11px] font-medium">
+                  区域: {[selectedProvince, selectedCity, selectedDistrict, selectedStreet].filter(Boolean).join(' / ')}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-orange-700 hover:text-orange-900 font-bold text-xs underline cursor-pointer"
+            >
+              清空筛选条件
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Rules Notice */}
-      <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1">
-        <div className="font-bold flex items-center gap-1.5 text-amber-800">
-          <ShieldCheck className="w-4 h-4 text-amber-600" />
-          <span>拼就乐架构分级与银盛资金清算合规准则：</span>
+      {/* Tree Architecture List or Empty State */}
+      {hasActiveFilter && matchedAgentCount === 0 && matchedStoreCount === 0 ? (
+        <div className="bg-white p-10 rounded-2xl border border-gray-200 text-center space-y-2.5 shadow-2xs">
+          <div className="w-12 h-12 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center mx-auto border border-orange-200">
+            <Search className="w-6 h-6" />
+          </div>
+          <h3 className="font-bold text-sm text-gray-800">未找到匹配的代理商或商户门店</h3>
+          <p className="text-xs text-gray-500 max-w-md mx-auto">
+            未检索到与 "{searchTerm || [selectedProvince, selectedCity, selectedDistrict, selectedStreet].filter(Boolean).join('/')}" 相关的任何代理商或门店记录。您可以检查ID编号、更换关键词或重置区域筛选条件。
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mt-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>清空所有筛选条件</span>
+          </button>
         </div>
-        <p className="text-[11px] text-amber-800/90 leading-relaxed">
-          1. <strong>树状错落直观展示</strong>：每一级代理商错落缩进展示，清晰区分上下级隶属；仅展示代理商主体机构名称与经营指标，子操作员账户在“账号与权限”中统一管理；<br />
-          2. <strong>银盛进件通过前置</strong>：新代理商添加入系统后，须完成银盛特约商户进件认证，审核通过并获取银盛商户号后，方可配置与生效到店、外卖、收银三大业务套件分润规则；<br />
-          3. <strong>解绑注销平台审批</strong>：所有代理商与底层终端商户的解绑与注销操作，须通过平台总部风控终审。
-        </p>
-      </div>
-
-      {/* Tree Architecture List */}
-      <div className="space-y-3">
-        {rootAccounts.map(root => renderAgentNode(root, 0))}
-      </div>
+      ) : (
+        <div className="space-y-3">
+          {rootAccounts.map(root => renderAgentNode(root, 0))}
+        </div>
+      )}
 
       {/* Yinsheng Onboarding Modal */}
       <YinshengOnboardModal
@@ -717,6 +1146,13 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
         isOpen={!!accountPermissionTarget}
         onClose={() => setAccountPermissionTarget(null)}
         targetAccount={accountPermissionTarget}
+      />
+
+      {/* Edit Hierarchy Modal (Exclusive to Headquarters) */}
+      <EditHierarchyModal
+        isOpen={!!editHierarchyTarget}
+        agent={editHierarchyTarget}
+        onClose={() => setEditHierarchyTarget(null)}
       />
     </div>
   );

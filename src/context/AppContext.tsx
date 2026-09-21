@@ -21,7 +21,7 @@ import {
   initialDeletionRequests,
   initialUnifiedAudits
 } from '../data/mockData';
-import { getAccessibleSubAccounts, getAccessibleStores, hasUserPermission } from '../utils/permissionUtils';
+import { getAccessibleSubAccounts, getAccessibleStores, hasUserPermission, generatePCodeId, generateStoreMCodeId } from '../utils/permissionUtils';
 
 interface AppContextType {
   currentUser: UserAccount;
@@ -66,12 +66,24 @@ interface AppContextType {
   resetAccountPassword: (id: string, customPass?: string) => string;
   toggleAccountStatus: (id: string) => void;
   hasPermission: (permissionKey: PermissionKey) => boolean;
+  updateAgentHierarchy: (
+    agentId: string,
+    updates: {
+      newRole: UserRole;
+      newLevelName: string;
+      newParentId?: string;
+      newParentName?: string;
+      newRegion?: string;
+      newCommissionRate?: number;
+      reason?: string;
+    }
+  ) => void;
   updateYinshengStatus: (id: string, status: YinshengStatus, merchantNo?: string, yinshengData?: YinshengOnboardingData) => void;
   updateStoreYinshengStatus: (storeId: string, status: YinshengStatus, merchantNo?: string, yinshengData?: YinshengOnboardingData) => void;
   updateAgentSplitRules: (id: string, rules: BusinessSplitRules) => void;
 
   // Store Operations (Matching Pinjiule Offline Merchant Onboard & Split config)
-  addStore: (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'>) => void;
+  addStore: (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'> & { id?: string }) => void;
   updateStore: (id: string, storeData: Partial<StoreMerchant>) => void;
   updateStoreSplitConfig: (id: string, config: {
     commissionRate?: number;
@@ -129,8 +141,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentUserId(userId);
   };
 
-  const addAccount = (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'>) => {
-    const newId = `usr_${accountData.role.toLowerCase()}_${Date.now().toString().slice(-4)}`;
+  const addAccount = (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'> & { id?: string }) => {
+    const newId = accountData.id || generatePCodeId(accounts.map(a => a.id));
     const newAcc: UserAccount = {
       ...accountData,
       id: newId,
@@ -260,6 +272,124 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return hasUserPermission(currentUser, permissionKey);
   };
 
+  const updateAgentHierarchy = (
+    agentId: string,
+    updates: {
+      newRole: UserRole;
+      newLevelName: string;
+      newParentId?: string;
+      newParentName?: string;
+      newRegion?: string;
+      newCommissionRate?: number;
+      reason?: string;
+    }
+  ) => {
+    const targetAgent = accounts.find(a => a.id === agentId);
+    if (!targetAgent) return;
+
+    const oldLevelName = targetAgent.levelName;
+
+    // 1. Update the agent account and its sub-operators
+    setAccounts(prev =>
+      prev.map(a => {
+        if (a.id === agentId) {
+          return {
+            ...a,
+            role: updates.newRole,
+            levelName: updates.newLevelName,
+            parentId: updates.newParentId !== undefined ? updates.newParentId : a.parentId,
+            parentName: updates.newParentName !== undefined ? updates.newParentName : a.parentName,
+            region: updates.newRegion || a.region,
+            commissionRate:
+              updates.newCommissionRate !== undefined ? updates.newCommissionRate : a.commissionRate,
+          };
+        }
+        // Sub-operators update prefix
+        if (a.accountType === 'SUB_OPERATOR' && a.parentId === agentId) {
+          return {
+            ...a,
+            role: updates.newRole,
+            levelName: `${updates.newLevelName} · 机构子账号`,
+            parentName: targetAgent.name,
+          };
+        }
+        return a;
+      })
+    );
+
+    // 2. Adjust stores binding chains if needed
+    setStores(prev =>
+      prev.map(s => {
+        // If agent was promoted to Level 1
+        if (updates.newRole === 'LEVEL_1') {
+          if (s.level2AgentId === agentId) {
+            return {
+              ...s,
+              level1AgentId: agentId,
+              level1AgentName: targetAgent.name,
+              level2AgentId: undefined,
+              level2AgentName: undefined,
+            };
+          }
+          if (s.partnerId === agentId) {
+            return {
+              ...s,
+              level1AgentId: agentId,
+              level1AgentName: targetAgent.name,
+              partnerId: undefined,
+              partnerName: undefined,
+            };
+          }
+        }
+        // If agent was downgraded to Level 2
+        if (updates.newRole === 'LEVEL_2') {
+          if (s.level1AgentId === agentId) {
+            return {
+              ...s,
+              level1AgentId: updates.newParentId || s.level1AgentId,
+              level1AgentName: updates.newParentName || s.level1AgentName,
+              level2AgentId: agentId,
+              level2AgentName: targetAgent.name,
+            };
+          }
+        }
+        // If agent was changed to Partner or Investment Agent
+        if (updates.newRole === 'INVESTMENT_AGENT' || updates.newRole === 'PARTNER') {
+          if (s.level1AgentId === agentId || s.level2AgentId === agentId) {
+            return {
+              ...s,
+              level1AgentId: updates.newParentId || s.level1AgentId,
+              level1AgentName: updates.newParentName || s.level1AgentName,
+              partnerId: agentId,
+              partnerName: targetAgent.name,
+            };
+          }
+        }
+        return s;
+      })
+    );
+
+    // 3. Add to unified audit log for transparency
+    const newAuditLog: UnifiedAuditItem = {
+      id: `audit_tier_${Date.now()}`,
+      category: 'AGENT_AUDIT',
+      title: `代理商层级变更：${targetAgent.name}`,
+      targetId: agentId,
+      targetName: targetAgent.name,
+      targetDetail: `原层级: ${oldLevelName} -> 新层级: ${updates.newLevelName} | 上级: ${updates.newParentName || '总部直管'} | 提成: ${((updates.newCommissionRate ?? targetAgent.commissionRate) * 100).toFixed(2)}%`,
+      applicantId: currentUser.id,
+      applicantName: currentUser.name,
+      applicantRole: currentUser.role,
+      createdAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      status: 'approved',
+      auditedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      auditorName: '拼就乐总部特权执行',
+      tag: '层级调整',
+      auditComment: updates.reason || '拼就乐平台总部超级权限调整并直接生效',
+    };
+    setUnifiedAudits(prev => [newAuditLog, ...prev]);
+  };
+
   const updateYinshengStatus = (
     id: string,
     status: YinshengStatus,
@@ -321,11 +451,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const addStore = (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'>) => {
-    const newStoreId = `store_${Date.now().toString().slice(-4)}`;
+  const addStore = (storeData: Omit<StoreMerchant, 'id' | 'joinedAt' | 'monthlyGMV' | 'totalOrders' | 'totalGMV'> & { id?: string }) => {
+    const newStoreId = storeData.id || generateStoreMCodeId(stores.map(s => s.id));
     const newStore: StoreMerchant = {
       ...storeData,
       id: newStoreId,
+      category: storeData.category || storeData.industry,
       monthlyGMV: (storeData.dailyAverageGMV || 2000) * 30,
       totalOrders: Math.floor((storeData.dailyAverageOrders || 80) * 15),
       totalGMV: (storeData.dailyAverageGMV || 2000) * 15,
@@ -428,6 +559,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setStores(prev => prev.map(s => s.id === item.targetId ? { ...s, status: 'active', yinshengStatus: 'PASSED' } : s));
     } else if (item.category === 'AGENT_AUDIT' && approved) {
       setAccounts(prev => prev.map(a => a.id === item.targetId ? { ...a, status: 'active', yinshengStatus: 'PASSED' } : a));
+    } else if (item.category === 'SPLIT_AUDIT' && approved) {
+      // If this split audit was for removing a beneficiary from a store
+      if (item.dataPayload?.storeId && item.dataPayload?.beneficiaryId) {
+        setStores(prev => prev.map(s => {
+          if (s.id === item.dataPayload.storeId && s.splitBeneficiaries) {
+            return {
+              ...s,
+              splitBeneficiaries: s.splitBeneficiaries.filter(b => b.id !== item.dataPayload.beneficiaryId),
+            };
+          }
+          return s;
+        }));
+      }
     }
   };
 
@@ -736,6 +880,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetAccountPassword,
         toggleAccountStatus,
         hasPermission,
+        updateAgentHierarchy,
         updateYinshengStatus,
         updateStoreYinshengStatus,
         updateAgentSplitRules,

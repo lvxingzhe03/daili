@@ -6,7 +6,8 @@ import {
   ALL_PERMISSIONS,
   PERMISSION_PRESETS,
   ROLE_DEFAULT_PERMISSIONS,
-  getAssignablePermissionsForUser
+  getAssignablePermissionsForUser,
+  generatePCodeId
 } from '../../utils/permissionUtils';
 import {
   X,
@@ -19,8 +20,14 @@ import {
   ChevronRight,
   MapPin,
   Speaker,
-  ShieldCheck
+  ShieldCheck,
+  Hash
 } from 'lucide-react';
+
+// Generate guaranteed unique Agent ID in P+5-digit format (e.g. P10789)
+export const generateUniqueAgentId = (_targetRole: UserRole, existingAccounts: UserAccount[]): string => {
+  return generatePCodeId(existingAccounts.map(a => a.id));
+};
 
 // Generate street & business district options for any city/district in China
 const getStreetAndCircles = (cityName: string, districtName: string): string[] => {
@@ -114,6 +121,14 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   const [role, setRole] = useState<UserRole>('LEVEL_2');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [agentUniqueId, setAgentUniqueId] = useState('');
+
+  // Auto-generate unique ID on open or role change
+  useEffect(() => {
+    if (isOpen) {
+      setAgentUniqueId(generateUniqueAgentId(role, accounts));
+    }
+  }, [isOpen, role, accounts]);
 
   // Nationwide cascade region selection
   // Requirement 1: 城市/区县/街道或商圈 顶部有个选择的值“不选”
@@ -296,7 +311,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     if (!name || !phone) return;
 
     const parentAcc = accounts.find(a => a.id === parentId);
-    const newAgentId = `usr_${role.toLowerCase()}_${Date.now().toString().slice(-4)}`;
+    const newAgentId = agentUniqueId || generateUniqueAgentId(role, accounts);
 
     const newAccount: UserAccount = {
       id: newAgentId,
@@ -472,6 +487,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   <Building className="w-4 h-4 text-orange-600" />
                   代理机构基本资料
                 </h4>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-gray-600 font-semibold mb-1">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant } from '../../types';
+import { formatStoreId } from '../../utils/permissionUtils';
 import { StoreDetailModal } from '../modals/StoreDetailModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
@@ -54,14 +55,37 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
     store: null,
   });
 
-  const categories = ['ALL', '饮品甜品', '特色烧烤', '火锅餐饮', '快餐简餐', '生鲜水果'];
+  const categories = [
+    'ALL',
+    '奶茶饮品',
+    '火锅串串',
+    '家常中餐',
+    '川湘菜馆',
+    '粤菜潮汕',
+    '特色烧烤',
+    '快餐便当',
+    '地方小吃',
+    '咖啡甜品',
+    '生鲜水果',
+  ];
 
   const filteredStores = accessibleStores.filter(store => {
+    const term = searchTerm.trim().toLowerCase();
+    const rawId = store.id.toLowerCase();
+    const mId = formatStoreId(store.id).toLowerCase();
     const matchSearch =
-      store.storeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      store.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      store.contactName.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchCategory = selectedCategory === 'ALL' || store.category === selectedCategory;
+      !term ||
+      store.storeName.toLowerCase().includes(term) ||
+      rawId.includes(term) ||
+      mId.includes(term) ||
+      (store.merchantName && store.merchantName.toLowerCase().includes(term)) ||
+      store.address.toLowerCase().includes(term) ||
+      store.contactName.toLowerCase().includes(term) ||
+      store.phone.includes(term);
+    const matchCategory =
+      selectedCategory === 'ALL' ||
+      store.category === selectedCategory ||
+      store.industry === selectedCategory;
     return matchSearch && matchCategory;
   });
 
@@ -201,7 +225,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
           <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="搜索门店名称、地址或店长姓名..."
+            placeholder="搜索门店名称、唯一门店ID（如 M36459）、地址或店长..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs"
@@ -221,7 +245,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              {cat === 'ALL' ? '全部餐饮品类' : cat}
+              {cat === 'ALL' ? '全部主营品类' : cat}
             </button>
           ))}
         </div>
@@ -233,7 +257,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
-                <th className="py-3 px-4">门店招牌 / 经营地址</th>
+                <th className="py-3 px-4">门店招牌 / 唯一ID / 经营地址</th>
                 <th className="py-3 px-3">主营品类</th>
                 <th className="py-3 px-3">预估月交易额</th>
                 <th className="py-3 px-3">分账扣点费率</th>
@@ -249,8 +273,11 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                   <tr key={store.id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-3.5 px-4">
                       <div className="space-y-0.5">
-                        <div className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+                        <div className="font-bold text-gray-900 text-xs flex items-center gap-1.5 flex-wrap">
                           <span>{store.storeName}</span>
+                          <span className="font-mono text-[10px] font-semibold text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-300 tracking-wide select-all" title="门店系统唯一ID编号（大写M+5位数字）">
+                            ID: {formatStoreId(store.id)}
+                          </span>
                         </div>
                         <div className="text-[11px] text-gray-500 flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
@@ -378,10 +405,15 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
 
                         {/* 银盛资质判断: 已通 vs 进件/分账申请 */}
                         {store.yinshengStatus === 'PASSED' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg shrink-0">
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>银盛资质已通</span>
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setOnboardStore(store)}
+                            className="px-2.5 py-1 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors flex items-center gap-1 cursor-pointer shadow-2xs shrink-0"
+                            title="查看银盛进件资质与分账申请开通凭证"
+                          >
+                            <CreditCard className="w-3.5 h-3.5 text-gray-500" />
+                            <span>银盛资质已开通</span>
+                          </button>
                         ) : (
                           <button
                             type="button"

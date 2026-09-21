@@ -656,440 +656,282 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                         )}
                       </div>
 
-                      {/* 3 Clean Business Setting Columns (No Rainbow Neon Clutter!) */}
-                      <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
-                        {/* 1. 到店业务 */}
-                        <div className="bg-slate-50/50 rounded-lg p-3.5 border border-slate-200 space-y-3">
-                          <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                            <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                              <Utensils className="w-4 h-4 text-slate-600" />
-                              <span>1. 到店业务</span>
-                            </div>
-                            <span className="text-[10px] text-slate-500">
-                              {(beneficiary.dineIn.orderScope || 'LOTTERY_ONLY') === 'LOTTERY_AND_DIRECT'
-                                ? '抽奖 + 直购'
-                                : '仅抽奖'}
-                            </span>
-                          </div>
-
-                          {/* Scope Toggle */}
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              订单范围：
-                            </label>
-                            <div className="grid grid-cols-2 gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                    orderScope: 'LOTTERY_ONLY',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  (beneficiary.dineIn.orderScope || 'LOTTERY_ONLY') === 'LOTTERY_ONLY'
-                                    ? 'bg-slate-800 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                仅抽奖订单
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                    orderScope: 'LOTTERY_AND_DIRECT',
-                                    directCalcMode: 'PERCENTAGE',
-                                    directValue: beneficiary.dineIn.directValue ?? 5,
-                                    directDesc: beneficiary.dineIn.directDesc || '到店直购分润',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.dineIn.orderScope === 'LOTTERY_AND_DIRECT'
-                                    ? 'bg-slate-800 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                抽奖+直购
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Calc Mode */}
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              抽奖分润方式：
-                            </label>
-                            <div className="grid grid-cols-3 gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                    calcMode: 'PERCENTAGE',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.dineIn.calcMode === 'PERCENTAGE'
-                                    ? 'bg-orange-600 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                按比例
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                    calcMode: 'ORDER_FIXED',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.dineIn.calcMode === 'ORDER_FIXED'
-                                    ? 'bg-orange-600 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                按订单
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                    calcMode: 'PORTION_FIXED',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.dineIn.calcMode === 'PORTION_FIXED'
-                                    ? 'bg-orange-600 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                按份数
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Value Input */}
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              抽奖分润数值：
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="number"
-                                step={beneficiary.dineIn.calcMode === 'PERCENTAGE' ? '0.1' : '0.01'}
-                                value={beneficiary.dineIn.value}
-                                onChange={e =>
-                                  updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                    value: parseFloat(e.target.value) || 0,
-                                  })
-                                }
-                                className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-bold text-slate-900 pr-14 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                              />
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400">
-                                {beneficiary.dineIn.calcMode === 'PERCENTAGE'
-                                  ? '%'
-                                  : beneficiary.dineIn.calcMode === 'ORDER_FIXED'
-                                  ? '元/单'
-                                  : '元/份'}
+                      {/* Integrated 3-Business Setting Panel (Matching user mockup: 到店, 外卖, 收银机 side-by-side) */}
+                      <div className="p-4 sm:p-5">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+                          {/* 1. 到店业务 */}
+                          <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs hover:border-slate-300 transition-all flex flex-col justify-between space-y-3">
+                            {/* Header */}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <Utensils className="w-4 h-4 text-purple-600 shrink-0" />
+                                <span className="font-bold text-slate-800 text-sm">到店业务</span>
+                              </div>
+                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                                保底价结算
                               </span>
                             </div>
-                          </div>
 
-                          {/* Direct Purchase Setting if active */}
-                          {beneficiary.dineIn.orderScope === 'LOTTERY_AND_DIRECT' && (
-                            <div className="pt-2 border-t border-slate-200 space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <label className="text-[11px] font-bold text-slate-700">
-                                  直购订单分润：
-                                </label>
-                                <span className="text-[10px] text-slate-400">仅限按比例</span>
-                              </div>
-                              <div className="relative">
+                            {/* Dropdown mode + Input with suffix */}
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={beneficiary.dineIn.calcMode}
+                                onChange={e =>
+                                  updateBeneficiaryField(beneficiary.id, 'dineIn', {
+                                    calcMode: e.target.value as any,
+                                  })
+                                }
+                                className="flex-1 min-w-0 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold text-slate-800 focus:ring-1 focus:ring-orange-500 focus:border-orange-500 focus:outline-none cursor-pointer"
+                              >
+                                <option value="ORDER_FIXED">按订单 (元/单)</option>
+                                <option value="PERCENTAGE">按比例 (%)</option>
+                                <option value="PORTION_FIXED">按份数 (元/份)</option>
+                              </select>
+                              <div className="relative w-24 shrink-0">
                                 <input
                                   type="number"
-                                  step="0.1"
-                                  value={beneficiary.dineIn.directValue ?? 5}
+                                  step={beneficiary.dineIn.calcMode === 'PERCENTAGE' ? '0.1' : '0.01'}
+                                  value={beneficiary.dineIn.value}
                                   onChange={e =>
                                     updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                      directValue: parseFloat(e.target.value) || 0,
-                                      directCalcMode: 'PERCENTAGE',
+                                      value: parseFloat(e.target.value) || 0,
                                     })
                                   }
-                                  className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-bold text-slate-900 pr-10 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                                  className="w-full pl-2 pr-7 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-bold text-slate-900 text-right focus:ring-1 focus:ring-orange-500 focus:border-orange-500 focus:outline-none"
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-                                  %
+                                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500 pointer-events-none font-medium">
+                                  {beneficiary.dineIn.calcMode === 'PERCENTAGE'
+                                    ? '%'
+                                    : beneficiary.dineIn.calcMode === 'ORDER_FIXED'
+                                    ? '元'
+                                    : '元/份'}
                                 </span>
                               </div>
                             </div>
-                          )}
 
-                          {/* Description Input */}
-                          <div>
-                            <input
-                              type="text"
-                              value={beneficiary.dineIn.desc || ''}
-                              onChange={e =>
-                                updateBeneficiaryField(beneficiary.id, 'dineIn', {
-                                  desc: e.target.value,
-                                })
-                              }
-                              placeholder="分润备注说明（可选）"
-                              className="w-full px-2.5 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-600 focus:outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 2. 外卖业务 */}
-                        <div className="bg-slate-50/50 rounded-lg p-3.5 border border-slate-200 space-y-3">
-                          <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                            <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                              <Bike className="w-4 h-4 text-slate-600" />
-                              <span>2. 外卖业务</span>
+                            {/* Description footnote */}
+                            <div className="text-xs text-slate-400 min-h-[1.25rem]">
+                              {beneficiary.dineIn.calcMode === 'ORDER_FIXED'
+                                ? '默认仅从到店抽奖订单固定分润'
+                                : beneficiary.dineIn.calcMode === 'PERCENTAGE'
+                                ? `从到店抽奖订单中按比例分润 ${beneficiary.dineIn.value}%`
+                                : `从到店抽奖订单按每份商品分润 ${beneficiary.dineIn.value} 元`}
                             </div>
-                            <span className="text-[10px] text-slate-500">
-                              {(beneficiary.takeaway.orderScope || 'LOTTERY_ONLY') === 'LOTTERY_AND_DIRECT'
-                                ? '抽奖 + 直购'
-                                : '仅抽奖'}
-                            </span>
-                          </div>
 
-                          {/* Scope Toggle */}
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              订单范围：
-                            </label>
-                            <div className="grid grid-cols-2 gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                    orderScope: 'LOTTERY_ONLY',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  (beneficiary.takeaway.orderScope || 'LOTTERY_ONLY') === 'LOTTERY_ONLY'
-                                    ? 'bg-slate-800 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                仅抽奖订单
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                    orderScope: 'LOTTERY_AND_DIRECT',
-                                    directCalcMode: 'PERCENTAGE',
-                                    directValue: beneficiary.takeaway.directValue ?? 5,
-                                    directDesc: beneficiary.takeaway.directDesc || '外卖直购分润',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.takeaway.orderScope === 'LOTTERY_AND_DIRECT'
-                                    ? 'bg-slate-800 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                抽奖+直购
-                              </button>
+                            {/* Optional Direct Purchase Scope */}
+                            <div className="pt-2 border-t border-slate-100 text-[11px]">
+                              {beneficiary.dineIn.orderScope === 'LOTTERY_AND_DIRECT' ? (
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-1 text-slate-600">
+                                    <span>直购分润:</span>
+                                    <input
+                                      type="number"
+                                      step="0.1"
+                                      value={beneficiary.dineIn.directValue ?? 5}
+                                      onChange={e =>
+                                        updateBeneficiaryField(beneficiary.id, 'dineIn', {
+                                          directValue: parseFloat(e.target.value) || 0,
+                                          directCalcMode: 'PERCENTAGE',
+                                        })
+                                      }
+                                      className="w-12 px-1 py-0.5 border border-slate-200 rounded text-center font-bold text-slate-800 text-xs"
+                                    />
+                                    <span>%</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateBeneficiaryField(beneficiary.id, 'dineIn', {
+                                        orderScope: 'LOTTERY_ONLY',
+                                      })
+                                    }
+                                    className="text-slate-400 hover:text-red-500 cursor-pointer"
+                                  >
+                                    仅抽奖
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center justify-between text-slate-400">
+                                  <span>范围: 仅抽奖订单</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateBeneficiaryField(beneficiary.id, 'dineIn', {
+                                        orderScope: 'LOTTERY_AND_DIRECT',
+                                        directCalcMode: 'PERCENTAGE',
+                                        directValue: beneficiary.dineIn.directValue ?? 5,
+                                        directDesc: '到店直购分润',
+                                      })
+                                    }
+                                    className="text-orange-600 hover:underline cursor-pointer"
+                                  >
+                                    + 直购分润
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          {/* Calc Mode */}
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              抽奖分润方式：
-                            </label>
-                            <div className="grid grid-cols-3 gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                    calcMode: 'PERCENTAGE',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.takeaway.calcMode === 'PERCENTAGE'
-                                    ? 'bg-orange-600 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                按比例
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                    calcMode: 'ORDER_FIXED',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.takeaway.calcMode === 'ORDER_FIXED'
-                                    ? 'bg-orange-600 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                按订单
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                    calcMode: 'PORTION_FIXED',
-                                  })
-                                }
-                                className={`py-1 text-[11px] font-semibold rounded ${
-                                  beneficiary.takeaway.calcMode === 'PORTION_FIXED'
-                                    ? 'bg-orange-600 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                按份数
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Value Input */}
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              抽奖分润数值：
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="number"
-                                step={beneficiary.takeaway.calcMode === 'PERCENTAGE' ? '0.1' : '0.01'}
-                                value={beneficiary.takeaway.value}
-                                onChange={e =>
-                                  updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                    value: parseFloat(e.target.value) || 0,
-                                  })
-                                }
-                                className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-bold text-slate-900 pr-14 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                              />
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400">
-                                {beneficiary.takeaway.calcMode === 'PERCENTAGE'
-                                  ? '%'
-                                  : beneficiary.takeaway.calcMode === 'ORDER_FIXED'
-                                  ? '元/单'
-                                  : '元/份'}
+                          {/* 2. 外卖业务 */}
+                          <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs hover:border-slate-300 transition-all flex flex-col justify-between space-y-3">
+                            {/* Header */}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <Bike className="w-4 h-4 text-pink-600 shrink-0" />
+                                <span className="font-bold text-slate-800 text-sm">外卖业务</span>
+                              </div>
+                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                                保底价结算
                               </span>
                             </div>
+
+                            {/* Dropdown mode + Input with suffix */}
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={beneficiary.takeaway.calcMode}
+                                onChange={e =>
+                                  updateBeneficiaryField(beneficiary.id, 'takeaway', {
+                                    calcMode: e.target.value as any,
+                                  })
+                                }
+                                className="flex-1 min-w-0 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold text-slate-800 focus:ring-1 focus:ring-orange-500 focus:border-orange-500 focus:outline-none cursor-pointer"
+                              >
+                                <option value="PERCENTAGE">按比例 (%)</option>
+                                <option value="ORDER_FIXED">按订单 (元/单)</option>
+                                <option value="PORTION_FIXED">按份数 (元/份)</option>
+                              </select>
+                              <div className="relative w-24 shrink-0">
+                                <input
+                                  type="number"
+                                  step={beneficiary.takeaway.calcMode === 'PERCENTAGE' ? '0.1' : '0.01'}
+                                  value={beneficiary.takeaway.value}
+                                  onChange={e =>
+                                    updateBeneficiaryField(beneficiary.id, 'takeaway', {
+                                      value: parseFloat(e.target.value) || 0,
+                                    })
+                                  }
+                                  className="w-full pl-2 pr-7 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-bold text-slate-900 text-right focus:ring-1 focus:ring-orange-500 focus:border-orange-500 focus:outline-none"
+                                />
+                                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500 pointer-events-none font-medium">
+                                  {beneficiary.takeaway.calcMode === 'PERCENTAGE'
+                                    ? '%'
+                                    : beneficiary.takeaway.calcMode === 'ORDER_FIXED'
+                                    ? '元'
+                                    : '元/份'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Description footnote */}
+                            <div className="text-xs text-slate-400 min-h-[1.25rem]">
+                              {beneficiary.takeaway.calcMode === 'PERCENTAGE'
+                                ? `从外卖抽奖订单中按比例分润 ${beneficiary.takeaway.value}%`
+                                : beneficiary.takeaway.calcMode === 'ORDER_FIXED'
+                                ? '默认仅从外卖抽奖订单固定分润'
+                                : `从外卖抽奖订单按每份商品分润 ${beneficiary.takeaway.value} 元`}
+                            </div>
+
+                            {/* Optional Direct Purchase Scope */}
+                            <div className="pt-2 border-t border-slate-100 text-[11px]">
+                              {beneficiary.takeaway.orderScope === 'LOTTERY_AND_DIRECT' ? (
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-1 text-slate-600">
+                                    <span>直购分润:</span>
+                                    <input
+                                      type="number"
+                                      step="0.1"
+                                      value={beneficiary.takeaway.directValue ?? 5}
+                                      onChange={e =>
+                                        updateBeneficiaryField(beneficiary.id, 'takeaway', {
+                                          directValue: parseFloat(e.target.value) || 0,
+                                          directCalcMode: 'PERCENTAGE',
+                                        })
+                                      }
+                                      className="w-12 px-1 py-0.5 border border-slate-200 rounded text-center font-bold text-slate-800 text-xs"
+                                    />
+                                    <span>%</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateBeneficiaryField(beneficiary.id, 'takeaway', {
+                                        orderScope: 'LOTTERY_ONLY',
+                                      })
+                                    }
+                                    className="text-slate-400 hover:text-red-500 cursor-pointer"
+                                  >
+                                    仅抽奖
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center justify-between text-slate-400">
+                                  <span>范围: 仅抽奖订单</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateBeneficiaryField(beneficiary.id, 'takeaway', {
+                                        orderScope: 'LOTTERY_AND_DIRECT',
+                                        directCalcMode: 'PERCENTAGE',
+                                        directValue: beneficiary.takeaway.directValue ?? 5,
+                                        directDesc: '外卖直购分润',
+                                      })
+                                    }
+                                    className="text-orange-600 hover:underline cursor-pointer"
+                                  >
+                                    + 直购分润
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
 
-                          {/* Direct Purchase Setting if active */}
-                          {beneficiary.takeaway.orderScope === 'LOTTERY_AND_DIRECT' && (
-                            <div className="pt-2 border-t border-slate-200 space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <label className="text-[11px] font-bold text-slate-700">
-                                  直购订单分润：
-                                </label>
-                                <span className="text-[10px] text-slate-400">仅限按比例</span>
+                          {/* 3. 收银机业务 */}
+                          <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs hover:border-slate-300 transition-all flex flex-col justify-between space-y-3">
+                            {/* Header */}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <Monitor className="w-4 h-4 text-sky-600 shrink-0" />
+                                <span className="font-bold text-slate-800 text-sm">收银机业务</span>
                               </div>
-                              <div className="relative">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                扣点溢价分润
+                              </span>
+                            </div>
+
+                            {/* Dropdown mode + Input with suffix */}
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 min-w-0 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 flex items-center justify-between">
+                                <span>按比例 (%)</span>
+                                <span className="text-[10px] text-slate-400">银盛限定</span>
+                              </div>
+                              <div className="relative w-24 shrink-0">
                                 <input
                                   type="number"
                                   step="0.1"
-                                  value={beneficiary.takeaway.directValue ?? 5}
+                                  value={beneficiary.cashier.value}
                                   onChange={e =>
-                                    updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                      directValue: parseFloat(e.target.value) || 0,
-                                      directCalcMode: 'PERCENTAGE',
+                                    updateBeneficiaryField(beneficiary.id, 'cashier', {
+                                      value: parseFloat(e.target.value) || 0,
                                     })
                                   }
-                                  className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-bold text-slate-900 pr-10 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                                  className="w-full pl-2 pr-7 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-bold text-slate-900 text-right focus:ring-1 focus:ring-orange-500 focus:border-orange-500 focus:outline-none"
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500 pointer-events-none font-medium">
                                   %
                                 </span>
                               </div>
                             </div>
-                          )}
 
-                          {/* Description Input */}
-                          <div>
-                            <input
-                              type="text"
-                              value={beneficiary.takeaway.desc || ''}
-                              onChange={e =>
-                                updateBeneficiaryField(beneficiary.id, 'takeaway', {
-                                  desc: e.target.value,
-                                })
-                              }
-                              placeholder="分润备注说明（可选）"
-                              className="w-full px-2.5 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-600 focus:outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 3. 收银机业务 (Strictly PERCENTAGE only) */}
-                        <div className="bg-slate-50/50 rounded-lg p-3.5 border border-slate-200 space-y-3">
-                          <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                            <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                              <Monitor className="w-4 h-4 text-slate-600" />
-                              <span>3. 收银机业务</span>
+                            {/* Description footnote */}
+                            <div className="text-xs text-slate-400 min-h-[1.25rem]">
+                              从平台收银业务溢价中按比例分润 {beneficiary.cashier.value}% (扣除费率后)
                             </div>
-                            <span className="text-[10px] font-medium text-slate-500">
-                              溢价池分成
-                            </span>
-                          </div>
 
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              分润方式：
-                            </label>
-                            <div className="bg-white border border-slate-200 px-3 py-1.5 rounded-lg flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-slate-800">
-                                按溢价比例 (%)
-                              </span>
-                              <span className="text-[10px] text-slate-400">
-                                规则限定仅限比例
-                              </span>
+                            {/* Settled note */}
+                            <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+                              <span>平台收银流水溢价分成</span>
+                              <span className="text-[10px] text-emerald-600 font-medium">实时分账</span>
                             </div>
-                          </div>
-
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              溢价分成比例：
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="number"
-                                step="0.1"
-                                value={beneficiary.cashier.value}
-                                onChange={e =>
-                                  updateBeneficiaryField(beneficiary.id, 'cashier', {
-                                    value: parseFloat(e.target.value) || 0,
-                                  })
-                                }
-                                className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg font-bold text-slate-900 pr-10 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                              />
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-                                %
-                              </span>
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="block text-[11px] text-slate-500 mb-1">
-                              分润说明：
-                            </label>
-                            <input
-                              type="text"
-                              value={beneficiary.cashier.desc || ''}
-                              onChange={e =>
-                                updateBeneficiaryField(beneficiary.id, 'cashier', {
-                                  desc: e.target.value,
-                                })
-                              }
-                              placeholder="例如: 平台收银扣点溢价分成"
-                              className="w-full px-2.5 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-600 focus:outline-none"
-                            />
-                          </div>
-
-                          <div className="p-2 bg-slate-100/70 rounded text-[11px] text-slate-500 flex items-start gap-1">
-                            <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                            <span>按收银流水产生的平台扣点溢价池按该比例实时划拨分成。</span>
                           </div>
                         </div>
                       </div>

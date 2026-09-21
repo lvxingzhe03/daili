@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserAccount, StoreMerchant, BusinessSplitRules } from '../../types';
+import { generateStoreMCodeId } from '../../utils/permissionUtils';
 import {
   X,
   Store,
@@ -22,8 +23,14 @@ import {
   Check,
   Calendar,
   ChevronDown,
-  Sparkles
+  Sparkles,
+  Hash,
+  RefreshCw
 } from 'lucide-react';
+
+const generateUniqueStoreId = (existingStores: StoreMerchant[]): string => {
+  return generateStoreMCodeId(existingStores.map(s => s.id));
+};
 
 interface AddStoreModalProps {
   isOpen: boolean;
@@ -36,7 +43,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   onClose,
   presetAgent
 }) => {
-  const { currentUser, accounts, addStore, viewMode } = useApp();
+  const { currentUser, accounts, stores, addStore, viewMode } = useApp();
   const isMobile = viewMode === 'MOBILE';
   const boundAgent = presetAgent || currentUser;
 
@@ -44,7 +51,14 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   const [activeTab, setActiveTab] = useState<1 | 2 | 3>(1);
 
   // Tab 1: 门店基础信息 (Matching 入驻门店01.jpg)
-  const [industry, setIndustry] = useState('餐饮美食');
+  const [storeUniqueId, setStoreUniqueId] = useState('');
+  const [industry, setIndustry] = useState('奶茶饮品');
+
+  useEffect(() => {
+    if (isOpen) {
+      setStoreUniqueId(generateUniqueStoreId(stores));
+    }
+  }, [isOpen, stores]);
   const [isChain, setIsChain] = useState<'single' | 'chain'>('single');
   const [chainHeadStore, setChainHeadStore] = useState('请选择所属总店');
   const [merchantType, setMerchantType] = useState<'个体工商户' | '企业商户' | '小微商户'>('个体工商户');
@@ -181,9 +195,11 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
     const fullHours = `${businessHoursStart} - ${businessHoursEnd}`;
 
     addStore({
+      id: storeUniqueId || generateUniqueStoreId(stores),
       storeName: finalStoreName,
       merchantName: merchantName || finalStoreName,
       industry,
+      category: industry,
       isChain: isChain === 'chain',
       chainHeadStore: isChain === 'chain' && chainHeadStore !== '请选择所属总店' ? chainHeadStore : undefined,
       merchantType,
@@ -424,15 +440,19 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                         onChange={e => setIndustry(e.target.value)}
                         className="w-full appearance-none px-3 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white pr-8 transition-all"
                       >
-                        <option value="餐饮美食">餐饮美食 (中餐/正餐/特色菜)</option>
-                        <option value="饮品鲜果">饮品鲜果 (茶饮/咖啡/烘焙甜品)</option>
-                        <option value="特色烧烤">特色烧烤 (炭火烤肉/居酒屋/大排档)</option>
-                        <option value="火锅餐饮">火锅餐饮 (川渝火锅/潮汕牛肉/串串)</option>
-                        <option value="快餐小吃">快餐小吃 (粉面米线/中西简餐/熟食)</option>
-                        <option value="生鲜水果">生鲜水果 (生鲜超市/果蔬卖场)</option>
-                        <option value="休闲娱乐">休闲娱乐 (棋牌/桌游/KTV)</option>
-                        <option value="丽人美发">丽人美业 (美发造型/美甲美睫)</option>
-                        <option value="零售百货">零售百货 (便利店/精品超市)</option>
+                        <option value="奶茶饮品">奶茶饮品 (新中式鲜奶茶/果茶/柠檬茶)</option>
+                        <option value="火锅串串">火锅串串 (川渝老火锅/潮汕牛肉/串串香)</option>
+                        <option value="家常中餐">家常中餐 (中式小炒/地方家常菜/大排档)</option>
+                        <option value="川湘菜馆">川湘菜馆 (经典川菜/湘味热炒/麻辣烤鱼)</option>
+                        <option value="粤菜潮汕">粤菜潮汕 (粤式茶楼/潮汕牛肉/深井烧腊)</option>
+                        <option value="特色烧烤">特色烧烤 (炭火烤肉/烧烤大排档/日式烤串)</option>
+                        <option value="快餐便当">快餐便当 (中西简餐/快餐热炒/黄焖鸡)</option>
+                        <option value="地方小吃">地方小吃 (面食水饺/柳州螺蛳粉/熟食卤味)</option>
+                        <option value="咖啡甜品">咖啡甜品 (商业咖啡/烘焙甜品/手工面包)</option>
+                        <option value="日韩料理">日韩料理 (日式料理/寿司拉面/韩式料理)</option>
+                        <option value="生鲜水果">生鲜水果 (精品水果/生鲜超市/果蔬卖场)</option>
+                        <option value="丽人美业">丽人美业 (美发造型/美甲美睫/美容美体)</option>
+                        <option value="休闲娱乐">休闲娱乐 (棋牌桌游/足浴养生/KTV影咖)</option>
                       </select>
                       <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>

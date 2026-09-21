@@ -7,6 +7,7 @@ import { StoreDetailModal } from '../modals/StoreDetailModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
 import { YinshengOnboardModal } from '../modals/YinshengOnboardModal';
 import { AddExistingStoreModal } from '../modals/AddExistingStoreModal';
+import { EditHierarchyModal } from '../modals/EditHierarchyModal';
 import {
   Wallet,
   TrendingUp,
@@ -34,7 +35,9 @@ import {
   AlertCircle,
   HelpCircle,
   Phone,
-  GitBranch
+  GitBranch,
+  CreditCard,
+  Layers
 } from 'lucide-react';
 
 interface MobileAppViewProps {
@@ -74,6 +77,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [splitConfigStore, setSplitConfigStore] = useState<StoreMerchant | null>(null);
   const [onboardStore, setOnboardStore] = useState<StoreMerchant | null>(null);
+  const [editHierarchyTarget, setEditHierarchyTarget] = useState<UserAccount | null>(null);
   const [isAddStoreMenuOpen, setIsAddStoreMenuOpen] = useState(false);
   const [isAddExistingStoreOpen, setIsAddExistingStoreOpen] = useState(false);
   const [deleteModalState, setDeleteModalState] = useState<{
@@ -224,6 +228,26 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
               设备: <strong className="text-gray-800">{store.deviceCount}</strong> 套
             </span>
             <div className="flex items-center gap-1.5">
+              {/* Yinsheng button in tree leaf node */}
+              {store.yinshengStatus === 'PASSED' ? (
+                <button
+                  type="button"
+                  onClick={() => setOnboardStore(store)}
+                  className="px-1.5 py-0.5 bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold rounded border border-gray-200 text-[10px] flex items-center gap-0.5 active:scale-95 transition-all"
+                  title="查看银盛资质已开通凭证"
+                >
+                  <CreditCard className="w-2.5 h-2.5 text-gray-500" />
+                  <span>银盛已开通</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setOnboardStore(store)}
+                  className="px-1.5 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded border border-blue-200 text-[10px] active:scale-95 transition-all"
+                >
+                  银盛申请
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedStoreDetail(store)}
@@ -256,7 +280,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
 
     const roleBorderColor =
       depth === 0
-        ? 'border-slate-800 bg-slate-900 text-white'
+        ? 'border-indigo-900/60 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-sm'
         : agent.role === 'LEVEL_1'
         ? 'border-l-4 border-l-orange-500 border-gray-200 bg-white'
         : agent.role === 'LEVEL_2'
@@ -318,6 +342,19 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Headquarters exclusive: Edit Hierarchy */}
+            {currentUser.role === 'HEADQUARTERS' && agent.role !== 'HEADQUARTERS' && (
+              <button
+                type="button"
+                onClick={() => setEditHierarchyTarget(agent)}
+                className="text-[10px] px-2 py-0.5 rounded-lg font-bold flex items-center gap-0.5 shrink-0 transition-all active:scale-95 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200"
+                title="调整该代理商层级（总部特权）"
+              >
+                <Layers className="w-3 h-3" />
+                <span>编辑层级</span>
+              </button>
+            )}
 
             {/* Quick Action: Add Child Agent */}
             {agent.role !== 'PARTNER' && (
@@ -695,9 +732,15 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                         <div className="flex items-center gap-2">
                           {/* Yinsheng Qualification Indicator */}
                           {store.yinshengStatus === 'PASSED' ? (
-                            <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 font-bold px-1.5 py-0.5 rounded">
-                              银盛已通
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setOnboardStore(store)}
+                              className="text-[10px] text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 font-semibold px-1.5 py-0.5 rounded transition-colors flex items-center gap-1 cursor-pointer"
+                              title="查看银盛资质开通凭证"
+                            >
+                              <CreditCard className="w-3 h-3 text-gray-500" />
+                              <span>银盛资质已开通</span>
+                            </button>
                           ) : (
                             <button
                               type="button"
@@ -1066,6 +1109,13 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         onClose={() => setSplitConfigStore(null)}
         store={splitConfigStore}
       />
+      {/* Edit Hierarchy Modal (Exclusive to Headquarters) */}
+      <EditHierarchyModal
+        isOpen={!!editHierarchyTarget}
+        agent={editHierarchyTarget}
+        onClose={() => setEditHierarchyTarget(null)}
+      />
+
       {deleteModalState.store && (
         <DeleteConfirmModal
           isOpen={deleteModalState.isOpen}
