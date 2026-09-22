@@ -11,7 +11,8 @@ import {
   Building,
   UserPlus,
   PlusCircle,
-  ScrollText
+  ScrollText,
+  Settings
 } from 'lucide-react';
 
 export type PCNavTab =
@@ -63,21 +64,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     { id: 'settlement', label: '分账与结算明细', icon: Wallet, badge: null },
     { id: 'policy', label: '招商政策测算器', icon: Calculator, badge: '测算' },
-    { id: 'settings', label: '分润与层级规则', icon: Sliders, badge: null },
-    {
-      id: 'audit',
-      label: '平台风控审批中心',
-      icon: ShieldCheck,
-      badge: pendingAuditCount > 0 ? `${pendingAuditCount}条待审` : null,
-      highlightBadge: pendingAuditCount > 0,
-    },
-    {
-      id: 'system-logs',
-      label: '系统日志',
-      icon: ScrollText,
-      badge: pendingAnomalyCount > 0 ? `${pendingAnomalyCount}条异常` : null,
-      highlightBadge: pendingAnomalyCount > 0,
-    },
+    // 仅平台管理员 (HEADQUARTERS) 可见的管理菜单
+    ...(currentUser.role === 'HEADQUARTERS'
+      ? [
+          {
+            id: 'settings',
+            label: '系统设置',
+            icon: Settings,
+            badge: '管理员',
+          },
+          {
+            id: 'audit',
+            label: '平台风控审批中心',
+            icon: ShieldCheck,
+            badge: pendingAuditCount > 0 ? `${pendingAuditCount}条待审` : null,
+            highlightBadge: pendingAuditCount > 0,
+          },
+          {
+            id: 'system-logs',
+            label: '系统日志',
+            icon: ScrollText,
+            badge: pendingAnomalyCount > 0 ? `${pendingAnomalyCount}条异常` : null,
+            highlightBadge: pendingAnomalyCount > 0,
+          },
+        ]
+      : []),
   ];
 
   return (

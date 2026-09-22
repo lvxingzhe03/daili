@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { CustomMenuTreeView } from './CustomMenuTreeView';
 import {
   Sliders,
   Shield,
@@ -20,7 +21,9 @@ import {
   Edit3,
   X,
   Check,
-  AlertCircle
+  AlertCircle,
+  FolderTree,
+  Settings
 } from 'lucide-react';
 
 interface LevelRuleConfig {
@@ -44,8 +47,9 @@ interface LevelRuleConfig {
 }
 
 export const LevelSettingsView: React.FC = () => {
-  const { currentUser } = useApp();
+  const { currentUser, switchUser } = useApp();
   const isPlatformAdmin = currentUser.role === 'HEADQUARTERS';
+  const [activeTab, setActiveTab] = useState<'RULES' | 'CUSTOM_MENU'>('RULES');
 
   const [savedMessage, setSavedMessage] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -226,36 +230,129 @@ export const LevelSettingsView: React.FC = () => {
     setTimeout(() => setSavedMessage(false), 2000);
   };
 
-  return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Sliders className="w-5 h-5 text-orange-600" />
-            <h2 className="text-base font-bold text-gray-900">
-              代理商层级与权限规则配置
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
-              平台管理员权限
-            </span>
-          </div>
-          <p className="text-xs text-gray-500 mt-0.5">
-            允许平台管理员修改与添加层级规则 · 定义各层级代理硬件额度、开设下级与银盛准入要求（具体业务分润下沉至门店层面配置）
+  // Permission Guard for System Settings (系统设置是平台管理员才有的权限)
+  if (!isPlatformAdmin) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center max-w-xl mx-auto my-12 shadow-2xs space-y-4 animate-in fade-in">
+        <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto border border-amber-200">
+          <Lock className="w-7 h-7" />
+        </div>
+        <div className="space-y-1.5">
+          <h3 className="text-base font-extrabold text-slate-900">系统设置 · 平台管理员专属特权</h3>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            您当前登录身份为【{currentUser.name} ({currentUser.levelName})】。系统设置（含代理商层级权限规则配置、后台树形自定义菜单）仅限拼就乐平台总部超级管理员操作。
           </p>
         </div>
-
-        {isPlatformAdmin && (
+        <div className="pt-2">
           <button
             type="button"
-            onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+            onClick={() => switchUser('usr_hq_admin')}
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-2"
           >
-            <Plus className="w-4 h-4" />
-            <span>添加新层级规则</span>
+            <ShieldCheck className="w-4 h-4" />
+            <span>切换为平台总部超级管理员 (立即访问)</span>
           </button>
-        )}
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Top Header & Tab Navigation */}
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+              <Settings className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-extrabold text-slate-900">系统设置</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  平台管理员特权 (总部中心)
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                统一配置全网代理商层级与分润准入规则、管理后台导航自定义树形目录结构
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Tab Controls */}
+        <div className="flex items-center gap-3 border-b border-slate-200 pt-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('RULES')}
+            className={`pb-3 px-4 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+              activeTab === 'RULES'
+                ? 'text-orange-600'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Sliders className="w-4 h-4" />
+            <span>代理商层级与权限规则配置</span>
+            {activeTab === 'RULES' && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-600 rounded-full" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('CUSTOM_MENU')}
+            className={`pb-3 px-4 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+              activeTab === 'CUSTOM_MENU'
+                ? 'text-blue-600'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <FolderTree className="w-4 h-4" />
+            <span>后台自定义菜单</span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              树形结构配置
+            </span>
+            {activeTab === 'CUSTOM_MENU' && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Tab 2: Custom Menu Tree */}
+      {activeTab === 'CUSTOM_MENU' && <CustomMenuTreeView />}
+
+      {/* Tab 1: Rules & Permissions */}
+      {activeTab === 'RULES' && (
+        <div className="space-y-5 animate-in fade-in duration-200">
+          {/* Header */}
+          <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <Sliders className="w-5 h-5 text-orange-600" />
+                <h2 className="text-base font-bold text-gray-900">
+                  代理商层级与权限规则配置
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
+                  平台管理员权限
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 mt-0.5">
+                允许平台管理员修改与添加层级规则 · 定义各层级代理硬件额度、开设下级与银盛准入要求（具体业务分润下沉至门店层面配置）
+              </p>
+            </div>
+
+            {isPlatformAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(true)}
+                className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>添加新层级规则</span>
+              </button>
+            )}
+          </div>
 
       {savedMessage && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
@@ -694,6 +791,8 @@ export const LevelSettingsView: React.FC = () => {
               </div>
             </form>
           </div>
+        </div>
+      )}
         </div>
       )}
     </div>

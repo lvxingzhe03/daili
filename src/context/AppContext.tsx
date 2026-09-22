@@ -13,7 +13,8 @@ import {
   StoreBeneficiarySplit,
   UnifiedAuditItem,
   AuditCategory,
-  SystemLogItem
+  SystemLogItem,
+  CustomMenuItem
 } from '../types';
 import {
   initialAccounts,
@@ -23,6 +24,7 @@ import {
   initialUnifiedAudits,
   initialSystemLogs
 } from '../data/mockData';
+import { INITIAL_MENU_TREE } from '../data/defaultMenuTree';
 import { getAccessibleSubAccounts, getAccessibleStores, hasUserPermission, generatePCodeId, generateStoreMCodeId } from '../utils/permissionUtils';
 
 interface AppContextType {
@@ -116,6 +118,15 @@ interface AppContextType {
   addSystemLog: (item: Omit<SystemLogItem, 'id' | 'traceId' | 'timestamp'> & { timestamp?: string; traceId?: string }) => void;
   resolveAnomalyLog: (id: string, note?: string) => void;
 
+  // Custom Menu Tree (后台自定义菜单)
+  customMenuTree: CustomMenuItem[];
+  setCustomMenuTree: React.Dispatch<React.SetStateAction<CustomMenuItem[]>>;
+  updateMenuItem: (id: string, updates: Partial<CustomMenuItem>) => void;
+  addMenuItem: (item: Omit<CustomMenuItem, 'id'>, targetParentId?: string) => void;
+  deleteMenuItem: (id: string) => void;
+  moveMenuItem: (id: string, direction: 'UP' | 'DOWN') => void;
+  resetMenuTree: () => void;
+
   // Filtered lists for current user view
   accessibleSubAccounts: UserAccount[];
   accessibleStores: StoreMerchant[];
@@ -140,6 +151,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [unifiedAudits, setUnifiedAudits] = useState<UnifiedAuditItem[]>(initialUnifiedAudits);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>([]);
   const [systemLogs, setSystemLogs] = useState<SystemLogItem[]>(initialSystemLogs);
+  const [customMenuTree, setCustomMenuTree] = useState<CustomMenuItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('pjl_custom_menu_tree_v1');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to parse cached custom menu tree:', e);
+    }
+    return INITIAL_MENU_TREE;
+  });
+
+  // Sync to local storage
+  useEffect(() => {
+    try {
+      localStorage.setItem('pjl_custom_menu_tree_v1', JSON.stringify(customMenuTree));
+    } catch (e) {
+      console.error('Failed to save custom menu tree:', e);
+    }
+  }, [customMenuTree]);
+
   const [currentUserId, setCurrentUserId] = useState<string>('usr_l1_sz'); // Default to Level 1 city partner for rich experience
   const [viewMode, setViewMode] = useState<'PC' | 'MOBILE'>('PC');
 
@@ -629,6 +661,154 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  // Custom Menu Tree CRUD operations
+  const updateMenuItem = (id: string, updates: Partial<CustomMenuItem>) => {
+    const updateInTree = (nodes: CustomMenuItem[]): CustomMenuItem[] => {
+      return nodes.map(node => {
+        if (node.id === id) {
+          return { ...node, ...updates };
+        }
+        if (node.children && node.children.length > 0) {
+          return { ...node, children: updateInTree(node.children) };
+        }
+        return node;
+      });
+    };
+    setCustomMenuTree(prev => updateInTree(prev));
+
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: 'INFO',
+      module: '系统设置',
+      action: '修改自定义菜单配置',
+      detail: `更新菜单项【${updates.name || id}】，修改内容: ${JSON.stringify(updates)}`,
+      ipAddress: '113.88.23.102 (内网管理端口)',
+      device: 'Chrome 128 / macOS',
+      status: 'SUCCESS',
+      riskScore: 0,
+    });
+  };
+
+  const addMenuItem = (item: Omit<CustomMenuItem, 'id'>, targetParentId?: string) => {
+    const newId = `menu_${item.code || 'item'}_${Date.now().toString().slice(-4)}`;
+    const newItem: CustomMenuItem = {
+      ...item,
+      id: newId,
+      children: item.children || [],
+    };
+
+    if (!targetParentId) {
+      setCustomMenuTree(prev => [...prev, newItem]);
+    } else {
+      const addToParent = (nodes: CustomMenuItem[]): CustomMenuItem[] => {
+        return nodes.map(node => {
+          if (node.id === targetParentId) {
+            return {
+              ...node,
+              children: [...(node.children || []), newItem],
+            };
+          }
+          if (node.children && node.children.length > 0) {
+            return { ...node, children: addToParent(node.children) };
+          }
+          return node;
+        });
+      };
+      setCustomMenuTree(prev => addToParent(prev));
+    }
+
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: 'INFO',
+      module: '系统设置',
+      action: '新增后台自定义菜单',
+      detail: `在${targetParentId ? `父级【${targetParentId}】下` : '一级目录'}新增菜单【${newItem.name}】(${newItem.code})`,
+      ipAddress: '113.88.23.102 (内网管理端口)',
+      device: 'Chrome 128 / macOS',
+      status: 'SUCCESS',
+      riskScore: 0,
+    });
+  };
+
+  const deleteMenuItem = (id: string) => {
+    const removeFromTree = (nodes: CustomMenuItem[]): CustomMenuItem[] => {
+      return nodes
+        .filter(node => node.id !== id)
+        .map(node => {
+          if (node.children && node.children.length > 0) {
+            return { ...node, children: removeFromTree(node.children) };
+          }
+          return node;
+        });
+    };
+    setCustomMenuTree(prev => removeFromTree(prev));
+
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: 'WARNING',
+      module: '系统设置',
+      action: '删除后台自定义菜单',
+      detail: `移除了菜单节点【${id}】及其可能包含的子节点`,
+      ipAddress: '113.88.23.102 (内网管理端口)',
+      device: 'Chrome 128 / macOS',
+      status: 'SUCCESS',
+      riskScore: 10,
+    });
+  };
+
+  const moveMenuItem = (id: string, direction: 'UP' | 'DOWN') => {
+    const moveInList = (list: CustomMenuItem[]): CustomMenuItem[] => {
+      const idx = list.findIndex(n => n.id === id);
+      if (idx !== -1) {
+        const targetIdx = direction === 'UP' ? idx - 1 : idx + 1;
+        if (targetIdx >= 0 && targetIdx < list.length) {
+          const newList = [...list];
+          const temp = newList[idx];
+          newList[idx] = newList[targetIdx];
+          newList[targetIdx] = temp;
+          // Re-assign sortOrder
+          return newList.map((item, i) => ({ ...item, sortOrder: i + 1 }));
+        }
+        return list;
+      }
+      return list.map(item => {
+        if (item.children && item.children.length > 0) {
+          return { ...item, children: moveInList(item.children) };
+        }
+        return item;
+      });
+    };
+    setCustomMenuTree(prev => moveInList(prev));
+  };
+
+  const resetMenuTree = () => {
+    setCustomMenuTree(INITIAL_MENU_TREE);
+    localStorage.removeItem('pjl_custom_menu_tree_v1');
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: 'WARNING',
+      module: '系统设置',
+      action: '重置自定义菜单为默认',
+      detail: '将全系统后台导航树形目录恢复为初始出厂预设',
+      ipAddress: '113.88.23.102 (内网管理端口)',
+      device: 'Chrome 128 / macOS',
+      status: 'SUCCESS',
+      riskScore: 5,
+    });
+  };
+
   const addUnifiedAudit = (item: Omit<UnifiedAuditItem, 'id' | 'createdAt' | 'status'>) => {
     const newItem: UnifiedAuditItem = {
       ...item,
@@ -969,6 +1149,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         systemLogs,
         addSystemLog,
         resolveAnomalyLog,
+        customMenuTree,
+        setCustomMenuTree,
+        updateMenuItem,
+        addMenuItem,
+        deleteMenuItem,
+        moveMenuItem,
+        resetMenuTree,
         accessibleSubAccounts,
         accessibleStores,
         userMetrics,

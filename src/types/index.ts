@@ -400,3 +400,19 @@ export interface SystemLogItem {
   interceptRule?: string; // 触发拦截规则ID/名称
   metadata?: Record<string, any>;
 }
+
+export interface CustomMenuItem {
+  id: string;
+  code: string;
+  name: string;
+  level: 1 | 2 | 3;
+  sortOrder: number;
+  status: 'ENABLED' | 'DISABLED';
+  icon?: string;
+  path?: string;
+  parentId?: string;
+  roles?: UserRole[];
+  description?: string;
+  children?: CustomMenuItem[];
+}
+

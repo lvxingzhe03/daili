@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { TopBar } from './components/TopBar';
 import { Sidebar, PCNavTab } from './components/pc/Sidebar';
@@ -17,8 +17,17 @@ import { WithdrawModal } from './components/modals/WithdrawModal';
 import { UserAccount } from './types';
 
 const MainLayout: React.FC = () => {
-  const { viewMode } = useApp();
+  const { viewMode, currentUser } = useApp();
   const [activeTab, setActiveTab] = useState<PCNavTab>('dashboard');
+
+  // If switched to an agent role, automatically redirect away from admin-only tabs
+  useEffect(() => {
+    if (currentUser.role !== 'HEADQUARTERS') {
+      if (activeTab === 'settings' || activeTab === 'audit' || activeTab === 'system-logs') {
+        setActiveTab('dashboard');
+      }
+    }
+  }, [currentUser.role, activeTab]);
 
   // Global Modals State
   const [isAddStoreOpen, setIsAddStoreOpen] = useState(false);
