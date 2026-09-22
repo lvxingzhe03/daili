@@ -12,14 +12,16 @@ import {
   YinshengOnboardingData,
   StoreBeneficiarySplit,
   UnifiedAuditItem,
-  AuditCategory
+  AuditCategory,
+  SystemLogItem
 } from '../types';
 import {
   initialAccounts,
   initialStores,
   initialSplitOrders,
   initialDeletionRequests,
-  initialUnifiedAudits
+  initialUnifiedAudits,
+  initialSystemLogs
 } from '../data/mockData';
 import { getAccessibleSubAccounts, getAccessibleStores, hasUserPermission, generatePCodeId, generateStoreMCodeId } from '../utils/permissionUtils';
 
@@ -109,6 +111,11 @@ interface AppContextType {
   requestWithdrawal: (amount: number, method: '微信零钱' | '支付宝' | '对公银行卡', accountNo: string) => void;
   simulateOrder: () => void;
 
+  // System Logs & Security Audit (系统日志: 追溯账号操作、拦截与异常状况)
+  systemLogs: SystemLogItem[];
+  addSystemLog: (item: Omit<SystemLogItem, 'id' | 'traceId' | 'timestamp'> & { timestamp?: string; traceId?: string }) => void;
+  resolveAnomalyLog: (id: string, note?: string) => void;
+
   // Filtered lists for current user view
   accessibleSubAccounts: UserAccount[];
   accessibleStores: StoreMerchant[];
@@ -132,6 +139,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [deletionRequests, setDeletionRequests] = useState<DeletionAuditRequest[]>(initialDeletionRequests);
   const [unifiedAudits, setUnifiedAudits] = useState<UnifiedAuditItem[]>(initialUnifiedAudits);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>([]);
+  const [systemLogs, setSystemLogs] = useState<SystemLogItem[]>(initialSystemLogs);
   const [currentUserId, setCurrentUserId] = useState<string>('usr_l1_sz'); // Default to Level 1 city partner for rich experience
   const [viewMode, setViewMode] = useState<'PC' | 'MOBILE'>('PC');
 
@@ -573,6 +581,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }));
       }
     }
+
+    // Auto-record to system audit log
+    const auditActionName = approved ? `审批通过: ${item.title}` : `驳回审批: ${item.title}`;
+    const auditDetail = `风控专员【${currentUser.name}】对工单【${item.id}】执行审批操作，审批结论为【${approved ? '同意通过' : '驳回拒绝'}】。${auditComment ? `批复说明: ${auditComment}` : ''}`;
+    
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: approved ? 'SUCCESS' : 'WARNING',
+      module: '平台风控审批',
+      action: auditActionName,
+      detail: auditDetail,
+      ipAddress: '113.88.23.102 (内网风控网段)',
+      device: 'Chrome 128 / macOS Sequoia',
+      status: 'SUCCESS',
+      riskScore: 0,
+      metadata: { auditId: item.id, category: item.category, approved },
+    });
+  };
+
+  const addSystemLog = (item: Omit<SystemLogItem, 'id' | 'traceId' | 'timestamp'> & { timestamp?: string; traceId?: string }) => {
+    const now = new Date();
+    const timestamp = item.timestamp || now.toLocaleString('zh-CN', { hour12: false });
+    const traceId = item.traceId || `TRC_${Math.floor(10000000 + Math.random() * 90000000)}`;
+    const newLog: SystemLogItem = {
+      ...item,
+      id: `log_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      traceId,
+      timestamp,
+    };
+    setSystemLogs(prev => [newLog, ...prev]);
+  };
+
+  const resolveAnomalyLog = (id: string, note?: string) => {
+    setSystemLogs(prev => prev.map(log => {
+      if (log.id === id) {
+        return {
+          ...log,
+          status: 'RESOLVED',
+          detail: note ? `${log.detail}【处置说明: ${note}】` : `${log.detail}【已人工排查核实处置】`,
+        };
+      }
+      return log;
+    }));
   };
 
   const addUnifiedAudit = (item: Omit<UnifiedAuditItem, 'id' | 'createdAt' | 'status'>) => {
@@ -583,6 +637,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'pending',
     };
     setUnifiedAudits(prev => [newItem, ...prev]);
+
+    // Auto-record to system audit log
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: 'INFO',
+      module: item.category === 'SPLIT_AUDIT' ? '分润与结算' : '平台风控审批',
+      action: `提交审核: ${item.title}`,
+      detail: `用户【${currentUser.name}】(${currentUser.levelName}) 提交审批事项【${item.title}】。说明: ${item.targetDetail || '无额外说明'}`,
+      ipAddress: '113.88.23.102 (广东深圳南山电信)',
+      device: 'Chrome 128 / macOS',
+      status: 'SUCCESS',
+      riskScore: 5,
+      metadata: { auditId: newItem.id, category: item.category },
+    });
   };
 
   // Business logic for Requirement 3:
@@ -895,6 +966,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         auditDeletionRequest,
         requestWithdrawal,
         simulateOrder,
+        systemLogs,
+        addSystemLog,
+        resolveAnomalyLog,
         accessibleSubAccounts,
         accessibleStores,
         userMetrics,

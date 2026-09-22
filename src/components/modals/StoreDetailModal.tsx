@@ -45,9 +45,9 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   if (!isOpen || !store) return null;
 
   const bSplits = store.businessSplitRules || {
-    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1, desc: '默认仅从到店抽奖订单固定分润' },
-    takeaway: { settlementType: 'GUARANTEED', calcMode: 'PORTION_FIXED', value: 1, desc: '默认仅从外卖抽奖商品份数固定分润' },
-    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 50, desc: '从平台收银业务溢价中按比例分润 50%（扣除费率后）' },
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1, desc: '从平台到店业务毛利池中按订单分润 1元' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1, desc: '从平台外卖业务毛利池中按订单分润 1元' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 20, desc: '从收银机点单业务溢价中按比例分润 20% (扣除费率后)' },
   };
 
   return (

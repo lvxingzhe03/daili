@@ -375,3 +375,28 @@ export interface SystemOverviewMetrics {
   partnerCount: number;
   accumulatedCommissionPool: number;
 }
+
+// System Security & Operation Logs (系统日志: 追溯账号操作日志、拦截信息以及异常状况)
+export type SystemLogType = 'OPERATION' | 'INTERCEPT' | 'ANOMALY';
+export type SystemLogLevel = 'INFO' | 'WARNING' | 'DANGER' | 'SUCCESS';
+export type SystemLogStatus = 'SUCCESS' | 'BLOCKED' | 'FLAGGED' | 'RESOLVED';
+
+export interface SystemLogItem {
+  id: string;
+  traceId: string;
+  timestamp: string;
+  accountId: string;
+  accountName: string;
+  accountRole: UserRole | string;
+  logType: SystemLogType; // OPERATION: 操作日志, INTERCEPT: 拦截信息, ANOMALY: 异常状况
+  level: SystemLogLevel;
+  module: string; // 如: '分润与结算' | '商户与门店' | '代理与架构' | '资金与提现' | '风控与拦截' | '账号与安全' | '硬件与设备'
+  action: string;
+  detail: string;
+  ipAddress: string;
+  device: string;
+  status: SystemLogStatus;
+  riskScore?: number; // 0 - 100
+  interceptRule?: string; // 触发拦截规则ID/名称
+  metadata?: Record<string, any>;
+}

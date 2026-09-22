@@ -9,6 +9,7 @@ import { SettlementView } from './components/pc/SettlementView';
 import { RecruitmentPolicyView } from './components/pc/RecruitmentPolicyView';
 import { LevelSettingsView } from './components/pc/LevelSettingsView';
 import { PlatformAuditView } from './components/pc/PlatformAuditView';
+import { SystemLogsView } from './components/pc/SystemLogsView';
 import { MobileAppView } from './components/mobile/MobileAppView';
 import { AddStoreModal } from './components/modals/AddStoreModal';
 import { AddAgentModal } from './components/modals/AddAgentModal';
@@ -82,6 +83,7 @@ const MainLayout: React.FC = () => {
                 {activeTab === 'policy' && <RecruitmentPolicyView />}
                 {activeTab === 'settings' && <LevelSettingsView />}
                 {activeTab === 'audit' && <PlatformAuditView />}
+                {activeTab === 'system-logs' && <SystemLogsView />}
               </div>
             </main>
           </>

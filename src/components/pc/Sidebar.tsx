@@ -10,7 +10,8 @@ import {
   ShieldCheck,
   Building,
   UserPlus,
-  PlusCircle
+  PlusCircle,
+  ScrollText
 } from 'lucide-react';
 
 export type PCNavTab =
@@ -20,7 +21,8 @@ export type PCNavTab =
   | 'settlement'
   | 'policy'
   | 'settings'
-  | 'audit';
+  | 'audit'
+  | 'system-logs';
 
 interface SidebarProps {
   activeTab: PCNavTab;
@@ -35,10 +37,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAddAgent,
   onOpenAddStore,
 }) => {
-  const { currentUser, accessibleSubAccounts, accessibleStores, deletionRequests } = useApp();
+  const { currentUser, accessibleSubAccounts, accessibleStores, deletionRequests, systemLogs } = useApp();
 
   const pendingAuditCount = deletionRequests.filter(
     r => r.status === 'pending_platform_approval'
+  ).length;
+
+  const pendingAnomalyCount = systemLogs.filter(
+    l => l.logType === 'ANOMALY' && l.status === 'FLAGGED'
   ).length;
 
   const navItems = [
@@ -64,6 +70,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: ShieldCheck,
       badge: pendingAuditCount > 0 ? `${pendingAuditCount}条待审` : null,
       highlightBadge: pendingAuditCount > 0,
+    },
+    {
+      id: 'system-logs',
+      label: '系统日志',
+      icon: ScrollText,
+      badge: pendingAnomalyCount > 0 ? `${pendingAnomalyCount}条异常` : null,
+      highlightBadge: pendingAnomalyCount > 0,
     },
   ];
 
