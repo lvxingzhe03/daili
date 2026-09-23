@@ -154,6 +154,34 @@ export interface PermissionDefinition {
   category: 'store' | 'agent' | 'finance' | 'hardware' | 'security';
 }
 
+// 费用缴纳状态: 待交 / 已交
+export type FeePaymentStatus = 'PENDING' | 'PAID';
+
+// 城市级别: 一类城市 | 二类城市 | 三类城市 | 其他城市
+export type CityTier = 'TIER_1' | 'TIER_2' | 'TIER_3' | 'TIER_OTHER';
+
+// 配货方案类型: 金牌 / 银牌 / 设备套数 / 自定义
+export type AllocationPlanType = 'GOLD' | 'SILVER' | 'DEVICES' | 'CUSTOM';
+
+// 代理政策配置 (合作费用/产品配货/年度达标福利/合作权益/推荐奖励)
+export interface AgentPolicyConfig {
+  cityTier?: CityTier; // 城市级别 (一类/二类/三类/其他)
+  cooperationFee: number; // 合作费用 (元)
+  cooperationFeeStatus: FeePaymentStatus; // 合作费用缴纳状态: 'PENDING' 待交 | 'PAID' 已交
+  depositAmount: number; // 保证金 (元)
+  depositStatus: FeePaymentStatus; // 保证金缴纳状态: 'PENDING' 待交 | 'PAID' 已交
+  productAllocation?: {
+    planType: AllocationPlanType; // 选中的方案
+    goldCount?: number; // 金牌数 (如 10 金)
+    silverCount?: number; // 银牌数 (如 20 银)
+    deviceCount?: number; // 设备套数 (如 1000 套)
+    desc?: string; // 配货说明
+  };
+  referralIncentives?: string[]; // 推荐奖励权益
+  annualTargetBenefit?: string; // 年度达标福利
+  cooperationRights?: string[]; // 合作权益
+}
+
 // Account model
 export interface UserAccount {
   id: string;
@@ -174,6 +202,7 @@ export interface UserAccount {
   commissionRate: number; // GMV percentage, e.g. 0.018 for 1.8%
   serviceFeeShareRate?: number; // Service fee pool percentage, e.g. 0.6 for 60%
   depositAmount?: number; // 保证金 (一级代理商5万, 二级代理商3万, 其他1万)
+  agentPolicy?: AgentPolicyConfig; // 代理政策 (合作费用/产品配货/年度达标福利/合作权益)
   businessSplitRules?: BusinessSplitRules; // 分业务设置分润 (到店、外卖、收银机)
   joinDate: string;
   status: 'active' | 'disabled' | 'pending_deletion';
@@ -303,6 +332,28 @@ export interface SplitOrderRecord {
   storePayoutAmount: number; // 商户实际到账
   createdAt: string;
   settleStatus: 'settled' | 'processing';
+  holographicDetail?: {
+    settlementModeText?: string; // 结算模式 (如 "到店抽成 扣点 5%")
+    channelName?: string; // 支付通道 (如 "微信支付" / "支付通道总额 (订单源)")
+    merchantAccountDesc?: string; // 如 "入账至商户银盛综合账户"
+    withheldCosts?: {
+      merchantEntryFee: number; // 商家平台入驻费
+      promotionFee: number; // 促销人员推广费
+      deliveryFee: number; // 外卖配送费
+      redPacketFee: number; // 用户红包支出
+      yinshengFee?: number; // 银盛支付费率 (截留项)
+    };
+    agentSplitDetails?: {
+      yinshengFee: number; // 银盛基准扣点费率
+      agentName?: string; // 区域代理商分润 (张三)
+      agentAmount: number;
+      secondaryAgentName?: string;
+      secondaryAgentAmount?: number;
+      partnerName?: string; // 推广合伙人分润 (李四)
+      partnerAmount: number;
+    };
+    platformNetDeposit: number; // 平台实际净存入
+  };
 }
 
 // Withdrawal Record

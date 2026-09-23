@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { HolographicSplitRouteDrawer } from './HolographicSplitRouteDrawer';
 import {
   Wallet,
   DollarSign,
@@ -15,7 +16,9 @@ import {
   Percent,
   ShieldCheck,
   HelpCircle,
-  Receipt
+  Receipt,
+  Eye,
+  Route
 } from 'lucide-react';
 
 interface SettlementViewProps {
@@ -26,6 +29,13 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
   const { currentUser, splitOrders, withdrawals, simulateOrder } = useApp();
 
   const [activeSubTab, setActiveSubTab] = useState<'orders' | 'withdrawals'>('orders');
+  const [selectedHolographicOrder, setSelectedHolographicOrder] = useState<typeof splitOrders[0] | null>(null);
+  const [isHolographicDrawerOpen, setIsHolographicDrawerOpen] = useState(false);
+
+  const handleOpenHolographicRoute = (order: typeof splitOrders[0]) => {
+    setSelectedHolographicOrder(order);
+    setIsHolographicDrawerOpen(true);
+  };
 
   const isHQ = currentUser.role === 'HEADQUARTERS';
 
@@ -178,11 +188,17 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
               </h3>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {isHQ
-                  ? '包含平台技术服务费及下属一级城市合伙、二级服务商、招商合伙人的全链路拆账'
+                  ? '包含平台技术服务费及下属一级城市合伙、二级服务商、招商合伙人的全链路拆账 · 点击行可查看资金分账全息路由'
                   : '根据权限与财务隔离要求，列表仅展示当前层级账号实际分账进账金额与银盛清算明细'}
               </p>
             </div>
             <div className="flex items-center gap-2">
+              {isHQ && (
+                <span className="text-[11px] text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 font-medium flex items-center gap-1">
+                  <Route className="w-3.5 h-3.5 text-blue-600" />
+                  点击明细可滑出账单详情与全息资金路由
+                </span>
+              )}
               <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 font-medium flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 银盛资金存管 T+1 自动清算
@@ -206,6 +222,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                     <th className="py-3 px-3 text-emerald-700">招商/拓展合伙</th>
                     <th className="py-3 px-4 text-emerald-800">商户实际到账</th>
                     <th className="py-3 px-3">银盛结算状态</th>
+                    <th className="py-3 px-3 text-center">操作</th>
                   </tr>
                 ) : (
                   /* Non-Headquarters Role-Specific Table Header (ONLY CURRENT LEVEL SPLIT AMOUNT!) */
@@ -229,12 +246,23 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                   const splitSourceDesc = getCurrentRoleSplitDesc(order);
 
                   return (
-                    <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
+                    <tr
+                      key={order.id}
+                      onClick={() => isHQ && handleOpenHolographicRoute(order)}
+                      className={`transition-colors ${
+                        isHQ
+                          ? 'hover:bg-blue-50/60 cursor-pointer group'
+                          : 'hover:bg-gray-50/80'
+                      }`}
+                      title={isHQ ? '点击查看该订单资金分账全息路由追踪' : undefined}
+                    >
                       {isHQ ? (
                         /* Headquarters Row */
                         <>
                           <td className="py-3.5 px-4">
-                            <span className="font-mono font-bold text-gray-900 block">{order.orderNo}</span>
+                            <span className="font-mono font-bold text-gray-900 group-hover:text-blue-700 transition-colors block">
+                              {order.orderNo}
+                            </span>
                             <span className="text-[10px] text-gray-400">{order.createdAt}</span>
                           </td>
                           <td className="py-3.5 px-3">
@@ -265,6 +293,20 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               银盛已分账
                             </span>
+                          </td>
+                          <td className="py-3.5 px-3 text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenHolographicRoute(order);
+                              }}
+                              className="px-2.5 py-1 bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white rounded-lg text-xs font-bold border border-blue-200 group-hover:border-blue-600 transition-all inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                              title="查看账单详情"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>账单详情</span>
+                            </button>
                           </td>
                         </>
                       ) : (
@@ -381,6 +423,13 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
           )}
         </div>
       )}
+
+      {/* Holographic Split Route Slide-over Drawer (右侧弹窗模式) */}
+      <HolographicSplitRouteDrawer
+        isOpen={isHolographicDrawerOpen}
+        onClose={() => setIsHolographicDrawerOpen(false)}
+        order={selectedHolographicOrder}
+      />
     </div>
   );
 };

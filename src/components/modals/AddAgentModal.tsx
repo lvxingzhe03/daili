@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserRole, UserAccount, PermissionKey } from '../../types';
+import { UserRole, UserAccount, PermissionKey, AgentPolicyConfig } from '../../types';
 import { CHINA_PROVINCES } from '../../data/chinaRegions';
+import { AgentPolicyEditor } from '../common/AgentPolicyEditor';
+import { getDefaultAgentPolicy } from '../../data/agentPolicyData';
 import {
   ALL_PERMISSIONS,
   PERMISSION_PRESETS,
@@ -158,6 +160,11 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   };
   const [depositAmount, setDepositAmount] = useState<number>(30000);
 
+  // 代理政策详细配置 (合作费用/保证金/产品配货/年度达标福利/合作权益/推荐奖励)
+  const [policy, setPolicy] = useState<AgentPolicyConfig>(() =>
+    getDefaultAgentPolicy(role, region, 'PAID')
+  );
+
   // Synchronize region string when cascading selections change
   useEffect(() => {
     if (!isCustomEdit) {
@@ -258,7 +265,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
   const handleRoleChange = (newRole: UserRole) => {
     setRole(newRole);
-    setDepositAmount(getDepositDefault(newRole));
+    const nextPolicy = getDefaultAgentPolicy(newRole, region, policy.cooperationFeeStatus);
+    setPolicy(nextPolicy);
+    setDepositAmount(nextPolicy.depositAmount);
     if (newRole === 'LEVEL_1') {
       setParentId('');
     } else if (newRole === 'LEVEL_2') {
@@ -333,7 +342,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       monthGMV: 0,
       storeCount: 0,
       deviceCount: 0,
-      depositAmount,
+      depositAmount: policy.depositAmount,
+      agentPolicy: policy,
       commissionRate: role === 'LEVEL_1' ? 0.018 : role === 'LEVEL_2' ? 0.006 : role === 'INVESTMENT_AGENT' ? 0.004 : 0.003,
       serviceFeeShareRate: 0.50,
       status: 'active',
@@ -679,33 +689,17 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                 </div>
               </div>
 
-              {/* Requirement 4: 保证金设置 (一级5万，二级3万，其他1万) */}
-              <div className="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200">
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-900 text-xs">
-                    <ShieldCheck className="w-4 h-4 text-amber-600" />
-                    <span>保证金</span>
-                  </div>
-                  <span className="text-[11px] text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full font-medium">
-                    {role === 'LEVEL_1' ? '一级代理商基准: 5万元' : role === 'LEVEL_2' ? '二级代理商基准: 3万元' : '其他代理/合作商基准: 1万元'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="relative flex items-center">
-                    <span className="absolute left-2.5 text-xs text-gray-500 font-semibold">¥</span>
-                    <input
-                      type="number"
-                      value={depositAmount}
-                      onChange={e => setDepositAmount(Number(e.target.value))}
-                      step={5000}
-                      min={0}
-                      className="w-40 pl-6 pr-2.5 py-1.5 border border-amber-300 rounded-lg text-xs bg-white font-bold text-amber-800 focus:ring-2 focus:ring-amber-500 focus:outline-none"
-                    />
-                  </div>
-                  <span className="text-gray-500 text-[11px]">
-                    元 (一级代理商5万，二级代理商3万，其他为1万；合规履约保障金)
-                  </span>
-                </div>
+              {/* 代理政策配置 (合作费用/保证金/产品配货/年度达标福利/合作权益/推荐奖励) */}
+              <div className="pt-1">
+                <AgentPolicyEditor
+                  role={role}
+                  region={region}
+                  policy={policy}
+                  onChange={updated => {
+                    setPolicy(updated);
+                    setDepositAmount(updated.depositAmount);
+                  }}
+                />
               </div>
             </div>
           )}

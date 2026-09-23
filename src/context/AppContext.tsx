@@ -14,7 +14,8 @@ import {
   UnifiedAuditItem,
   AuditCategory,
   SystemLogItem,
-  CustomMenuItem
+  CustomMenuItem,
+  AgentPolicyConfig
 } from '../types';
 import {
   initialAccounts,
@@ -79,6 +80,8 @@ interface AppContextType {
       newParentName?: string;
       newRegion?: string;
       newCommissionRate?: number;
+      depositAmount?: number;
+      agentPolicy?: AgentPolicyConfig;
       reason?: string;
     }
   ) => void;
@@ -321,6 +324,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       newParentName?: string;
       newRegion?: string;
       newCommissionRate?: number;
+      depositAmount?: number;
+      agentPolicy?: AgentPolicyConfig;
       reason?: string;
     }
   ) => {
@@ -342,6 +347,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             region: updates.newRegion || a.region,
             commissionRate:
               updates.newCommissionRate !== undefined ? updates.newCommissionRate : a.commissionRate,
+            depositAmount:
+              updates.depositAmount !== undefined ? updates.depositAmount : a.depositAmount,
+            agentPolicy:
+              updates.agentPolicy !== undefined ? updates.agentPolicy : a.agentPolicy,
           };
         }
         // Sub-operators update prefix

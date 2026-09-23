@@ -610,6 +610,42 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                       <span className="text-red-500 font-normal">不可分账</span>
                     )}
                   </span>
+                  {agent.role !== 'HEADQUARTERS' && (
+                    <>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        合作费:{' '}
+                        <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>
+                          ¥{((agent.agentPolicy?.cooperationFee ?? (agent.role === 'LEVEL_1' ? 600000 : agent.role === 'LEVEL_2' ? 100000 : 30000)) / 10000).toFixed(0)}万
+                        </strong>
+                        <span
+                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                            (agent.agentPolicy?.cooperationFeeStatus || 'PAID') === 'PAID'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
+                        >
+                          {(agent.agentPolicy?.cooperationFeeStatus || 'PAID') === 'PAID' ? '已交' : '待交'}
+                        </span>
+                      </span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        保证金:{' '}
+                        <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>
+                          ¥{((agent.depositAmount ?? (agent.role === 'LEVEL_1' ? 50000 : agent.role === 'LEVEL_2' ? 30000 : 10000)) / 10000).toFixed(0)}万
+                        </strong>
+                        <span
+                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                            (agent.agentPolicy?.depositStatus || 'PAID') === 'PAID'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
+                        >
+                          {(agent.agentPolicy?.depositStatus || 'PAID') === 'PAID' ? '已交' : '待交'}
+                        </span>
+                      </span>
+                    </>
+                  )}
                   {hasChildren && (
                     <span
                       className={`px-2 py-0.2 rounded text-[10px] font-bold ${

@@ -194,6 +194,32 @@ export const initialAccounts: UserAccount[] = [
     deviceCount: 820,
     commissionRate: 0.018, // 1.8% GMV
     serviceFeeShareRate: 0.60, // 60% 扣点分成
+    depositAmount: 50000,
+    agentPolicy: {
+      cityTier: 'TIER_1',
+      cooperationFee: 600000,
+      cooperationFeeStatus: 'PAID',
+      depositAmount: 50000,
+      depositStatus: 'PAID',
+      productAllocation: {
+        planType: 'GOLD',
+        goldCount: 10,
+        deviceCount: 1000,
+        desc: '10 金 (价值 80 万)',
+      },
+      referralIncentives: [
+        '1. 成功推荐一类城市合伙人，获 20%/名奖励',
+        '2. 成功推荐二类城市合伙人，获 18%/名奖励',
+        '3. 成功推荐三类城市合伙人，获 16%/名奖励',
+        '4. 成功推荐其他城市合伙人，获 10%/名奖励',
+        '5. 成功推荐金/银牌服务商，获 0.5 万/名奖励',
+      ],
+      annualTargetBenefit: '年销售≥3000 万: 免下年 80%合作费',
+      cooperationRights: [
+        '享 1 年区域经销权、区域招商权、品牌许可权、培训扶持权益',
+        '面向一、二类城市合伙人，总部将拿出 10-30%合作费用进行区域专属广告投流，助力成交',
+      ],
+    },
     businessSplitRules: defaultBusinessSplitRules,
     yinshengStatus: 'PASSED',
     yinshengMerchantNo: 'YS888800138001',
@@ -275,6 +301,32 @@ export const initialAccounts: UserAccount[] = [
     deviceCount: 560,
     commissionRate: 0.018,
     serviceFeeShareRate: 0.60,
+    depositAmount: 50000,
+    agentPolicy: {
+      cityTier: 'TIER_1',
+      cooperationFee: 600000,
+      cooperationFeeStatus: 'PAID',
+      depositAmount: 50000,
+      depositStatus: 'PAID',
+      productAllocation: {
+        planType: 'GOLD',
+        goldCount: 10,
+        deviceCount: 1000,
+        desc: '10 金 (价值 80 万)',
+      },
+      referralIncentives: [
+        '1. 成功推荐一类城市合伙人，获 20%/名奖励',
+        '2. 成功推荐二类城市合伙人，获 18%/名奖励',
+        '3. 成功推荐三类城市合伙人，获 16%/名奖励',
+        '4. 成功推荐其他城市合伙人，获 10%/名奖励',
+        '5. 成功推荐金/银牌服务商，获 0.5 万/名奖励',
+      ],
+      annualTargetBenefit: '年销售≥3000 万: 免下年 80%合作费',
+      cooperationRights: [
+        '享 1 年区域经销权、区域招商权、品牌许可权、培训扶持权益',
+        '面向一、二类城市合伙人，总部将拿出 10-30%合作费用进行区域专属广告投流，助力成交',
+      ],
+    },
     businessSplitRules: defaultBusinessSplitRules,
     yinshengStatus: 'PASSED',
     yinshengMerchantNo: 'YS888800139002',
@@ -321,6 +373,31 @@ export const initialAccounts: UserAccount[] = [
     deviceCount: 410,
     commissionRate: 0.006, // 0.6% GMV
     serviceFeeShareRate: 0.20, // 20% 扣点分成
+    depositAmount: 30000,
+    agentPolicy: {
+      cooperationFee: 100000,
+      cooperationFeeStatus: 'PAID',
+      depositAmount: 30000,
+      depositStatus: 'PAID',
+      productAllocation: {
+        planType: 'CUSTOM',
+        deviceCount: 200,
+        desc: '2 金 (价值 16 万) 或 4 银 (价值 16 万) 或 200 套设备',
+      },
+      referralIncentives: [
+        '1. 成功推荐一类城市合伙人，获 20%/名奖励',
+        '2. 成功推荐二类城市合伙人，获 18%/名奖励',
+        '3. 成功推荐三类城市合伙人，获 16%/名奖励',
+        '4. 成功推荐其他城市合伙人，获 10%/名奖励',
+        '5. 成功推荐金/银牌服务商，获 0.5 万/名奖励',
+      ],
+      annualTargetBenefit: '年销售≥150 万: 免下年 80%运营维护费',
+      cooperationRights: [
+        '享所辖商圈独家运营权与商户维护分润收益',
+        '总部提供本地商圈投流扶持与运维物料支持',
+        '享 1 年区域经销权、品牌许可权、培训扶持权益',
+      ],
+    },
     businessSplitRules: {
       dineIn: {
         settlementType: 'GUARANTEED',
@@ -988,6 +1065,44 @@ export const initialStores: StoreMerchant[] = [
 ];
 
 export const initialSplitOrders: SplitOrderRecord[] = [
+  {
+    id: 'ord_kfc_01',
+    orderNo: 'DD992839920192',
+    storeId: 'store_101',
+    storeName: '肯德基 (高新万达店)',
+    businessType: 'DINE_IN',
+    orderAmount: 100.0,
+    serviceFee: 33.0,
+    platformAmount: 11.76,
+    level1Amount: 5.0,
+    level2Amount: 0.0,
+    partnerAmount: 3.0,
+    storePayoutAmount: 67.0,
+    createdAt: '2023-10-24 14:00:25',
+    settleStatus: 'settled',
+    holographicDetail: {
+      settlementModeText: '到店抽成 扣点 5%',
+      channelName: '支付通道总额 (订单源)',
+      merchantAccountDesc: '入账至商户银盛综合账户',
+      withheldCosts: {
+        merchantEntryFee: 1.0,
+        promotionFee: 2.0,
+        deliveryFee: 5.0,
+        redPacketFee: 5.0,
+        yinshengFee: 0.24,
+      },
+      agentSplitDetails: {
+        yinshengFee: 0.24,
+        agentName: '深圳福田总代 (深圳市华盛代理运营中心)',
+        agentAmount: 5.0,
+        secondaryAgentName: '南山智联餐饮服务商',
+        secondaryAgentAmount: 0.0,
+        partnerName: '陈拓客 (金牌招商代理)',
+        partnerAmount: 3.0,
+      },
+      platformNetDeposit: 11.76,
+    },
+  },
   {
     id: 'ord_901',
     orderNo: 'PJL-20260826-8801',

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserAccount, UserRole } from '../../types';
+import { UserAccount, UserRole, AgentPolicyConfig } from '../../types';
 import { CHINA_PROVINCES } from '../../data/chinaRegions';
+import { AgentPolicyEditor } from '../common/AgentPolicyEditor';
+import { getDefaultAgentPolicy } from '../../data/agentPolicyData';
 import {
   X,
   Layers,
@@ -156,6 +158,11 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
+  // 代理政策配置 (合作费用/保证金/产品配货/年度达标福利/合作权益/推荐奖励)
+  const [policy, setPolicy] = useState<AgentPolicyConfig>(() =>
+    agent?.agentPolicy || getDefaultAgentPolicy(agent?.role || 'LEVEL_1', agent?.region || '广东省·深圳市·南山区', 'PAID')
+  );
+
   // Nationwide cascade region selection (省/市/区/街道)
   const [selectedProvince, setSelectedProvince] = useState('广东省');
   const [selectedCity, setSelectedCity] = useState('深圳市');
@@ -190,6 +197,13 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
       // Parse existing agent.region into province, city, district, street
       const rawRegion = agent.region || '广东省·深圳市·南山区';
       setRegion(rawRegion);
+
+      // Initialize policy from agent or default
+      setPolicy(
+        agent.agentPolicy ||
+        getDefaultAgentPolicy(agent.role, rawRegion, 'PAID')
+      );
+
       const parts = rawRegion.split(/[·/ -]/).map(s => s.trim()).filter(Boolean);
       const provName = parts[0] || '广东省';
       const matchedProv = CHINA_PROVINCES.find(p => p.name.includes(provName) || provName.includes(p.name));
@@ -300,6 +314,8 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   const handleRoleChange = (newRole: UserRole) => {
     setTargetRole(newRole);
     setLevelName(ROLE_CONFIG[newRole].defaultLevelName);
+    const nextPolicy = getDefaultAgentPolicy(newRole, region, policy.cooperationFeeStatus);
+    setPolicy(nextPolicy);
 
     if (newRole === 'LEVEL_1') {
       setParentId(hqAccount.id);
@@ -372,6 +388,8 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
         newParentId: parentId,
         newParentName: parentName,
         newRegion: region.trim() || agent.region,
+        depositAmount: policy.depositAmount,
+        agentPolicy: policy,
         reason: reason.trim(),
       });
 
@@ -514,8 +532,8 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                     </div>
 
                     <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-500 font-mono">
-                      <span>保证金要求: ¥{(config.recommendedDeposit / 10000).toFixed(0)}万</span>
-                      <span className="text-gray-400">标准加盟保障</span>
+                      <span>合作费: ¥{r === 'LEVEL_1' ? '10~60' : r === 'LEVEL_2' ? '10' : r === 'INVESTMENT_AGENT' ? '3' : '1'}万</span>
+                      <span>保证金: ¥{(config.recommendedDeposit / 10000).toFixed(0)}万</span>
                     </div>
                   </button>
                 );
@@ -734,6 +752,16 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                 />
               </div>
             )}
+          </div>
+
+          {/* 代理政策与权益配置 (合作费用/保证金/产品配货/年度达标福利/合作权益/推荐奖励) */}
+          <div className="pt-1">
+            <AgentPolicyEditor
+              role={targetRole}
+              region={region}
+              policy={policy}
+              onChange={updated => setPolicy(updated)}
+            />
           </div>
 
           {/* Adjustment Reason & Preset Tags */}
