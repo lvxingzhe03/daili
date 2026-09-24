@@ -369,7 +369,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   const newRank = getHierarchyRank(targetRole);
 
   let directionText = '平级调整';
-  let directionColor = 'text-blue-700 bg-blue-50 border-blue-200';
+  let directionColor = 'text-gray-700 bg-gray-100 border-gray-200';
   let DirectionIcon = GitFork;
 
   if (newRank > oldRank) {
@@ -427,15 +427,15 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
         }`}
       >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/80">
+        <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shadow-inner">
+            <div className="w-10 h-10 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center border border-gray-200">
               <Layers className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-gray-900">编辑代理层级</h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700 border border-purple-200">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 border border-gray-200">
                   平台总部特权
                 </span>
               </div>
@@ -454,7 +454,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
         </div>
 
         {/* Modal Content */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           {successMessage && (
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 flex items-center gap-2.5 font-bold animate-in fade-in">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -463,15 +463,15 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
           )}
 
           {/* Current Agent Info Card */}
-          <div className="bg-gradient-to-br from-slate-50 to-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-gray-500 font-medium">当前主体机构</span>
               <span className="font-bold text-gray-900 text-sm">{agent.name}</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-gray-200/80 text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-gray-200 text-[11px]">
               <div>
                 <span className="text-gray-400 block">当前层级</span>
-                <span className="font-bold text-indigo-700">{agent.levelName}</span>
+                <span className="font-bold text-gray-900">{agent.levelName}</span>
               </div>
               <div>
                 <span className="text-gray-400 block">直属上级</span>
@@ -511,32 +511,34 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                     onClick={() => handleRoleChange(r)}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between ${
                       isSelected
-                        ? 'border-indigo-600 bg-indigo-50/70 shadow-xs ring-2 ring-indigo-500/20'
-                        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50'
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 text-gray-700'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+                        <span className={`font-bold text-xs flex items-center gap-1.5 ${isSelected ? 'text-white' : 'text-gray-900'}`}>
                           {config.name}
                           {isCurrent && (
-                            <span className="text-[10px] font-normal text-gray-400 bg-gray-100 px-1 rounded">
+                            <span className={`text-[10px] font-normal px-1 rounded ${isSelected ? 'bg-slate-800 text-gray-300' : 'bg-gray-100 text-gray-500'}`}>
                               当前
                             </span>
                           )}
                         </span>
                         {isSelected && (
-                          <span className="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                          <span className="w-4 h-4 rounded-full bg-white text-slate-900 flex items-center justify-center font-bold">
                             <Check className="w-2.5 h-2.5 stroke-[3]" />
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-gray-500 line-clamp-2 leading-relaxed">
+                      <p className={`text-[11px] line-clamp-2 leading-relaxed ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
                         {config.description}
                       </p>
                     </div>
 
-                    <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-500 font-mono">
+                    <div className={`mt-2.5 pt-2 border-t flex items-center justify-between text-[10px] font-mono ${
+                      isSelected ? 'border-slate-800 text-gray-300' : 'border-gray-100 text-gray-500'
+                    }`}>
                       <span>合作费: ¥{r === 'LEVEL_1' ? '10~60' : r === 'LEVEL_2' ? '10' : r === 'INVESTMENT_AGENT' ? '3' : '1'}万</span>
                       <span>保证金: ¥{(config.recommendedDeposit / 10000).toFixed(0)}万</span>
                     </div>
@@ -547,14 +549,14 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
           </div>
 
           {/* Superior Selection (Upper-level Agent / Parent) */}
-          <div className="bg-gray-50/80 border border-gray-200 rounded-xl p-3.5 space-y-3">
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <label className="font-bold text-gray-800 text-xs flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                <Building2 className="w-3.5 h-3.5 text-gray-600" />
                 <span>调整后直属上级机构</span>
               </label>
               {targetRole === 'LEVEL_1' && (
-                <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">
+                <span className="text-[10px] text-gray-700 bg-white border border-gray-200 px-2 py-0.5 rounded-md font-semibold">
                   总部直管 (无需中间层)
                 </span>
               )}
@@ -564,7 +566,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
               <div className="p-2.5 bg-white border border-gray-200 rounded-lg text-gray-700 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  <span className="font-bold">{hqAccount.name}</span>
+                  <span className="font-bold text-gray-900">{hqAccount.name}</span>
                 </div>
                 <span className="text-gray-400 text-[11px]">全国总控运营中心</span>
               </div>
@@ -573,7 +575,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                 <select
                   value={parentId}
                   onChange={handleParentSelect}
-                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-800 font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-hidden cursor-pointer"
+                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-800 font-medium focus:ring-1 focus:ring-slate-800 focus:border-slate-800 outline-hidden cursor-pointer"
                 >
                   {level1Agents.map(l1 => (
                     <option key={l1.id} value={l1.id}>
@@ -591,7 +593,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                 <select
                   value={parentId}
                   onChange={handleParentSelect}
-                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-800 font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-hidden cursor-pointer"
+                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-800 font-medium focus:ring-1 focus:ring-slate-800 focus:border-slate-800 outline-hidden cursor-pointer"
                 >
                   <optgroup label="一级代理商 (城市合伙人)">
                     {level1Agents.map(l1 => (
@@ -628,7 +630,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
               value={levelName}
               onChange={e => setLevelName(e.target.value)}
               required
-              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-hidden"
+              className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-1 focus:ring-slate-800 focus:border-slate-800 outline-hidden"
               placeholder="如: 一级代理商 (城市合伙人)"
             />
           </div>
@@ -637,13 +639,13 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
           <div className="border border-gray-200 rounded-xl p-3.5 bg-gray-50/50 space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="font-bold text-gray-800 text-xs flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                <MapPin className="w-3.5 h-3.5 text-gray-500" />
                 <span>授权业务区域 (省/市/区/街道与商圈)</span>
               </label>
               <button
                 type="button"
                 onClick={() => setIsCustomEdit(!isCustomEdit)}
-                className="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-gray-700 hover:text-black font-medium flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>{isCustomEdit ? '切换为省市区级联选择' : '切换为手动自定义'}</span>
@@ -659,7 +661,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                     <select
                       value={selectedProvince}
                       onChange={e => handleProvinceChange(e.target.value)}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden cursor-pointer truncate"
+                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden cursor-pointer truncate"
                     >
                       {CHINA_PROVINCES.map(p => (
                         <option key={p.name} value={p.name}>
@@ -675,7 +677,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                     <select
                       value={selectedCity}
                       onChange={e => handleCityChange(e.target.value)}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden cursor-pointer truncate"
+                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden cursor-pointer truncate"
                     >
                       <option value="不选">不选</option>
                       {availableCities.map(c => (
@@ -693,7 +695,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                       value={selectedDistrict}
                       onChange={e => handleDistrictChange(e.target.value)}
                       disabled={selectedCity === '不选'}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
+                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
                     >
                       <option value="不选">不选</option>
                       {availableDistricts.map(d => (
@@ -711,7 +713,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                       value={selectedStreetCircle}
                       onChange={e => handleStreetCircleChange(e.target.value)}
                       disabled={selectedCity === '不选' || selectedDistrict === '不选'}
-                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
+                      className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
                     >
                       <option value="不选">不选</option>
                       {availableStreetCircles.map(s => (
@@ -731,15 +733,15 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                       placeholder="请输入具体的街道或商圈名称 (例如: 科技园中区 / 万象天地商圈)"
                       value={customStreetCircle}
                       onChange={e => setCustomStreetCircle(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-indigo-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                      className="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden"
                     />
                   </div>
                 )}
 
                 {/* Selected Preview Badge */}
-                <div className="flex items-center justify-between bg-indigo-50/60 px-3 py-2 rounded-lg border border-indigo-100 text-xs">
+                <div className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg border border-gray-200 text-xs">
                   <span className="text-gray-700">
-                    当前选定授权业务区域：<strong className="text-indigo-700 font-bold">{region}</strong>
+                    当前选定授权业务区域：<strong className="text-gray-900 font-bold">{region}</strong>
                   </span>
                   <span className="text-[11px] text-gray-400 hidden sm:inline">
                     支持全国精细化到省市区及街道商圈
@@ -753,7 +755,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                   value={region}
                   onChange={e => setRegion(e.target.value)}
                   placeholder="例如: 广东省·深圳市·南山区·粤海街道/高新科技园商圈"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden"
                 />
               </div>
             )}
@@ -778,7 +780,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
               rows={2}
               value={reason}
               onChange={e => setReason(e.target.value)}
-              className="w-full bg-white border border-gray-300 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-hidden resize-none"
+              className="w-full bg-white border border-gray-300 rounded-lg p-2.5 text-xs focus:ring-1 focus:ring-slate-800 focus:border-slate-800 outline-hidden resize-none"
               placeholder="请输入层级调整的原因说明..."
             />
             <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
@@ -797,12 +799,12 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
           </div>
 
           {/* Impact Analysis Warning */}
-          <div className="p-3 bg-amber-50/90 border border-amber-200 rounded-xl text-amber-800 text-[11px] space-y-1">
-            <div className="font-bold flex items-center gap-1 text-amber-900">
-              <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+          <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-700 text-[11px] space-y-1">
+            <div className="font-bold flex items-center gap-1 text-gray-900">
+              <AlertCircle className="w-3.5 h-3.5 text-gray-600 shrink-0" />
               <span>层级调整规则与平台影响提示</span>
             </div>
-            <ul className="list-disc pl-4 space-y-0.5 text-amber-800/90 text-[10px]">
+            <ul className="list-disc pl-4 space-y-0.5 text-gray-600 text-[10px]">
               <li>
                 <strong>升为一级代理商</strong>：脱离原上级，受总部直管；名下所有已签约门店与下级合伙人完整平移保留。
               </li>
@@ -816,20 +818,20 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2.5">
+          <div className="pt-3 border-t border-gray-200 flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition-colors cursor-pointer"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white hover:bg-gray-100 text-gray-700 font-medium rounded-lg border border-gray-300 transition-colors cursor-pointer"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+              className="px-4 sm:px-6 py-1.5 sm:py-2 bg-slate-900 hover:bg-black text-white font-bold rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
-              <Sparkles className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4" />
               <span>{isSubmitting ? '保存生效中...' : '确认变更层级'}</span>
             </button>
           </div>

@@ -323,8 +323,8 @@ export const INITIAL_LEVEL_RULE_CONFIGS: LevelRuleConfig[] = [
     canSetCommission: false,
     yinshengRequirement: '进件通过后方可激活分润',
     canDeleteStore: '需提交平台总部审批',
-    themeBorder: 'border-l-4 border-l-emerald-500',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    themeBorder: 'border-l-4 border-l-rose-500',
+    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
     defaultPolicy: {
       cooperationFee: 30000,
       depositAmount: 10000,

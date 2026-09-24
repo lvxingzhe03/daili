@@ -366,7 +366,11 @@ export interface StoreMerchant {
   yinshengStatus?: YinshengStatus; // 'NOT_SUBMITTED' | 'AUDITING' | 'PASSED' | 'REJECTED'
   yinshengMerchantNo?: string; // 银盛特约商户号 (如 YS98202488102)
   yinshengData?: YinshengOnboardingData;
+  // 平台毛收入低于分账总额时的分润规则
+  deficitSplitPolicy?: DeficitSplitPolicy;
 }
+
+export type DeficitSplitPolicy = 'PRIORITY_UPPER' | 'PRIORITY_LOWER' | 'NONE' | 'ALL';
 
 // Settlement Transaction / Order Split breakdown
 export interface SplitOrderRecord {
@@ -378,12 +382,15 @@ export interface SplitOrderRecord {
   orderAmount: number; // 订单总金额 (GMV)
   serviceFee: number; // 门店扣点服务费 (例如 3% -> 3.00)
   platformAmount: number; // 平台抽成
-  level1Amount: number; // 一级所得
-  level2Amount: number; // 二级所得
-  partnerAmount: number; // 招商代理/合作伙伴所得
-  storePayoutAmount: number; // 商户实际到账
+  level1Amount: number; // 一级代理商 (城市合伙人)
+  level2Amount: number; // 二级代理商 (区域服务商)
+  partnerAmount: number; // 招商代理 (专业拓店合伙人)
+  channelPartnerAmount?: number; // 合作伙伴 (渠道BD/转介绍)
+  storePayoutAmount: number; // 终端门店应结款
   createdAt: string;
+  splitTime?: string; // 分账时间
   settleStatus: 'settled' | 'processing';
+  splitChannel?: '银盛已分账' | '拼就乐已分账'; // 结算状态: 银盛已分账 / 拼就乐已分账
   holographicDetail?: {
     settlementModeText?: string; // 结算模式 (如 "到店抽成 扣点 5%")
     channelName?: string; // 支付通道 (如 "微信支付" / "支付通道总额 (订单源)")

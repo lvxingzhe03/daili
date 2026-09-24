@@ -18,6 +18,7 @@ import {
   AgentPolicyConfig,
   LevelRuleConfig,
   FeePaymentStatus,
+  DeficitSplitPolicy,
 } from '../types';
 import {
   initialAccounts,
@@ -25,7 +26,8 @@ import {
   initialSplitOrders,
   initialDeletionRequests,
   initialUnifiedAudits,
-  initialSystemLogs
+  initialSystemLogs,
+  initialWithdrawals
 } from '../data/mockData';
 import { INITIAL_MENU_TREE } from '../data/defaultMenuTree';
 import { INITIAL_LEVEL_RULE_CONFIGS, getDefaultAgentPolicy } from '../data/agentPolicyData';
@@ -104,6 +106,7 @@ interface AppContextType {
     splitModel?: 'GMV_PERCENTAGE' | 'SERVICE_FEE_SHARE';
     businessSplitRules?: BusinessSplitRules;
     splitBeneficiaries?: StoreBeneficiarySplit[];
+    deficitSplitPolicy?: DeficitSplitPolicy;
   }) => void;
   updateStoreSplitBeneficiaries: (storeId: string, beneficiaries: StoreBeneficiarySplit[]) => void;
 
@@ -168,7 +171,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [splitOrders, setSplitOrders] = useState<SplitOrderRecord[]>(initialSplitOrders);
   const [deletionRequests, setDeletionRequests] = useState<DeletionAuditRequest[]>(initialDeletionRequests);
   const [unifiedAudits, setUnifiedAudits] = useState<UnifiedAuditItem[]>(initialUnifiedAudits);
-  const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>([]);
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>(initialWithdrawals);
   const [systemLogs, setSystemLogs] = useState<SystemLogItem[]>(initialSystemLogs);
   const [customMenuTree, setCustomMenuTree] = useState<CustomMenuItem[]>(() => {
     try {
@@ -617,6 +620,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       splitModel?: 'GMV_PERCENTAGE' | 'SERVICE_FEE_SHARE';
       businessSplitRules?: BusinessSplitRules;
       splitBeneficiaries?: StoreBeneficiarySplit[];
+      deficitSplitPolicy?: DeficitSplitPolicy;
     }
   ) => {
     setStores(prev => prev.map(s => {
@@ -627,6 +631,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           splitModel: config.splitModel || s.splitModel || 'GMV_PERCENTAGE',
           businessSplitRules: config.businessSplitRules || s.businessSplitRules,
           splitBeneficiaries: config.splitBeneficiaries || s.splitBeneficiaries,
+          deficitSplitPolicy: config.deficitSplitPolicy !== undefined ? config.deficitSplitPolicy : (s.deficitSplitPolicy || 'PRIORITY_UPPER'),
         };
       }
       return s;
@@ -1128,8 +1133,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const platformAmt = +(orderAmt * randomStore.platformRate).toFixed(2);
     const l1Amt = +(orderAmt * randomStore.level1Rate).toFixed(2);
     const l2Amt = +(orderAmt * (randomStore.level2Rate || 0)).toFixed(2);
-    const partnerAmt = +(orderAmt * (randomStore.partnerRate || 0)).toFixed(2);
+    const partnerAmt = +(orderAmt * (randomStore.partnerRate || 0.004) * 0.65).toFixed(2);
+    const channelPartnerAmt = +(orderAmt * (randomStore.partnerRate || 0.004) * 0.35).toFixed(2);
     const merchantPayout = +(orderAmt - fee).toFixed(2);
+    const randomSplitChannel = Math.random() > 0.4 ? '银盛已分账' : '拼就乐已分账';
+
+    const now = new Date();
+    const createdAtStr = now.toLocaleString('zh-CN', { hour12: false });
+    const splitTimeStr = new Date(now.getTime() + 12000).toLocaleString('zh-CN', { hour12: false });
 
     const newOrder: SplitOrderRecord = {
       id: `ord_${Date.now().toString().slice(-4)}`,
@@ -1142,9 +1153,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       level1Amount: l1Amt,
       level2Amount: l2Amt,
       partnerAmount: partnerAmt,
+      channelPartnerAmount: channelPartnerAmt,
       storePayoutAmount: merchantPayout,
-      createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      createdAt: createdAtStr,
+      splitTime: splitTimeStr,
       settleStatus: 'settled',
+      splitChannel: randomSplitChannel,
     };
 
     setSplitOrders(prev => [newOrder, ...prev.slice(0, 29)]);

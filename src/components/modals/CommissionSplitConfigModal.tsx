@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { StoreMerchant, StoreBeneficiarySplit, UserRole, OrderScopeType } from '../../types';
+import { StoreMerchant, StoreBeneficiarySplit, UserRole, OrderScopeType, DeficitSplitPolicy } from '../../types';
 import { defaultStoreBeneficiaries } from '../../data/mockData';
 import {
   X,
@@ -26,6 +26,33 @@ import {
   ShieldAlert
 } from 'lucide-react';
 
+export const DEFICIT_POLICY_OPTIONS: {
+  value: DeficitSplitPolicy;
+  label: string;
+  desc: string;
+}[] = [
+  {
+    value: 'PRIORITY_UPPER',
+    label: '优先分上级',
+    desc: '当平台毛收入不足时，按层级由顶向下（平台总部、一级代理商）优先足额分配并完成出款。',
+  },
+  {
+    value: 'PRIORITY_LOWER',
+    label: '优先分下级',
+    desc: '当平台毛收入不足时，按层级由底向上（终端拓店合伙人、二级区域服务商）优先足额分配。',
+  },
+  {
+    value: 'NONE',
+    label: '都不分账',
+    desc: '当平台毛收入低于分账总额时，触发系统风控挂起，各参与方均暂不执行自动分账，等待平台人工核验。',
+  },
+  {
+    value: 'ALL',
+    label: '都分账',
+    desc: '允许由平台先行垫付差额资金缺口，所有参与层级均按原设定比例正常足额分账出款。',
+  },
+];
+
 interface CommissionSplitConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -41,10 +68,14 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
   const isMobile = viewMode === 'MOBILE';
 
   const [beneficiaries, setBeneficiaries] = useState<StoreBeneficiarySplit[]>([]);
-  const [activeTab, setActiveTab] = useState<'beneficiaries' | 'simulator'>('beneficiaries');
   // Sub-tab: 'ALL' to view all parties, or specific party id
   const [selectedPartyId, setSelectedPartyId] = useState<string>('ALL');
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  // Split rule modal state (Platform Headquarters only)
+  const [isRuleSettingsOpen, setIsRuleSettingsOpen] = useState(false);
+  const [selectedPolicy, setSelectedPolicy] = useState<DeficitSplitPolicy>('PRIORITY_UPPER');
+  const [policySavedToast, setPolicySavedToast] = useState(false);
 
   // Deletion audit state
   const [deleteAuditTarget, setDeleteAuditTarget] = useState<StoreBeneficiarySplit | null>(null);
@@ -56,14 +87,6 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const [customRoleName, setCustomRoleName] = useState<string>('二级代理商');
   const [customRoleType, setCustomRoleType] = useState<UserRole>('LEVEL_2');
-
-  // Simulator state
-  const [simDineInOrders, setSimDineInOrders] = useState<number>(50);
-  const [simDineInGMV, setSimDineInGMV] = useState<number>(3000);
-  const [simDineInDirectGMV, setSimDineInDirectGMV] = useState<number>(2000);
-  const [simTakeawayPortions, setSimTakeawayPortions] = useState<number>(80);
-  const [simTakeawayDirectGMV, setSimTakeawayDirectGMV] = useState<number>(1500);
-  const [simCashierGMV, setSimCashierGMV] = useState<number>(5000);
 
   // Synchronize beneficiaries when store or modal open state changes
   useEffect(() => {
@@ -77,6 +100,9 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
       setSavedSuccess(false);
       setIsAddingBeneficiary(false);
       setSelectedAgentId('');
+      setSelectedPolicy(store.deficitSplitPolicy || 'PRIORITY_UPPER');
+      setIsRuleSettingsOpen(false);
+      setPolicySavedToast(false);
     }
   }, [isOpen, store]);
 
@@ -238,6 +264,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     e.preventDefault();
     updateStoreSplitConfig(store.id, {
       splitBeneficiaries: beneficiaries,
+      deficitSplitPolicy: selectedPolicy,
     });
     setSavedSuccess(true);
     setTimeout(() => {
@@ -246,50 +273,16 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     }, 1200);
   };
 
-  // Calculation logic for simulator
-  const calculateBeneficiaryEarnings = (b: StoreBeneficiarySplit) => {
-    let dineInLotteryAmt = 0;
-    if (b.dineIn.calcMode === 'ORDER_FIXED') {
-      dineInLotteryAmt = simDineInOrders * b.dineIn.value;
-    } else if (b.dineIn.calcMode === 'PORTION_FIXED') {
-      dineInLotteryAmt = simDineInOrders * b.dineIn.value;
-    } else {
-      dineInLotteryAmt = (simDineInGMV * b.dineIn.value) / 100;
-    }
-    let dineInDirectAmt = 0;
-    if (b.dineIn.orderScope === 'LOTTERY_AND_DIRECT') {
-      dineInDirectAmt = (simDineInDirectGMV * (b.dineIn.directValue ?? 0)) / 100;
-    }
-    const dineInAmt = dineInLotteryAmt + dineInDirectAmt;
-
-    let takeawayLotteryAmt = 0;
-    if (b.takeaway.calcMode === 'PORTION_FIXED') {
-      takeawayLotteryAmt = simTakeawayPortions * b.takeaway.value;
-    } else if (b.takeaway.calcMode === 'ORDER_FIXED') {
-      takeawayLotteryAmt = Math.round(simTakeawayPortions / 2) * b.takeaway.value;
-    } else {
-      takeawayLotteryAmt = (simTakeawayPortions * 35 * b.takeaway.value) / 100;
-    }
-    let takeawayDirectAmt = 0;
-    if (b.takeaway.orderScope === 'LOTTERY_AND_DIRECT') {
-      takeawayDirectAmt = (simTakeawayDirectGMV * (b.takeaway.directValue ?? 0)) / 100;
-    }
-    const takeawayAmt = takeawayLotteryAmt + takeawayDirectAmt;
-
-    const cashierProfitPool = simCashierGMV * 0.006;
-    const cashierAmt = (cashierProfitPool * b.cashier.value) / 100;
-
-    const total = dineInAmt + takeawayAmt + cashierAmt;
-    return {
-      dineInAmt: +dineInAmt.toFixed(2),
-      dineInLotteryAmt: +dineInLotteryAmt.toFixed(2),
-      dineInDirectAmt: +dineInDirectAmt.toFixed(2),
-      takeawayAmt: +takeawayAmt.toFixed(2),
-      takeawayLotteryAmt: +takeawayLotteryAmt.toFixed(2),
-      takeawayDirectAmt: +takeawayDirectAmt.toFixed(2),
-      cashierAmt: +cashierAmt.toFixed(2),
-      total: +total.toFixed(2),
-    };
+  // Save policy directly from submodal
+  const handleSavePolicy = () => {
+    updateStoreSplitConfig(store.id, {
+      deficitSplitPolicy: selectedPolicy,
+    });
+    setPolicySavedToast(true);
+    setIsRuleSettingsOpen(false);
+    setTimeout(() => {
+      setPolicySavedToast(false);
+    }, 3000);
   };
 
   // Helper to format rule summary text
@@ -392,118 +385,95 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
             </div>
           </div>
 
-          {/* Top View Mode Controls */}
+          {/* Top Controls: Platform Admin exclusive "分润规则设置" button */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center bg-white p-0.5 rounded-lg border border-slate-200 text-xs">
+            {currentUser.role === 'HEADQUARTERS' && (
               <button
                 type="button"
-                onClick={() => setActiveTab('beneficiaries')}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  activeTab === 'beneficiaries'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                onClick={() => setIsRuleSettingsOpen(true)}
+                className="px-3 py-1.5 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+                title="平台管理员专享权限：设置当平台毛收入低于分账总额时的分润规则"
               >
-                分润规则配置
+                <Sliders className="w-3.5 h-3.5 text-purple-600" />
+                <span>分润规则设置</span>
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-purple-600 text-white">
+                  {DEFICIT_POLICY_OPTIONS.find(o => o.value === selectedPolicy)?.label || '优先分上级'}
+                </span>
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('simulator')}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-colors flex items-center gap-1.5 ${
-                  activeTab === 'simulator'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Calculator className="w-3.5 h-3.5" />
-                <span>测算收益</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleResetDefault}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-medium flex items-center gap-1 transition-colors"
-              title="重置为系统预设标准三级分润"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden sm:inline">恢复模版</span>
-            </button>
+            )}
           </div>
         </div>
 
         {/* Beneficiary Party Selector (全新胶囊分段形式，彻底杜绝滚动条) */}
-        {activeTab === 'beneficiaries' && (
-          <div className="bg-white px-6 py-2.5 border-b border-slate-200">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200/70">
-                {/* 全部总览 */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedPartyId('ALL')}
-                  className={`px-3 py-1.5 text-xs rounded-md font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    selectedPartyId === 'ALL'
-                      ? 'bg-white text-slate-900 shadow-xs font-bold'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5 text-slate-500" />
-                  <span>全部总览</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      selectedPartyId === 'ALL'
-                        ? 'bg-orange-100 text-orange-700'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {beneficiaries.length}方
-                  </span>
-                </button>
-
-                {/* 各分润方胶囊选项卡 */}
-                {beneficiaries.map((b, idx) => {
-                  const isActive = selectedPartyId === b.id;
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setSelectedPartyId(b.id)}
-                      title={`${b.accountName} (${b.roleName})`}
-                      className={`px-2.5 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5 cursor-pointer ${
-                        isActive
-                          ? 'bg-white text-orange-600 shadow-xs font-bold'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-0.5">
-                        <span>第</span>
-                        <span
-                          className={`w-4 h-4 rounded text-white text-[10px] font-bold inline-flex items-center justify-center mx-0.5 ${
-                            isActive ? 'bg-orange-600' : 'bg-slate-900'
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
-                        <span>方:</span>
-                      </span>
-                      <span className="font-semibold">{b.roleName}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 添加分润方操作 */}
+        <div className="bg-white px-6 py-2.5 border-b border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200/70">
+              {/* 全部总览 */}
               <button
                 type="button"
-                onClick={() => setIsAddingBeneficiary(true)}
-                className="px-3 py-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-lg border border-dashed border-orange-300 flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                onClick={() => setSelectedPartyId('ALL')}
+                className={`px-3 py-1.5 text-xs rounded-md font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  selectedPartyId === 'ALL'
+                    ? 'bg-white text-slate-900 shadow-xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                }`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>添加分润方</span>
+                <Users className="w-3.5 h-3.5 text-slate-500" />
+                <span>全部总览</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    selectedPartyId === 'ALL'
+                      ? 'bg-orange-100 text-orange-700'
+                      : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {beneficiaries.length}方
+                </span>
               </button>
+
+              {/* 各分润方胶囊选项卡 */}
+              {beneficiaries.map((b, idx) => {
+                const isActive = selectedPartyId === b.id;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setSelectedPartyId(b.id)}
+                    title={`${b.accountName} (${b.roleName})`}
+                    className={`px-2.5 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5 cursor-pointer ${
+                      isActive
+                        ? 'bg-white text-orange-600 shadow-xs font-bold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-0.5">
+                      <span>第</span>
+                      <span
+                        className={`w-4 h-4 rounded text-white text-[10px] font-bold inline-flex items-center justify-center mx-0.5 ${
+                          isActive ? 'bg-orange-600' : 'bg-slate-900'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span>方:</span>
+                    </span>
+                    <span className="font-semibold">{b.roleName}</span>
+                  </button>
+                );
+              })}
             </div>
+
+            {/* 添加分润方操作 */}
+            <button
+              type="button"
+              onClick={() => setIsAddingBeneficiary(true)}
+              className="px-3 py-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-lg border border-dashed border-orange-300 flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>添加分润方</span>
+            </button>
           </div>
-        )}
+        </div>
 
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-slate-50/60">
@@ -530,8 +500,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
             </div>
           )}
 
-          {activeTab === 'beneficiaries' ? (
-            <div className="space-y-5">
+          <div className="space-y-5">
               {/* Add Beneficiary Panel (Clean & Uncluttered) */}
               {isAddingBeneficiary && (
                 <div className="p-4 bg-white border border-orange-200 rounded-xl shadow-xs space-y-3 animate-in fade-in">
@@ -1012,132 +981,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                 })}
               </div>
             </div>
-          ) : (
-            /* Simulator Tab (Clean & Refined) */
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                <div className="flex items-center gap-2">
-                  <Calculator className="w-4 h-4 text-orange-600" />
-                  <h4 className="font-bold text-slate-900 text-sm">
-                    {beneficiaries.length} 方收益测算模拟器
-                  </h4>
-                </div>
-                <span className="text-xs text-slate-400">输入预估单量与流水，实时计算每方预期收益</span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-                <div>
-                  <label className="block text-slate-500 font-medium mb-1">到店抽奖单量：</label>
-                  <input
-                    type="number"
-                    value={simDineInOrders}
-                    onChange={e => setSimDineInOrders(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold"
-                  />
-                  <span className="text-[10px] text-slate-400">单</span>
-                </div>
-                <div>
-                  <label className="block text-slate-500 font-medium mb-1">到店抽奖GMV：</label>
-                  <input
-                    type="number"
-                    value={simDineInGMV}
-                    onChange={e => setSimDineInGMV(Math.max(0, parseFloat(e.target.value) || 0))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold"
-                  />
-                  <span className="text-[10px] text-slate-400">元</span>
-                </div>
-                <div>
-                  <label className="block text-slate-500 font-medium mb-1">到店直购GMV：</label>
-                  <input
-                    type="number"
-                    value={simDineInDirectGMV}
-                    onChange={e => setSimDineInDirectGMV(Math.max(0, parseFloat(e.target.value) || 0))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold"
-                  />
-                  <span className="text-[10px] text-slate-400">元</span>
-                </div>
-                <div>
-                  <label className="block text-slate-500 font-medium mb-1">外卖抽奖份数：</label>
-                  <input
-                    type="number"
-                    value={simTakeawayPortions}
-                    onChange={e => setSimTakeawayPortions(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold"
-                  />
-                  <span className="text-[10px] text-slate-400">份</span>
-                </div>
-                <div>
-                  <label className="block text-slate-500 font-medium mb-1">外卖直购GMV：</label>
-                  <input
-                    type="number"
-                    value={simTakeawayDirectGMV}
-                    onChange={e => setSimTakeawayDirectGMV(Math.max(0, parseFloat(e.target.value) || 0))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold"
-                  />
-                  <span className="text-[10px] text-slate-400">元</span>
-                </div>
-                <div>
-                  <label className="block text-slate-500 font-medium mb-1">收银扫码流水：</label>
-                  <input
-                    type="number"
-                    value={simCashierGMV}
-                    onChange={e => setSimCashierGMV(Math.max(0, parseFloat(e.target.value) || 0))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold"
-                  />
-                  <span className="text-[10px] text-slate-400">元</span>
-                </div>
-              </div>
-
-              {/* Clean Results Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                    <tr>
-                      <th className="py-2.5 px-4">分润方主体 (共 {beneficiaries.length} 方)</th>
-                      <th className="py-2.5 px-3">主体角色</th>
-                      <th className="py-2.5 px-3 text-right">到店收益</th>
-                      <th className="py-2.5 px-3 text-right">外卖收益</th>
-                      <th className="py-2.5 px-3 text-right">收银收益</th>
-                      <th className="py-2.5 px-4 text-right font-bold text-orange-600">
-                        预估总收益
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {beneficiaries.map((b, idx) => {
-                      const res = calculateBeneficiaryEarnings(b);
-                      return (
-                        <tr key={b.id} className="hover:bg-slate-50/70">
-                          <td className="py-2.5 px-4 font-bold text-slate-900">
-                            <span className="inline-flex items-center gap-1.5">
-                              <span className="w-4 h-4 rounded-full bg-slate-800 text-white text-[10px] font-bold flex items-center justify-center">
-                                {idx + 1}
-                              </span>
-                              <span>{b.accountName}</span>
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 text-slate-500">{b.roleName}</td>
-                          <td className="py-2.5 px-3 text-right font-mono text-slate-700">
-                            ¥{res.dineInAmt.toFixed(2)}
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-mono text-slate-700">
-                            ¥{res.takeawayAmt.toFixed(2)}
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-mono text-slate-700">
-                            ¥{res.cashierAmt.toFixed(2)}
-                          </td>
-                          <td className="py-2.5 px-4 text-right font-mono font-bold text-orange-600 text-sm">
-                            ¥{res.total.toFixed(2)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
 
         {/* Clean Footer */}
         <div className="p-3 sm:px-6 sm:py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1281,6 +1125,123 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* 平台管理员专享：分润规则设置弹窗 */}
+      {isRuleSettingsOpen && (
+        <div className="fixed inset-0 z-60 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            {/* Header */}
+            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
+                  <Sliders className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-extrabold text-slate-900 text-sm">
+                      分润规则设置
+                    </h4>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-100 text-purple-700 border border-purple-200">
+                      平台管理员特权
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    设置商户清算时毛收入不足的兜底分配策略
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRuleSettingsOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 space-y-4 text-xs">
+              {/* 顶部文案 */}
+              <div className="flex items-center gap-2 p-3 bg-purple-50/70 border border-purple-200/80 rounded-xl text-purple-900">
+                <AlertCircle className="w-4 h-4 text-purple-600 shrink-0" />
+                <span className="text-sm font-bold">当平台毛收入低于分账总额时：</span>
+              </div>
+
+              {/* 四个单选项 */}
+              <div className="space-y-2.5">
+                {DEFICIT_POLICY_OPTIONS.map(opt => {
+                  const isChecked = selectedPolicy === opt.value;
+                  return (
+                    <label
+                      key={opt.value}
+                      className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                        isChecked
+                          ? 'bg-purple-50/80 border-purple-500 ring-2 ring-purple-200'
+                          : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="deficitSplitPolicyRadio"
+                        value={opt.value}
+                        checked={isChecked}
+                        onChange={() => setSelectedPolicy(opt.value)}
+                        className="mt-1 w-4 h-4 text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`text-xs sm:text-sm font-bold ${isChecked ? 'text-purple-950 font-extrabold' : 'text-slate-800'}`}>
+                            {opt.label}
+                          </span>
+                          {isChecked && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-600 text-white shrink-0">
+                              <Check className="w-2.5 h-2.5" />
+                              已选中
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                          {opt.desc}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsRuleSettingsOpen(false)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={handleSavePolicy}
+                className="px-5 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>确认设置</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Feedback */}
+      {policySavedToast && (
+        <div className="fixed bottom-6 right-6 z-70 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 animate-in slide-in-from-bottom">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <span>
+            分润规则设置已保存：【
+            {DEFICIT_POLICY_OPTIONS.find(o => o.value === selectedPolicy)?.label}
+            】
+          </span>
         </div>
       )}
     </div>

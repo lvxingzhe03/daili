@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserAccount, StoreMerchant, YinshengStatus } from '../../types';
 import {
@@ -167,6 +167,15 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Sync bound agent when modal opens or preset changes
+  useEffect(() => {
+    if (isOpen) {
+      setBoundAgentId(presetAgent?.id || currentUser.id);
+      setSelectedCandidateId(null);
+      setSearchTerm('');
+    }
+  }, [isOpen, presetAgent, currentUser.id]);
+
   if (!isOpen) return null;
 
   // Filter candidates not already in accessible stores by name
@@ -185,9 +194,10 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
 
   const categories = ['ALL', '饮品甜品', '特色烧烤', '火锅餐饮', '快餐简餐'];
 
-  // Identify selected candidate
+  // Identify selected candidate and target agent
   const selectedCandidate = CANDIDATE_EXISTING_STORES.find(c => c.id === selectedCandidateId);
-  const targetAgent = accounts.find(a => a.id === boundAgentId) || currentUser;
+  const effectiveAgentId = boundAgentId || presetAgent?.id || currentUser.id;
+  const targetAgent = accounts.find(a => a.id === effectiveAgentId) || presetAgent || currentUser;
 
   const handleConfirmAdd = () => {
     if (!selectedCandidate) {
@@ -195,21 +205,59 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
       return;
     }
 
-    // Determine agent hierarchy chain
-    const l1Agent =
-      targetAgent.role === 'LEVEL_1'
-        ? targetAgent
-        : accounts.find(a => a.role === 'LEVEL_1') || targetAgent;
+    // Determine agent hierarchy chain according to direct level binding
+    let finalL1Id = '';
+    let finalL1Name = '';
+    let finalL2Id: string | undefined = undefined;
+    let finalL2Name: string | undefined = undefined;
+    let finalPartnerId: string | undefined = undefined;
+    let finalPartnerName: string | undefined = undefined;
 
-    const l2Agent =
-      targetAgent.role === 'LEVEL_2'
-        ? targetAgent
-        : accounts.find(a => a.role === 'LEVEL_2');
+    if (targetAgent.role === 'LEVEL_1') {
+      // Level 1 develops store directly under itself without Level 2 intermediary
+      finalL1Id = targetAgent.id;
+      finalL1Name = targetAgent.name;
+    } else if (targetAgent.role === 'LEVEL_2') {
+      finalL2Id = targetAgent.id;
+      finalL2Name = targetAgent.name;
+      const parentL1 = accounts.find(a => a.id === targetAgent.parentId) || accounts.find(a => a.role === 'LEVEL_1');
+      if (parentL1) {
+        finalL1Id = parentL1.id;
+        finalL1Name = parentL1.name;
+      } else {
+        finalL1Id = targetAgent.parentId || 'usr_l1_sz';
+        finalL1Name = targetAgent.parentName || '直属一级代理商';
+      }
+    } else if (targetAgent.role === 'INVESTMENT_AGENT' || targetAgent.role === 'PARTNER') {
+      finalPartnerId = targetAgent.id;
+      finalPartnerName = targetAgent.name;
+      const parentL2 = accounts.find(a => a.id === targetAgent.parentId);
+      if (parentL2) {
+        finalL2Id = parentL2.id;
+        finalL2Name = parentL2.name;
+        const parentL1 = accounts.find(a => a.id === parentL2.parentId) || accounts.find(a => a.role === 'LEVEL_1');
+        if (parentL1) {
+          finalL1Id = parentL1.id;
+          finalL1Name = parentL1.name;
+        }
+      } else {
+        const parentL1 = accounts.find(a => a.id === targetAgent.parentId) || accounts.find(a => a.role === 'LEVEL_1');
+        if (parentL1) {
+          finalL1Id = parentL1.id;
+          finalL1Name = parentL1.name;
+        }
+      }
+    } else {
+      // Headquarters directly binds store
+      finalL1Id = 'usr_hq_admin';
+      finalL1Name = '拼就乐总部直营';
+    }
 
-    const partnerAgent =
-      targetAgent.role === 'INVESTMENT_AGENT' || targetAgent.role === 'PARTNER'
-        ? targetAgent
-        : accounts.find(a => a.role === 'INVESTMENT_AGENT' || a.role === 'PARTNER');
+    if (!finalL1Id) {
+      const fallbackL1 = accounts.find(a => a.role === 'LEVEL_1');
+      finalL1Id = fallbackL1 ? fallbackL1.id : targetAgent.id;
+      finalL1Name = fallbackL1 ? fallbackL1.name : targetAgent.name;
+    }
 
     addStore({
       storeName: selectedCandidate.storeName,
@@ -232,12 +280,12 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
       hardwareDeposit: 0,
       yinshengStatus: selectedCandidate.yinshengStatus,
       status: 'active',
-      level1AgentId: l1Agent.id,
-      level1AgentName: l1Agent.name,
-      level2AgentId: l2Agent?.id,
-      level2AgentName: l2Agent?.name,
-      partnerId: partnerAgent?.id,
-      partnerName: partnerAgent?.name,
+      level1AgentId: finalL1Id,
+      level1AgentName: finalL1Name,
+      level2AgentId: finalL2Id,
+      level2AgentName: finalL2Name,
+      partnerId: finalPartnerId,
+      partnerName: finalPartnerName,
       commissionRate: 0.03,
       splitModel: 'GMV_PERCENTAGE',
       platformRate: 0.005,

@@ -91,16 +91,42 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
 
   // Agent Chain Binding & Commission split
   const [selectedL1, setSelectedL1] = useState(
-    boundAgent.role === 'LEVEL_1' ? boundAgent.id : (accounts.find(a => a.role === 'LEVEL_1')?.id || 'usr_l1_sz')
+    boundAgent.role === 'LEVEL_1' ? boundAgent.id : (boundAgent.role === 'LEVEL_2' ? (accounts.find(a => a.id === boundAgent.parentId)?.id || '') : '')
   );
   const [selectedL2, setSelectedL2] = useState(
-    boundAgent.role === 'LEVEL_2' ? boundAgent.id : (accounts.find(a => a.role === 'LEVEL_2')?.id || '')
+    boundAgent.role === 'LEVEL_2' ? boundAgent.id : ''
   );
   const [selectedPartner, setSelectedPartner] = useState(
     boundAgent.role === 'INVESTMENT_AGENT' || boundAgent.role === 'PARTNER'
       ? boundAgent.id
-      : (accounts.find(a => a.role === 'INVESTMENT_AGENT' || a.role === 'PARTNER')?.id || '')
+      : ''
   );
+
+  useEffect(() => {
+    if (isOpen) {
+      if (boundAgent.role === 'LEVEL_1') {
+        setSelectedL1(boundAgent.id);
+        setSelectedL2('');
+        setSelectedPartner('');
+      } else if (boundAgent.role === 'LEVEL_2') {
+        setSelectedL2(boundAgent.id);
+        const pL1 = accounts.find(a => a.id === boundAgent.parentId) || accounts.find(a => a.role === 'LEVEL_1');
+        setSelectedL1(pL1?.id || '');
+        setSelectedPartner('');
+      } else if (boundAgent.role === 'INVESTMENT_AGENT' || boundAgent.role === 'PARTNER') {
+        setSelectedPartner(boundAgent.id);
+        const pL2 = accounts.find(a => a.id === boundAgent.parentId);
+        setSelectedL2(pL2?.id || '');
+        const pL1 = pL2 ? accounts.find(a => a.id === pL2.parentId) : accounts.find(a => a.role === 'LEVEL_1');
+        setSelectedL1(pL1?.id || '');
+      } else {
+        // HEADQUARTERS
+        setSelectedL1('');
+        setSelectedL2('');
+        setSelectedPartner('');
+      }
+    }
+  }, [isOpen, boundAgent, accounts]);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -163,9 +189,65 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       return;
     }
 
-    const l1Acc = accounts.find(a => a.id === selectedL1);
-    const l2Acc = accounts.find(a => a.id === selectedL2);
-    const partnerAcc = accounts.find(a => a.id === selectedPartner);
+    // Determine exact hierarchy binding directly and robustly
+    let finalL1Id = 'usr_l1_sz';
+    let finalL1Name = '深圳福田总代 (深圳市华盛代理运营中心)';
+    let finalL2Id: string | undefined = undefined;
+    let finalL2Name: string | undefined = undefined;
+    let finalPartnerId: string | undefined = undefined;
+    let finalPartnerName: string | undefined = undefined;
+
+    if (boundAgent.role === 'LEVEL_1') {
+      finalL1Id = boundAgent.id;
+      finalL1Name = boundAgent.name;
+    } else if (boundAgent.role === 'LEVEL_2') {
+      finalL2Id = boundAgent.id;
+      finalL2Name = boundAgent.name;
+      const parentL1 = accounts.find(a => a.id === boundAgent.parentId) || accounts.find(a => a.role === 'LEVEL_1');
+      if (parentL1) {
+        finalL1Id = parentL1.id;
+        finalL1Name = parentL1.name;
+      } else {
+        finalL1Id = boundAgent.parentId || 'usr_l1_sz';
+        finalL1Name = boundAgent.parentName || '直属一级代理商';
+      }
+    } else if (boundAgent.role === 'INVESTMENT_AGENT' || boundAgent.role === 'PARTNER') {
+      finalPartnerId = boundAgent.id;
+      finalPartnerName = boundAgent.name;
+      const parentL2 = accounts.find(a => a.id === boundAgent.parentId);
+      if (parentL2) {
+        finalL2Id = parentL2.id;
+        finalL2Name = parentL2.name;
+        const parentL1 = accounts.find(a => a.id === parentL2.parentId) || accounts.find(a => a.role === 'LEVEL_1');
+        if (parentL1) {
+          finalL1Id = parentL1.id;
+          finalL1Name = parentL1.name;
+        }
+      } else {
+        const parentL1 = accounts.find(a => a.id === boundAgent.parentId) || accounts.find(a => a.role === 'LEVEL_1');
+        if (parentL1) {
+          finalL1Id = parentL1.id;
+          finalL1Name = parentL1.name;
+        }
+      }
+    } else {
+      // Headquarters adding store
+      const l1Acc = accounts.find(a => a.id === selectedL1) || accounts.find(a => a.role === 'LEVEL_1');
+      const l2Acc = accounts.find(a => a.id === selectedL2);
+      const partnerAcc = accounts.find(a => a.id === selectedPartner);
+      if (l1Acc) {
+        finalL1Id = l1Acc.id;
+        finalL1Name = l1Acc.name;
+      }
+      if (l2Acc) {
+        finalL2Id = l2Acc.id;
+        finalL2Name = l2Acc.name;
+      }
+      if (partnerAcc) {
+        finalPartnerId = partnerAcc.id;
+        finalPartnerName = partnerAcc.name;
+      }
+    }
 
     const defaultSplitRules: BusinessSplitRules = {
       dineIn: {
@@ -233,12 +315,12 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       qrCodeStands: 16,
       printerCount: 2,
       hardwareDeposit: 0,
-      level1AgentId: l1Acc?.id || 'usr_l1_sz',
-      level1AgentName: l1Acc?.name || '深圳福田总代 (深圳市华盛代理运营中心)',
-      level2AgentId: l2Acc?.id,
-      level2AgentName: l2Acc?.name,
-      partnerId: partnerAcc?.id,
-      partnerName: partnerAcc?.name,
+      level1AgentId: finalL1Id,
+      level1AgentName: finalL1Name,
+      level2AgentId: finalL2Id,
+      level2AgentName: finalL2Name,
+      partnerId: finalPartnerId,
+      partnerName: finalPartnerName,
       commissionRate: 0.03,
       splitModel: 'GMV_PERCENTAGE',
       platformRate: 0.005,

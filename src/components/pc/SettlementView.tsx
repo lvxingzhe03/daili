@@ -47,8 +47,9 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
       case 'LEVEL_2':
         return order.level2Amount;
       case 'INVESTMENT_AGENT':
-      case 'PARTNER':
         return order.partnerAmount;
+      case 'PARTNER':
+        return order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
       default:
         return order.platformAmount;
     }
@@ -66,9 +67,24 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
   };
 
   // For non-HQ, filter orders where current role has split revenue
+  const roleFilteredOrders = splitOrders.filter(order => {
+    if (currentUser.role === 'LEVEL_1') return order.level1Amount > 0;
+    if (currentUser.role === 'LEVEL_2') return order.level2Amount > 0;
+    if (currentUser.role === 'INVESTMENT_AGENT') return order.partnerAmount > 0;
+    if (currentUser.role === 'PARTNER') return (order.channelPartnerAmount ?? 0) > 0 || order.partnerAmount > 0;
+    return true;
+  });
+
   const displayedOrders = isHQ
     ? splitOrders
-    : splitOrders.filter(order => getCurrentRoleSplitAmount(order) > 0);
+    : (roleFilteredOrders.length > 0 ? roleFilteredOrders : splitOrders);
+
+  // Withdrawals list: HQ sees all; agents see their own (or all if filtered is empty)
+  const displayedWithdrawals = isHQ
+    ? withdrawals
+    : withdrawals.filter(w => w.userId === currentUser.id).length > 0
+    ? withdrawals.filter(w => w.userId === currentUser.id)
+    : withdrawals;
 
   return (
     <div className="space-y-4">
@@ -183,13 +199,13 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                 <span>
                   {isHQ
                     ? '平台全网多级分账拆账明细列表 (总部全景视图)'
-                    : `【${currentUser.levelName}】专属分账明细列表 (仅展示当前登录层级分账所得)`}
+                    : `【${currentUser.levelName}】分账明细列表 (当前层级及下级代理/终端门店全链明细)`}
                 </span>
               </h3>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {isHQ
-                  ? '包含平台技术服务费及下属一级城市合伙、二级服务商、招商合伙人的全链路拆账 · 点击行可查看资金分账全息路由'
-                  : '根据权限与财务隔离要求，列表仅展示当前层级账号实际分账进账金额与银盛清算明细'}
+                  ? '包含平台毛收入及下属一级代理商 (城市合伙人)、二级代理商 (区域服务商)、招商代理 (专业拓店合伙人)、合作伙伴 (渠道BD/转介绍) 的全链路拆账 · 点击行可查看资金分账全息路由'
+                  : `展示当前【${currentUser.levelName}】分账所得及所辖下级代理与终端门店的分账金额明细`}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -210,33 +226,54 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
             <table className="w-full text-left text-xs">
               <thead>
                 {isHQ ? (
-                  /* Headquarters Full Table Header */
+                  /* Headquarters Full Table Header: All neutral gray except 平台毛收入 in orange */
                   <tr className="border-b border-gray-100 bg-gray-50/80 text-gray-500 font-semibold">
-                    <th className="py-3 px-4">订单号 / 时间</th>
-                    <th className="py-3 px-3">就餐门店</th>
-                    <th className="py-3 px-3">订单总额 (GMV)</th>
-                    <th className="py-3 px-3">总技术服务费</th>
-                    <th className="py-3 px-3">平台技术服务费</th>
-                    <th className="py-3 px-3 text-orange-700">一级城市合伙</th>
-                    <th className="py-3 px-3 text-blue-700">二级服务商</th>
-                    <th className="py-3 px-3 text-emerald-700">招商/拓展合伙</th>
-                    <th className="py-3 px-4 text-emerald-800">商户实际到账</th>
-                    <th className="py-3 px-3">银盛结算状态</th>
-                    <th className="py-3 px-3 text-center">操作</th>
+                    <th className="py-3 px-4 whitespace-nowrap">支付号/分账时间</th>
+                    <th className="py-3 px-3 whitespace-nowrap">就餐门店</th>
+                    <th className="py-3 px-3 whitespace-nowrap">订单总额 (GMV)</th>
+                    <th className="py-3 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap">平台毛收入</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">一级代理商 (城市合伙人)</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">二级代理商 (区域服务商)</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">招商代理 (专业拓店合伙人)</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">合作伙伴 (渠道BD/转介绍)</th>
+                    <th className="py-3 px-4 text-gray-500 font-semibold whitespace-nowrap">终端门店</th>
+                    <th className="py-3 px-3 whitespace-nowrap">结算状态</th>
+                    <th className="py-3 px-3 text-center whitespace-nowrap">操作</th>
                   </tr>
                 ) : (
-                  /* Non-Headquarters Role-Specific Table Header (ONLY CURRENT LEVEL SPLIT AMOUNT!) */
-                  <tr className="border-b border-gray-100 bg-orange-50/40 text-gray-600 font-semibold">
-                    <th className="py-3 px-4">订单编号 / 下单时间</th>
-                    <th className="py-3 px-3">就餐餐饮门店</th>
-                    <th className="py-3 px-3">订单总额 (GMV)</th>
-                    <th className="py-3 px-3">门店扣点服务费</th>
-                    <th className="py-3 px-4 bg-orange-100/70 text-orange-950 font-bold border-x border-orange-200">
-                      当前层级分账所得 ({currentUser.levelName})
+                  /* Non-Headquarters Role-Specific Table Header with Subordinate Chain in neutral gray & Current Level in orange */
+                  <tr className="border-b border-gray-100 bg-gray-50/80 text-gray-500 font-semibold">
+                    <th className="py-3 px-4 whitespace-nowrap">支付号/分账时间</th>
+                    <th className="py-3 px-3 whitespace-nowrap">就餐餐饮门店</th>
+                    <th className="py-3 px-3 whitespace-nowrap">订单总额 (GMV)</th>
+                    <th className="py-3 px-4 bg-orange-100/70 text-orange-950 font-bold border-x border-orange-200 whitespace-nowrap">
+                      当前层级{currentUser.levelName}
                     </th>
-                    <th className="py-3 px-3">业务分润来源</th>
-                    <th className="py-3 px-3">银盛特约商户清算</th>
-                    <th className="py-3 px-4">分账入账状态</th>
+
+                    {/* 下级各层级代理分账金额 (统一为灰色) */}
+                    {currentUser.role === 'LEVEL_1' && (
+                      <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">
+                        二级代理商 (区域服务商)
+                      </th>
+                    )}
+                    {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
+                      <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">
+                        招商代理 (专业拓店合伙人)
+                      </th>
+                    )}
+                    {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2' || currentUser.role === 'INVESTMENT_AGENT') && (
+                      <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">
+                        合作伙伴 (渠道BD/转介绍)
+                      </th>
+                    )}
+
+                    {/* 终端门店分账金额 (统一为灰色) */}
+                    <th className="py-3 px-4 text-gray-500 font-semibold whitespace-nowrap">
+                      终端门店
+                    </th>
+
+                    <th className="py-3 px-3 whitespace-nowrap">业务分润来源</th>
+                    <th className="py-3 px-4 whitespace-nowrap">结算状态</th>
                   </tr>
                 )}
               </thead>
@@ -251,104 +288,146 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                       onClick={() => isHQ && handleOpenHolographicRoute(order)}
                       className={`transition-colors ${
                         isHQ
-                          ? 'hover:bg-blue-50/60 cursor-pointer group'
+                          ? 'hover:bg-gray-50 cursor-pointer group'
                           : 'hover:bg-gray-50/80'
                       }`}
                       title={isHQ ? '点击查看该订单资金分账全息路由追踪' : undefined}
                     >
                       {isHQ ? (
-                        /* Headquarters Row */
+                        /* Headquarters Row: Only 平台毛收入 in orange, all others gray */
                         <>
-                          <td className="py-3.5 px-4">
-                            <span className="font-mono font-bold text-gray-900 group-hover:text-blue-700 transition-colors block">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="font-mono font-medium text-gray-700 block">
                               {order.orderNo}
                             </span>
-                            <span className="text-[10px] text-gray-400">{order.createdAt}</span>
-                          </td>
-                          <td className="py-3.5 px-3">
-                            <span className="font-bold text-gray-800">{order.storeName}</span>
-                          </td>
-                          <td className="py-3.5 px-3 font-mono font-black text-gray-900">
-                            ¥{order.orderAmount.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-3 font-mono text-purple-700 font-bold">
-                            ¥{order.serviceFee.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-3 font-mono text-purple-600">
-                            ¥{order.platformAmount.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-3 font-mono text-orange-600 font-bold">
-                            ¥{order.level1Amount.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-3 font-mono text-blue-600 font-bold">
-                            ¥{order.level2Amount.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-3 font-mono text-emerald-600 font-bold">
-                            ¥{order.partnerAmount.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-emerald-700">
-                            ¥{order.storePayoutAmount.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-3">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              银盛已分账
+                            <span className="text-[10px] text-gray-400 font-mono block" title={`分账结算时间: ${order.splitTime || order.createdAt}`}>
+                              {order.splitTime || order.createdAt}
                             </span>
                           </td>
-                          <td className="py-3.5 px-3 text-center">
+                          <td className="py-3.5 px-3">
+                            <span className="font-medium text-gray-700 block truncate max-w-[150px]" title={order.storeName}>
+                              {order.storeName}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-3 font-mono text-gray-600 font-medium whitespace-nowrap">
+                            ¥{order.orderAmount.toFixed(2)}
+                          </td>
+                          {/* 平台毛收入 (合并总技术服务费与平台技术服务费) - 唯一橘色突出 */}
+                          <td className="py-3.5 px-3 font-mono text-orange-600 font-black text-sm bg-orange-50/40 border-x border-orange-100 whitespace-nowrap">
+                            ¥{order.serviceFee.toFixed(2)}
+                          </td>
+                          {/* 一级代理商 (城市合伙人) - 灰色 */}
+                          <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{order.level1Amount.toFixed(2)}
+                          </td>
+                          {/* 二级代理商 (区域服务商) - 灰色 */}
+                          <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{order.level2Amount.toFixed(2)}
+                          </td>
+                          {/* 招商代理 (专业拓店合伙人) - 灰色 */}
+                          <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{order.partnerAmount.toFixed(2)}
+                          </td>
+                          {/* 合作伙伴 (渠道BD/转介绍) - 灰色 */}
+                          <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
+                          </td>
+                          {/* 终端门店 - 灰色 */}
+                          <td className="py-3.5 px-4 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{order.storePayoutAmount.toFixed(2)}
+                          </td>
+                          {/* 结算状态 - 灰色 */}
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200 inline-flex items-center gap-1 shadow-2xs">
+                              <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                              {order.splitChannel === '拼就乐已分账' ? '拼就乐已分账' : '银盛已分账'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleOpenHolographicRoute(order);
                               }}
-                              className="px-2.5 py-1 bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white rounded-lg text-xs font-bold border border-blue-200 group-hover:border-blue-600 transition-all inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-gray-900 rounded-lg text-xs font-medium border border-gray-200 transition-all inline-flex items-center gap-1 cursor-pointer shadow-2xs"
                               title="查看账单详情"
                             >
-                              <Eye className="w-3.5 h-3.5" />
+                              <Eye className="w-3.5 h-3.5 text-gray-500" />
                               <span>账单详情</span>
                             </button>
                           </td>
                         </>
                       ) : (
-                        /* Non-Headquarters Role Row (STRICTLY ONLY SHOW CURRENT LEVEL'S SPLIT AMOUNT) */
+                        /* Non-Headquarters Role Row: Current Role in orange, subordinate layers in neutral gray */
                         <>
-                          <td className="py-3.5 px-4">
-                            <span className="font-mono font-bold text-gray-900 block">{order.orderNo}</span>
-                            <span className="text-[10px] text-gray-400">{order.createdAt}</span>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="font-mono font-medium text-gray-700 block">{order.orderNo}</span>
+                            <span className="text-[10px] text-gray-400 font-mono block" title={`分账结算时间: ${order.splitTime || order.createdAt}`}>
+                              {order.splitTime || order.createdAt}
+                            </span>
                           </td>
                           <td className="py-3.5 px-3">
-                            <span className="font-bold text-gray-800">{order.storeName}</span>
+                            <span className="font-medium text-gray-700 block truncate max-w-[150px]" title={order.storeName}>
+                              {order.storeName}
+                            </span>
                           </td>
-                          <td className="py-3.5 px-3 font-mono text-gray-700 font-semibold">
+                          <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                             ¥{order.orderAmount.toFixed(2)}
                           </td>
-                          <td className="py-3.5 px-3 font-mono text-gray-500">
-                            ¥{order.serviceFee.toFixed(2)}
-                          </td>
-                          {/* ONLY Current Role Split Amount */}
-                          <td className="py-3.5 px-4 bg-orange-50/50 border-x border-orange-200">
+
+                          {/* 当前层级分账所得 - 保留当前颜色 */}
+                          <td className="py-3.5 px-4 bg-orange-50/50 border-x border-orange-200 whitespace-nowrap">
                             <div className="font-mono font-black text-sm text-orange-600">
                               +¥{currentSplitVal.toFixed(2)}
                             </div>
                             <span className="text-[10px] text-orange-700/80">
-                              {currentUser.role === 'LEVEL_1' ? '城市合伙分成' : currentUser.role === 'LEVEL_2' ? '区域服务分成' : '拓店合伙提成'}
+                              {currentUser.role === 'LEVEL_1'
+                                ? '城市合伙分成'
+                                : currentUser.role === 'LEVEL_2'
+                                ? '区域服务分成'
+                                : currentUser.role === 'INVESTMENT_AGENT'
+                                ? '拓店合伙分成'
+                                : '渠道BD合作分成'}
                             </span>
                           </td>
-                          <td className="py-3.5 px-3">
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 text-gray-700 border border-gray-200">
+
+                          {/* 下级各层级代理分账金额 (全部统一为灰色) */}
+                          {currentUser.role === 'LEVEL_1' && (
+                            <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                              ¥{order.level2Amount.toFixed(2)}
+                            </td>
+                          )}
+
+                          {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
+                            <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                              ¥{order.partnerAmount.toFixed(2)}
+                            </td>
+                          )}
+
+                          {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2' || currentUser.role === 'INVESTMENT_AGENT') && (
+                            <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                              ¥{(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
+                            </td>
+                          )}
+
+                          {/* 终端门店分账金额 - 全部统一为灰色 */}
+                          <td className="py-3.5 px-4 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{order.storePayoutAmount.toFixed(2)}
+                          </td>
+
+                          {/* 业务分润来源 - 灰色 */}
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
                               {splitSourceDesc}
                             </span>
                           </td>
-                          <td className="py-3.5 px-3">
-                            <span className="text-gray-600 font-mono text-[11px] block">
-                              {currentUser.yinshengMerchantNo || 'YS888800138001'}
-                            </span>
-                            <span className="text-[10px] text-gray-400">银盛分账特约商户</span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-max">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                              已清算打入钱包
+
+                          {/* 结算状态 - 灰色 */}
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200 inline-flex items-center gap-1 shadow-2xs">
+                              <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                              {order.splitChannel === '拼就乐已分账' ? '拼就乐已分账' : '银盛已分账'}
                             </span>
                           </td>
                         </>
@@ -384,7 +463,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
             </button>
           </div>
 
-          {withdrawals.length === 0 ? (
+          {displayedWithdrawals.length === 0 ? (
             <div className="text-center py-12 text-gray-400 space-y-2">
               <Wallet className="w-10 h-10 mx-auto text-gray-300" />
               <p className="text-xs">暂无提现申请记录，点击右上角可发起提现</p>
@@ -394,7 +473,8 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50 text-gray-500 font-semibold">
-                    <th className="py-3 px-4">申请时间</th>
+                    <th className="py-3 px-4">申请时间 / 流水号</th>
+                    {isHQ && <th className="py-3 px-3">提现主体 / 代理商</th>}
                     <th className="py-3 px-3">提现金额</th>
                     <th className="py-3 px-3">收款渠道</th>
                     <th className="py-3 px-3">打款银行卡/账户</th>
@@ -402,18 +482,43 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {withdrawals.map(w => (
-                    <tr key={w.id} className="hover:bg-gray-50">
-                      <td className="py-3 px-4 text-gray-500">{w.createdAt}</td>
-                      <td className="py-3 px-3 font-mono font-black text-gray-900">
-                        ¥{w.amount.toLocaleString()}
+                  {displayedWithdrawals.map(w => (
+                    <tr key={w.id} className="hover:bg-gray-50/80 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="text-gray-900 font-medium">{w.createdAt}</div>
+                        <div className="font-mono text-[10px] text-gray-400">单号: {w.id}</div>
                       </td>
-                      <td className="py-3 px-3 font-medium text-gray-700">{w.channel}</td>
-                      <td className="py-3 px-3 font-mono text-gray-600">{w.accountNo}</td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          {w.status === 'pending' ? '银盛T+1系统处理中' : '已划拨到账'}
+                      {isHQ && (
+                        <td className="py-3.5 px-3">
+                          <div className="font-bold text-gray-800">{w.userName}</div>
+                          <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200">
+                            {w.role === 'LEVEL_1' ? '一级代理商' : w.role === 'LEVEL_2' ? '二级代理商' : '招商/合作伙伴'}
+                          </span>
+                        </td>
+                      )}
+                      <td className="py-3.5 px-3 font-mono font-black text-gray-900 text-sm">
+                        ¥{w.amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <span className="font-medium text-gray-700 bg-gray-50 px-2 py-1 rounded-md border border-gray-200 inline-block text-[11px]">
+                          {w.channel}
                         </span>
+                      </td>
+                      <td className="py-3.5 px-3 font-mono text-gray-600">
+                        {w.accountNo}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {w.status === 'completed' ? (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1 shadow-2xs">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                            已划拨到账 (银盛清算完成)
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1 shadow-2xs">
+                            <Clock className="w-3 h-3 text-amber-600 animate-spin" />
+                            银盛T+1处理中 (等待银行划转)
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

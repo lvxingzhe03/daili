@@ -17,7 +17,8 @@ import {
   GitBranch,
   Building2,
   Users,
-  ShieldCheck
+  ShieldCheck,
+  Clock
 } from 'lucide-react';
 
 interface HolographicSplitRouteDrawerProps {
@@ -169,10 +170,10 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* Card 1: 关联订单与商户基础信息卡片 (Metadata) */}
           <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               <div>
                 <span className="text-xs text-slate-400 font-medium block">
-                  关联订单号
+                  支付号 / 订单号
                 </span>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="text-sm font-bold text-slate-900 font-mono">
@@ -181,8 +182,8 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                   <button
                     type="button"
                     onClick={handleCopyOrderNo}
-                    className="text-slate-400 hover:text-slate-600 transition-colors p-0.5"
-                    title="复制订单号"
+                    className="text-slate-400 hover:text-slate-600 transition-colors p-0.5 cursor-pointer"
+                    title="复制支付号"
                   >
                     {copied ? (
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -192,8 +193,8 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                   </button>
                 </div>
 
-                <span className="text-xs text-slate-400 font-medium block mt-3.5">
-                  交易时间
+                <span className="text-xs text-slate-400 font-medium block mt-3">
+                  下单交易时间
                 </span>
                 <span className="text-xs font-semibold text-slate-700 font-mono block mt-1">
                   {order.createdAt}
@@ -202,17 +203,44 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
               <div>
                 <span className="text-xs text-slate-400 font-medium block">
-                  所属商户
+                  所属终端门店
                 </span>
                 <span className="text-sm font-bold text-slate-900 block mt-1 truncate" title={order.storeName}>
                   {order.storeName}
                 </span>
 
-                <span className="text-xs text-slate-400 font-medium block mt-3.5">
+                <span className="text-xs text-slate-400 font-medium block mt-3">
                   结算模式
                 </span>
                 <span className="text-xs font-bold text-blue-600 block mt-1">
                   {settlementModeText}
+                </span>
+              </div>
+
+              <div>
+                <span className="text-xs text-slate-400 font-medium block">
+                  结算状态
+                </span>
+                <div className="mt-1">
+                  {order.splitChannel === '拼就乐已分账' ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+                      拼就乐已分账
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                      银盛已分账
+                    </span>
+                  )}
+                </div>
+
+                <span className="text-xs font-bold text-orange-600 block mt-3 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-orange-500" />
+                  分账时间
+                </span>
+                <span className="text-xs font-extrabold text-orange-700 font-mono block mt-1 bg-orange-50/80 px-2 py-0.5 rounded border border-orange-200 w-max">
+                  {order.splitTime || order.createdAt}
                 </span>
               </div>
             </div>
@@ -253,7 +281,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
               <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-4.5 flex items-center justify-between shadow-2xs">
                 <div>
                   <div className="text-xs sm:text-sm font-bold text-slate-800">
-                    拨付：商户应结货款
+                    拨付：终端门店应结货款
                   </div>
                   <div className="flex items-center gap-1.5 mt-1.5">
                     {/* Blue Yinsheng Square Icon */}
@@ -448,7 +476,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                       </div>
                     </div>
 
-                    {/* Branch 2: 招商代理 / 合作伙伴 (BD渠道方) */}
+                    {/* Branch 2: 招商代理 (专业拓店合伙人) */}
                     <div className="relative">
                       {/* Tree Branch Elbow Line */}
                       <div className="absolute -left-[22px] sm:-left-[26px] top-4 w-4 border-t-2 border-dashed border-blue-200" />
@@ -457,7 +485,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                              合作伙伴 (BD渠道拓店)
+                              招商代理 (专业拓店合伙人)
                             </span>
                             <span className="text-[10px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/60">
                               {partnerId}
@@ -470,6 +498,33 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                         <div className="text-right shrink-0 ml-3">
                           <span className="font-mono text-emerald-700 font-bold text-xs sm:text-sm">
                             - ¥ {partnerAmount.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Branch 3: 合作伙伴 (渠道BD/转介绍) */}
+                    <div className="relative">
+                      {/* Tree Branch Elbow Line */}
+                      <div className="absolute -left-[22px] sm:-left-[26px] top-4 w-4 border-t-2 border-dashed border-blue-200" />
+
+                      <div className="bg-teal-50/40 rounded-xl border border-teal-200/70 p-3 flex items-center justify-between shadow-2xs">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200">
+                              合作伙伴 (渠道BD/转介绍)
+                            </span>
+                            <span className="text-[10px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/60">
+                              P40092
+                            </span>
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold text-slate-800">
+                            林联盟 (本地餐饮社群推介)
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 ml-3">
+                          <span className="font-mono text-teal-700 font-bold text-xs sm:text-sm">
+                            - ¥ {(order.channelPartnerAmount ?? (partnerAmount > 0 ? +(partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
                           </span>
                         </div>
                       </div>

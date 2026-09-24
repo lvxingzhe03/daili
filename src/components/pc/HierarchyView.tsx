@@ -140,7 +140,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
   const [existingStorePresetAgent, setExistingStorePresetAgent] = useState<UserAccount | undefined>(undefined);
 
   const toggleNode = (nodeId: string) => {
-    setExpandedNodes(prev => ({ ...prev, [nodeId]: !prev[nodeId] }));
+    setExpandedNodes(prev => ({ ...prev, [nodeId]: !(prev[nodeId] ?? true) }));
   };
 
   // Search & Cascading Regional Filter States
@@ -304,7 +304,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
   };
 
   // Render a Store Leaf Node under its owning agent
-  const renderStoreNode = (store: StoreMerchant, depth: number) => {
+  const renderStoreNode = (store: StoreMerchant, depth: number, parentAgent?: UserAccount) => {
     if (hasActiveFilter && !isStoreMatch(store)) return null;
 
     const isPendingDel = store.status === 'pending_deletion';
@@ -333,7 +333,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 >
                   ID: {formatStoreId(store.id)}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                {/* Store Tier Tag - Standardized as 终端门店 with color background block and white text */}
+                <span className="px-2.5 py-0.5 rounded text-[11px] font-bold shadow-2xs bg-emerald-600 border border-emerald-600 text-white">
                   终端门店
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] text-gray-600 bg-gray-100">
@@ -445,8 +446,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     // If search/region filter is active and this node branch has no matches, do not render
     if (hasActiveFilter && !doesAgentBranchMatch(agent)) return null;
 
-    // Auto-expand node when filter is active so matched children are immediately visible
-    const isExpanded = (expandedNodes[agent.id] ?? false) || hasActiveFilter;
+    // Auto-expand node when filter is active or default open so matched children and newly added stores are immediately visible
+    const isExpanded = (expandedNodes[agent.id] ?? true) || hasActiveFilter;
     const badge = formatRoleBadge(agent.role);
 
     // CRITICAL: Filter out sub-accounts so we only render agent entities in hierarchy tree!
@@ -471,6 +472,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
       ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 hover:border-gray-300 shadow-2xs'
       : depth === 2
       ? 'bg-white border-l-4 border-l-blue-500 border-gray-200 hover:border-gray-300 shadow-2xs'
+      : agent.role === 'INVESTMENT_AGENT'
+      ? 'bg-white border-l-4 border-l-rose-500 border-gray-200 hover:border-gray-300 shadow-2xs'
       : 'bg-white border-l-4 border-l-purple-500 border-gray-200 hover:border-gray-300 shadow-2xs';
 
     // Highlight without changing original colors and structure: add an outer focus ring
@@ -557,9 +560,9 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     </span>
                   )}
 
-                  {/* Level Badge */}
+                  {/* Level Badge: Background is color + text is white to prominently highlight agent identity */}
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg} ${badge.color}`}
+                    className={`px-2.5 py-0.5 rounded text-[11px] font-bold shadow-2xs ${badge.bg} ${badge.color}`}
                   >
                     {agent.levelName}
                   </span>
@@ -619,13 +622,17 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                           ¥{((agent.agentPolicy?.cooperationFee ?? (agent.role === 'LEVEL_1' ? 600000 : agent.role === 'LEVEL_2' ? 100000 : 30000)) / 10000).toFixed(0)}万
                         </strong>
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                          className={`px-1.5 py-0.2 rounded text-[10px] font-medium ${
                             (agent.agentPolicy?.cooperationFeeStatus || 'PAID') === 'PAID'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                              ? depth === 0
+                                ? 'bg-slate-800 text-slate-200 border border-slate-700'
+                                : 'bg-gray-100 text-gray-700 border border-gray-300'
+                              : depth === 0
+                                ? 'bg-slate-800/60 text-slate-400 border border-dashed border-slate-700'
+                                : 'bg-gray-50 text-gray-500 border border-dashed border-gray-300'
                           }`}
                         >
-                          {(agent.agentPolicy?.cooperationFeeStatus || 'PAID') === 'PAID' ? '已交' : '待交'}
+                          {(agent.agentPolicy?.cooperationFeeStatus || 'PAID') === 'PAID' ? '已交' : '未交'}
                         </span>
                       </span>
                       <span>·</span>
@@ -635,13 +642,17 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                           ¥{((agent.depositAmount ?? (agent.role === 'LEVEL_1' ? 50000 : agent.role === 'LEVEL_2' ? 30000 : 10000)) / 10000).toFixed(0)}万
                         </strong>
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                          className={`px-1.5 py-0.2 rounded text-[10px] font-medium ${
                             (agent.agentPolicy?.depositStatus || 'PAID') === 'PAID'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                              ? depth === 0
+                                ? 'bg-slate-800 text-slate-200 border border-slate-700'
+                                : 'bg-gray-100 text-gray-700 border border-gray-300'
+                              : depth === 0
+                                ? 'bg-slate-800/60 text-slate-400 border border-dashed border-slate-700'
+                                : 'bg-gray-50 text-gray-500 border border-dashed border-gray-300'
                           }`}
                         >
-                          {(agent.agentPolicy?.depositStatus || 'PAID') === 'PAID' ? '已交' : '待交'}
+                          {(agent.agentPolicy?.depositStatus || 'PAID') === 'PAID' ? '已交' : '未交'}
                         </span>
                       </span>
                     </>
@@ -803,7 +814,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
             <div className="absolute left-2 sm:left-4 top-0 bottom-4 w-0.5 border-l-2 border-dashed border-gray-300 pointer-events-none" />
 
             {/* Render Direct Stores first */}
-            {boundStores.map(store => renderStoreNode(store, depth + 1))}
+            {boundStores.map(store => renderStoreNode(store, depth + 1, agent))}
 
             {/* Render Sub Agents recursively */}
             {subAgents.map(child => renderAgentNode(child, depth + 1))}
@@ -836,7 +847,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="通过关键词搜索代理商名称 (如: 深圳、南山、高新、合伙人)..."
+              placeholder="通过代理商名称或ID搜索"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-9 py-2.5 bg-gray-50/90 hover:bg-white focus:bg-white border border-gray-200 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"

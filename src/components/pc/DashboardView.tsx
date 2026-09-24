@@ -330,28 +330,39 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <table className="w-full text-left text-xs">
             <thead>
               {currentUser.role === 'HEADQUARTERS' ? (
-                /* 平台总部查看全量各方分账明细 */
-                <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
-                  <th className="py-2.5 px-3 rounded-l-lg">订单号 / 时间</th>
+                /* 平台总部查看全量各方分账明细: 统一为灰色，仅平台毛收入保留橘色 */
+                <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold whitespace-nowrap">
+                  <th className="py-2.5 px-3 rounded-l-lg">支付号/分账时间</th>
                   <th className="py-2.5 px-3">就餐门店</th>
                   <th className="py-2.5 px-3">订单金额 (GMV)</th>
-                  <th className="py-2.5 px-3">总技术服务费</th>
-                  <th className="py-2.5 px-3 text-orange-700">一级代理分成</th>
-                  <th className="py-2.5 px-3 text-blue-700">二级服务商</th>
-                  <th className="py-2.5 px-3 text-emerald-700">招商/伙伴分成</th>
-                  <th className="py-2.5 px-3 rounded-r-lg text-slate-800">商户实际到账</th>
+                  <th className="py-2.5 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100">平台毛收入</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">一级代理商 (城市合伙人)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理商 (区域服务商)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">招商代理 (专业拓店合伙人)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">合作伙伴 (渠道BD/转介绍)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">终端门店</th>
+                  <th className="py-2.5 px-3 rounded-r-lg">结算状态</th>
                 </tr>
               ) : (
-                /* 非平台方角色仅能看到自身的分账金额 */
-                <tr className="border-b border-gray-100 bg-orange-50/40 text-gray-600 font-semibold">
-                  <th className="py-2.5 px-3 rounded-l-lg">订单号 / 时间</th>
+                /* 非平台方角色：展示当前层级分账所得（保留颜色）及所辖下级各代理、终端门店明细（统一灰色） */
+                <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold whitespace-nowrap">
+                  <th className="py-2.5 px-3 rounded-l-lg">支付号/分账时间</th>
                   <th className="py-2.5 px-3">就餐门店</th>
                   <th className="py-2.5 px-3">订单金额 (GMV)</th>
-                  <th className="py-2.5 px-3">总技术服务费</th>
-                  <th className="py-2.5 px-3 text-orange-700 font-bold bg-orange-100/50">
-                    我的分账金额 ({currentUser.levelName})
+                  <th className="py-2.5 px-3 text-orange-950 font-bold bg-orange-100/70 border-x border-orange-200">
+                    当前层级{currentUser.levelName}
                   </th>
-                  <th className="py-2.5 px-3 rounded-r-lg">结算通道 / 周期</th>
+                  {currentUser.role === 'LEVEL_1' && (
+                    <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理商 (区域服务商)</th>
+                  )}
+                  {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
+                    <th className="py-2.5 px-3 text-gray-500 font-semibold">招商代理 (专业拓店合伙人)</th>
+                  )}
+                  {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2' || currentUser.role === 'INVESTMENT_AGENT') && (
+                    <th className="py-2.5 px-3 text-gray-500 font-semibold">合作伙伴 (渠道BD/转介绍)</th>
+                  )}
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">终端门店</th>
+                  <th className="py-2.5 px-3 rounded-r-lg">结算状态</th>
                 </tr>
               )}
             </thead>
@@ -362,47 +373,77 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     ? order.level1Amount
                     : currentUser.role === 'LEVEL_2'
                     ? order.level2Amount
-                    : order.partnerAmount;
+                    : currentUser.role === 'INVESTMENT_AGENT'
+                    ? order.partnerAmount
+                    : order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
 
                 return (
                   <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
-                    <td className="py-3 px-3">
-                      <span className="font-mono font-bold text-gray-900 block">{order.orderNo}</span>
-                      <span className="text-[10px] text-gray-400">{order.createdAt}</span>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span className="font-mono font-medium text-gray-700 block">{order.orderNo}</span>
+                      <span className="text-[10px] text-gray-400 font-mono block">{order.splitTime || order.createdAt}</span>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="font-bold text-gray-800">{order.storeName}</span>
+                      <span className="font-medium text-gray-700 block truncate max-w-[140px]">{order.storeName}</span>
                     </td>
-                    <td className="py-3 px-3 font-mono font-black text-gray-900">
+                    <td className="py-3 px-3 font-mono font-medium text-gray-600 whitespace-nowrap">
                       ¥{order.orderAmount.toFixed(2)}
-                    </td>
-                    <td className="py-3 px-3 font-mono text-purple-700 font-bold">
-                      ¥{order.serviceFee.toFixed(2)}
                     </td>
 
                     {currentUser.role === 'HEADQUARTERS' ? (
                       <>
-                        <td className="py-3 px-3 font-mono text-orange-600 font-bold">
+                        <td className="py-3 px-3 font-mono text-orange-600 font-black text-sm bg-orange-50/40 border-x border-orange-100 whitespace-nowrap">
+                          ¥{order.serviceFee.toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                           ¥{order.level1Amount.toFixed(2)}
                         </td>
-                        <td className="py-3 px-3 font-mono text-blue-600 font-bold">
+                        <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                           ¥{order.level2Amount.toFixed(2)}
                         </td>
-                        <td className="py-3 px-3 font-mono text-emerald-600 font-bold">
+                        <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                           ¥{order.partnerAmount.toFixed(2)}
                         </td>
-                        <td className="py-3 px-3 font-mono text-gray-900 font-bold">
+                        <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                          ¥{(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                           ¥{order.storePayoutAmount.toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200 inline-flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                            {order.splitChannel === '拼就乐已分账' ? '拼就乐已分账' : '银盛已分账'}
+                          </span>
                         </td>
                       </>
                     ) : (
                       <>
-                        <td className="py-3 px-3 font-mono text-orange-600 font-black text-sm bg-orange-50/30">
-                          ¥{myAmount.toFixed(2)}
+                        <td className="py-3 px-3 font-mono text-orange-600 font-black text-sm bg-orange-50/50 border-x border-orange-200 whitespace-nowrap">
+                          +¥{myAmount.toFixed(2)}
                         </td>
-                        <td className="py-3 px-3">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            银盛通道 T+1 清算
+                        {currentUser.role === 'LEVEL_1' && (
+                          <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{order.level2Amount.toFixed(2)}
+                          </td>
+                        )}
+                        {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
+                          <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{order.partnerAmount.toFixed(2)}
+                          </td>
+                        )}
+                        {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2' || currentUser.role === 'INVESTMENT_AGENT') && (
+                          <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
+                            ¥{(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
+                          </td>
+                        )}
+                        <td className="py-3 px-3 font-mono font-medium text-gray-500 whitespace-nowrap">
+                          ¥{order.storePayoutAmount.toFixed(2)}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200 inline-flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                            {order.splitChannel === '拼就乐已分账' ? '拼就乐已分账' : '银盛已分账'}
                           </span>
                         </td>
                       </>

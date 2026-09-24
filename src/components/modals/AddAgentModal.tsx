@@ -129,8 +129,21 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setAgentUniqueId(generateUniqueAgentId(role, accounts));
+      if (presetParent) {
+        setParentId(presetParent.id);
+        if (presetParent.role === 'LEVEL_1') {
+          setRole('LEVEL_2');
+        } else if (presetParent.role === 'LEVEL_2') {
+          setRole('INVESTMENT_AGENT');
+        }
+      } else {
+        const defaultParent = currentUser.role === 'HEADQUARTERS'
+          ? (accounts.find(a => a.role === 'LEVEL_1')?.id || 'usr_l1_sz')
+          : currentUser.id;
+        setParentId(defaultParent);
+      }
     }
-  }, [isOpen, role, accounts]);
+  }, [isOpen, role, presetParent, currentUser, accounts]);
 
   // Nationwide cascade region selection
   // Requirement 1: 城市/区县/街道或商圈 顶部有个选择的值“不选”
@@ -327,7 +340,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     e.preventDefault();
     if (!name || !phone) return;
 
-    const parentAcc = accounts.find(a => a.id === parentId);
+    const effectiveParent = presetParent || accounts.find(a => a.id === parentId);
+    const parentAcc = role === 'LEVEL_1' ? undefined : (effectiveParent || (currentUser.role !== 'HEADQUARTERS' ? currentUser : undefined));
+    const finalParentId = role === 'LEVEL_1' ? undefined : (parentAcc?.id || parentId || undefined);
+    const finalParentName = role === 'LEVEL_1' ? undefined : parentAcc?.name;
     const newAgentId = agentUniqueId || generateUniqueAgentId(role, accounts);
 
     const newAccount: UserAccount = {
@@ -342,8 +358,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       permissions: selectedPermissions,
       accountType: 'MAIN_AGENT',
       operatorRoleName: operatorRoleName || '主要负责人',
-      parentId: role === 'LEVEL_1' ? undefined : (parentId || undefined),
-      parentName: role === 'LEVEL_1' ? undefined : parentAcc?.name,
+      parentId: finalParentId,
+      parentName: finalParentName,
       balance: 0,
       frozenBalance: 0,
       totalIncome: 0,
@@ -373,9 +389,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
           : 'max-w-2xl w-full p-5 sm:p-6 max-h-[92vh]'
       }`}>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 shrink-0">
+        <div className="flex items-center justify-between border-b border-gray-200 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-orange-100 text-orange-600 rounded-xl shrink-0">
+            <div className="p-2 sm:p-2.5 bg-gray-100 text-gray-800 rounded-xl shrink-0 border border-gray-200">
               <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
@@ -398,12 +414,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
           <div
             onClick={() => setActiveStep(1)}
             className={`flex items-center gap-2 cursor-pointer transition-colors ${
-              activeStep === 1 ? 'text-orange-600 font-bold' : 'text-gray-400 font-medium'
+              activeStep === 1 ? 'text-gray-900 font-bold' : 'text-gray-400 font-medium'
             }`}
           >
             <span
               className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
-                activeStep === 1 ? 'bg-orange-600 text-white font-bold' : 'bg-gray-100 text-gray-500'
+                activeStep === 1 ? 'bg-slate-900 text-white font-bold' : 'bg-gray-100 text-gray-500'
               }`}
             >
               1
@@ -418,12 +434,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               if (name && phone) setActiveStep(2);
             }}
             className={`flex items-center gap-2 cursor-pointer transition-colors ${
-              activeStep === 2 ? 'text-orange-600 font-bold' : 'text-gray-400 font-medium'
+              activeStep === 2 ? 'text-gray-900 font-bold' : 'text-gray-400 font-medium'
             }`}
           >
             <span
               className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
-                activeStep === 2 ? 'bg-orange-600 text-white font-bold' : 'bg-gray-100 text-gray-500'
+                activeStep === 2 ? 'bg-slate-900 text-white font-bold' : 'bg-gray-100 text-gray-500'
               }`}
             >
               2
@@ -447,54 +463,54 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRoleChange('LEVEL_1')}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         role === 'LEVEL_1'
-                          ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold ring-2 ring-orange-500/20'
-                          : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
+                          : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                       }`}
                     >
-                      <div className="text-xs font-bold text-orange-700">👑 一级城市合伙人</div>
-                      <div className="text-[10px] text-gray-500 mt-0.5">地级市独家 · 可向下招商</div>
+                      <div className={`text-xs font-bold ${role === 'LEVEL_1' ? 'text-white' : 'text-gray-900'}`}>一级城市合伙人</div>
+                      <div className={`text-[10px] mt-0.5 ${role === 'LEVEL_1' ? 'text-gray-300' : 'text-gray-500'}`}>地级市独家 · 可向下招商</div>
                     </button>
                   )}
 
                   <button
                     type="button"
                     onClick={() => handleRoleChange('LEVEL_2')}
-                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       role === 'LEVEL_2'
-                        ? 'bg-blue-50 border-blue-500 text-blue-950 font-bold ring-2 ring-blue-500/20'
-                        : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                        ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                     }`}
                   >
-                    <div className="text-xs font-bold text-blue-700">🏢 二级区域服务商</div>
-                    <div className="text-[10px] text-gray-500 mt-0.5">区县级运营 · 硬件维护拓店</div>
+                    <div className={`text-xs font-bold ${role === 'LEVEL_2' ? 'text-white' : 'text-gray-900'}`}>二级区域服务商</div>
+                    <div className={`text-[10px] mt-0.5 ${role === 'LEVEL_2' ? 'text-gray-300' : 'text-gray-500'}`}>区县级运营 · 硬件维护拓店</div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleRoleChange('INVESTMENT_AGENT')}
-                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       role === 'INVESTMENT_AGENT'
-                        ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold ring-2 ring-emerald-500/20'
-                        : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                        ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                     }`}
                   >
-                    <div className="text-xs font-bold text-emerald-700">🤝 招商代理</div>
-                    <div className="text-[10px] text-gray-500 mt-0.5">专业拓店合伙人 · 拓店流水提成</div>
+                    <div className={`text-xs font-bold ${role === 'INVESTMENT_AGENT' ? 'text-white' : 'text-gray-900'}`}>招商代理 (拓店)</div>
+                    <div className={`text-[10px] mt-0.5 ${role === 'INVESTMENT_AGENT' ? 'text-gray-300' : 'text-gray-500'}`}>专业拓店合伙人 · 拓店流水提成</div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleRoleChange('PARTNER')}
-                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       role === 'PARTNER'
-                        ? 'bg-amber-50 border-amber-500 text-amber-950 font-bold ring-2 ring-amber-500/20'
-                        : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                        ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                     }`}
                   >
-                    <div className="text-xs font-bold text-amber-700">👥 合作伙伴</div>
-                    <div className="text-[10px] text-gray-500 mt-0.5">渠道BD/推荐人 · 被动持续分润</div>
+                    <div className={`text-xs font-bold ${role === 'PARTNER' ? 'text-white' : 'text-gray-900'}`}>渠道合作伙伴</div>
+                    <div className={`text-[10px] mt-0.5 ${role === 'PARTNER' ? 'text-gray-300' : 'text-gray-500'}`}>渠道BD/推荐人 · 被动持续分润</div>
                   </button>
                 </div>
               </div>
@@ -502,7 +518,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               {/* Basic Contact Info */}
               <div className="bg-gray-50/80 p-4 rounded-xl border border-gray-200 space-y-3">
                 <h4 className="font-bold text-gray-800 flex items-center gap-1.5 text-xs">
-                  <Building className="w-4 h-4 text-orange-600" />
+                  <Building className="w-4 h-4 text-gray-600" />
                   代理机构基本资料
                 </h4>
 
@@ -520,7 +536,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         setName(e.target.value);
                         if (!username && phone) setUsername(`pjl_${phone.slice(-4)}`);
                       }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                     />
                   </div>
 
@@ -537,7 +553,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         setPhone(e.target.value);
                         if (!username) setUsername(`pjl_${e.target.value.slice(-4)}`);
                       }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                     />
                   </div>
 
@@ -545,14 +561,14 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   <div className="md:col-span-2 space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-gray-600 font-semibold flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                        <MapPin className="w-3.5 h-3.5 text-gray-500" />
                         <span>直辖代理/负责区域 (全国省/市/区/街道与商圈)</span>
                         <span className="text-red-500">*</span>
                       </label>
                       <button
                         type="button"
                         onClick={() => setIsCustomEdit(!isCustomEdit)}
-                        className="text-[11px] text-orange-600 font-medium hover:underline"
+                        className="text-[11px] text-gray-700 font-medium hover:underline cursor-pointer"
                       >
                         {isCustomEdit ? '切换为级联选择' : '自定义微调'}
                       </button>
@@ -567,7 +583,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                             <select
                               value={selectedProvince}
                               onChange={e => handleProvinceChange(e.target.value)}
-                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer truncate"
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none cursor-pointer truncate"
                             >
                               {CHINA_PROVINCES.map(p => (
                                 <option key={p.name} value={p.name}>
@@ -583,7 +599,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                             <select
                               value={selectedCity}
                               onChange={e => handleCityChange(e.target.value)}
-                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer truncate"
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none cursor-pointer truncate"
                             >
                               <option value="不选">不选</option>
                               {availableCities.map(c => (
@@ -601,7 +617,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                               value={selectedDistrict}
                               onChange={e => handleDistrictChange(e.target.value)}
                               disabled={selectedCity === '不选'}
-                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
                             >
                               <option value="不选">不选</option>
                               {availableDistricts.map(d => (
@@ -619,7 +635,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                               value={selectedStreetCircle}
                               onChange={e => handleStreetCircleChange(e.target.value)}
                               disabled={selectedCity === '不选' || selectedDistrict === '不选'}
-                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
+                              className="w-full px-2 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 truncate"
                             >
                               <option value="不选">不选</option>
                               {availableStreetCircles.map(s => (
@@ -639,15 +655,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                               placeholder="请输入具体的街道或商圈名称 (例如: 科技园中区 / 万象天地商圈)"
                               value={customStreetCircle}
                               onChange={e => setCustomStreetCircle(e.target.value)}
-                              className="w-full px-2.5 py-1.5 border border-orange-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                              className="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                             />
                           </div>
                         )}
 
                         {/* Selected Preview Badge */}
-                        <div className="flex items-center justify-between bg-orange-50/50 px-3 py-2 rounded-lg border border-orange-100 text-xs">
+                        <div className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg border border-gray-200 text-xs">
                           <span className="text-gray-600">
-                            当前选定管辖区域：<strong className="text-orange-600 font-bold">{region}</strong>
+                            当前选定管辖区域：<strong className="text-gray-900 font-bold">{region}</strong>
                           </span>
                           <span className="text-[11px] text-gray-400 hidden sm:inline">
                             支持全国精细化到省市区及商圈
@@ -661,7 +677,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           value={region}
                           onChange={e => setRegion(e.target.value)}
                           placeholder="例如: 广东省·深圳市·南山区·粤海街道/高新科技园商圈"
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                         />
                       </div>
                     )}
@@ -676,9 +692,13 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       <select
                         value={parentId}
                         onChange={e => setParentId(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none cursor-pointer"
                       >
-                        {currentUser.role === 'HEADQUARTERS' ? (
+                        {presetParent ? (
+                          <option value={presetParent.id}>
+                            [{presetParent.levelName}] {presetParent.name} ({presetParent.region || '直属上级'})
+                          </option>
+                        ) : currentUser.role === 'HEADQUARTERS' ? (
                           accounts
                             .filter(a => a.accountType !== 'SUB_OPERATOR' && (role === 'LEVEL_2' ? a.role === 'LEVEL_1' : a.role === 'LEVEL_1' || a.role === 'LEVEL_2'))
                             .map(a => (
@@ -719,7 +739,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-gray-800 text-xs flex items-center gap-1.5">
-                    <Lock className="w-4 h-4 text-orange-600" />
+                    <Lock className="w-4 h-4 text-gray-600" />
                     登录账号与安全凭证
                   </h4>
                   <span className="text-[11px] text-gray-400">开通后可使用该账号登录系统</span>
@@ -736,7 +756,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       value={username}
                       onChange={e => setUsername(e.target.value)}
                       placeholder="默认使用手机号后四位"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none font-mono"
                     />
                   </div>
 
@@ -748,7 +768,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       <button
                         type="button"
                         onClick={handleGeneratePassword}
-                        className="text-orange-600 hover:text-orange-700 text-[11px] flex items-center gap-0.5"
+                        className="text-gray-700 hover:text-black text-[11px] flex items-center gap-0.5 cursor-pointer font-medium"
                       >
                         <RefreshCw className="w-3 h-3" />
                         随机生成
@@ -759,7 +779,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       required
                       value={password}
                       onChange={e => setPassword(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono font-bold"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none font-mono font-bold"
                     />
                   </div>
 
@@ -770,7 +790,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       value={operatorRoleName}
                       onChange={e => setOperatorRoleName(e.target.value)}
                       placeholder="如: 区域总负责人、财务负责人、商务主管"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -791,7 +811,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         type="button"
                         key={p.id}
                         onClick={() => handleApplyPreset(p.id)}
-                        className="px-2 py-0.5 bg-gray-100 hover:bg-orange-50 hover:text-orange-600 text-gray-600 rounded text-[11px] font-medium"
+                        className="px-2 py-0.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-[11px] font-medium cursor-pointer"
                       >
                         {p.name}
                       </button>
@@ -808,15 +828,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         onClick={() => handleTogglePermission(perm.key)}
                         className={`p-2.5 rounded-lg border flex items-start gap-2.5 transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-orange-50/70 border-orange-300 text-orange-950'
-                            : 'bg-white border-gray-200 hover:border-gray-300'
+                            ? 'bg-gray-100 border-gray-400 text-gray-900 font-medium'
+                            : 'bg-white border-gray-200 hover:border-gray-300 text-gray-700'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => handleTogglePermission(perm.key)}
-                          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-slate-900 focus:ring-slate-800 cursor-pointer"
                         />
                         <div className="flex-1 min-w-0">
                           <div className="text-xs font-bold text-gray-900">{perm.name}</div>
@@ -831,13 +851,13 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
           )}
 
           {/* Modal Footer Controls */}
-          <div className="flex items-center justify-between pt-3 border-t border-gray-100 shrink-0">
+          <div className="flex items-center justify-between pt-3 border-t border-gray-200 shrink-0">
             <div>
               {activeStep > 1 && (
                 <button
                   type="button"
                   onClick={() => setActiveStep(1)}
-                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                  className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-300 transition-colors cursor-pointer"
                 >
                   上一步
                 </button>
@@ -848,7 +868,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-300 transition-colors cursor-pointer"
               >
                 取消
               </button>
@@ -863,7 +883,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     }
                     setActiveStep(2);
                   }}
-                  className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+                  className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>下一步</span>
                   <ChevronRight className="w-4 h-4" />
@@ -871,7 +891,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               ) : (
                 <button
                   type="submit"
-                  className="px-4 sm:px-6 py-1.5 sm:py-2 text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+                  className="px-4 sm:px-6 py-1.5 sm:py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>确认开设下级代理</span>
