@@ -31,7 +31,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   onClose,
   order,
 }) => {
-  const { stores } = useApp();
+  const { stores, accounts } = useApp();
   const [copied, setCopied] = useState(false);
   const [orderDetailNotice, setOrderDetailNotice] = useState(false);
 
@@ -59,39 +59,32 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   // 总截留成本收回 (含银盛支付费率)
   const totalWithheld = +(merchantEntryFee + promotionFee + deliveryFee + redPacketFee + yinshengFee).toFixed(2);
 
-  // Agent Split Tree Details (对齐代理商管理系统最新名称)
+  // Agent Split Tree Details (对齐代理商管理系统最新名称与ID)
   const isGuangzhou = order.storeName?.includes('广州') || matchedStore?.region?.includes('广州');
   
-  const level1Name =
-    matchedStore?.level1AgentName ||
-    detail?.agentSplitDetails?.agentName ||
-    (isGuangzhou ? '广州粤享本地生活服务部' : '深圳福田总代 (深圳市华盛代理运营中心)');
-    
-  const level2Name =
-    matchedStore?.level2AgentName ||
-    detail?.agentSplitDetails?.secondaryAgentName ||
-    (isGuangzhou ? '天河商圈优选服务商' : '南山智联餐饮服务商');
+  const l1Acc = accounts.find(a => a.id === matchedStore?.level1AgentId) ||
+    accounts.find(a => a.name === matchedStore?.level1AgentName) ||
+    (isGuangzhou ? accounts.find(a => a.id === 'usr_l1_gz') : accounts.find(a => a.id === 'usr_l1_sz')) ||
+    accounts.find(a => a.role === 'LEVEL_1');
 
-  const partnerName =
-    matchedStore?.partnerName ||
-    detail?.agentSplitDetails?.partnerName ||
-    (isGuangzhou ? '林联盟 (餐饮渠道合作伙伴)' : '陈拓客 (金牌招商代理)');
+  const l2Acc = accounts.find(a => a.id === matchedStore?.level2AgentId) ||
+    accounts.find(a => a.name === matchedStore?.level2AgentName) ||
+    (isGuangzhou ? accounts.find(a => a.id === 'usr_l2_gz') : accounts.find(a => a.id === 'usr_l2_nanshan')) ||
+    accounts.find(a => a.role === 'LEVEL_2');
 
-  // Standard Agent System IDs (e.g. P10789, P20108, P30125)
-  const level1Id = formatAgentId(
-    matchedStore?.level1AgentId ||
-    (isGuangzhou ? 'usr_l1_gz' : 'usr_l1_sz')
-  );
-  
-  const level2Id = formatAgentId(
-    matchedStore?.level2AgentId ||
-    (isGuangzhou ? 'usr_l2_gz' : 'usr_l2_nanshan')
-  );
+  const partnerAcc = accounts.find(a => a.id === matchedStore?.partnerId) ||
+    accounts.find(a => a.name === matchedStore?.partnerName) ||
+    (isGuangzhou ? accounts.find(a => a.id === 'usr_partner_01') : accounts.find(a => a.id === 'usr_inv_agent_01')) ||
+    accounts.find(a => a.role === 'PARTNER' || a.role === 'INVESTMENT_AGENT');
 
-  const partnerId = formatAgentId(
-    matchedStore?.partnerId ||
-    (isGuangzhou ? 'usr_partner_01' : 'usr_inv_agent_01')
-  );
+  const level1Name = l1Acc?.name || matchedStore?.level1AgentName || detail?.agentSplitDetails?.agentName || '深圳华盛代理运营中心 (一级合伙人)';
+  const level2Name = l2Acc?.name || matchedStore?.level2AgentName || detail?.agentSplitDetails?.secondaryAgentName || '南山智联餐饮服务商';
+  const partnerName = partnerAcc?.name || matchedStore?.partnerName || detail?.agentSplitDetails?.partnerName || '陈拓客 (招商代理)';
+
+  // Standard Agent System IDs (P10789, P20108, P30125等)
+  const level1Id = formatAgentId(l1Acc?.id || matchedStore?.level1AgentId || (isGuangzhou ? 'usr_l1_gz' : 'usr_l1_sz'));
+  const level2Id = formatAgentId(l2Acc?.id || matchedStore?.level2AgentId || (isGuangzhou ? 'usr_l2_gz' : 'usr_l2_nanshan'));
+  const partnerId = formatAgentId(partnerAcc?.id || matchedStore?.partnerId || (isGuangzhou ? 'usr_partner_01' : 'usr_inv_agent_01'));
 
   const agentAmount = detail?.agentSplitDetails?.agentAmount ?? order.level1Amount;
   const secondaryAgentAmount = detail?.agentSplitDetails?.secondaryAgentAmount ?? order.level2Amount;
@@ -131,16 +124,16 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
       {/* Slide-over Drawer Panel: Flush with top, bottom, and right (满屏无缝隙) */}
       <aside
-        className="fixed inset-y-0 right-0 top-0 bottom-0 z-50 w-full sm:w-[580px] md:w-[620px] max-w-full h-screen h-full bg-slate-50 flex flex-col shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-300 rounded-none m-0 p-0 overflow-hidden"
+        className="fixed inset-y-0 right-0 top-0 bottom-0 z-50 w-full sm:w-[580px] md:w-[620px] max-w-full h-full bg-slate-50 flex flex-col shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-300 rounded-none m-0 p-0 overflow-hidden"
       >
         {/* Drawer Header (Flush with top edge) */}
         <div className="px-5 py-4 bg-white border-b border-slate-200/90 flex items-center justify-between shrink-0 top-0 m-0 rounded-none">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-extrabold text-slate-800 tracking-tight">
-              账单详情 · 资金分账路由追踪 (全息视图)
+              账单详情
             </h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              银盛专线
+              银盛专线分账
             </span>
           </div>
           <button

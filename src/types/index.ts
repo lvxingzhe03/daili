@@ -163,6 +163,58 @@ export type CityTier = 'TIER_1' | 'TIER_2' | 'TIER_3' | 'TIER_OTHER';
 // 配货方案类型: 金牌 / 银牌 / 设备套数 / 自定义
 export type AllocationPlanType = 'GOLD' | 'SILVER' | 'DEVICES' | 'CUSTOM';
 
+// 城市级别标准政策明细
+export interface CityTierPolicyItem {
+  tier: CityTier;
+  name: string;
+  cooperationFee: number; // 元
+  cooperationFeeWan: number; // 万元
+  depositAmount: number; // 元
+  depositWan: number; // 万元
+  productAllocationDesc: string; // 配货方案说明 (如 "10金 (价值80万) 或 20银 (价值80万) 或 1000套设备")
+  deviceCount: number; // 设备数
+  annualTargetBenefit: string; // 年度达标福利
+  salesTargetWan: number; // 目标销售额(万元)
+  cooperationRights: string[]; // 核心合作权益
+}
+
+// 代理层级政策默认配置 (合作费用/保证金/产品配货/年度达标福利/核心合作权益/推荐奖励权益)
+export interface LevelPolicyDefaultConfig {
+  cooperationFee: number; // 合作费用 (元)
+  depositAmount: number; // 保证金 (元)
+  productAllocationDesc: string; // 产品配货方案
+  deviceCount: number; // 设备配额数
+  annualTargetBenefit: string; // 年度达标福利
+  cooperationRights: string[]; // 核心合作权益
+  referralIncentives: string[]; // 推荐奖励权益
+}
+
+// 层级与权限规则配置 (系统设置-代理商层级与权限规则配置)
+export interface LevelRuleConfig {
+  role: string;
+  title: string;
+  desc: string;
+  dineInVal: number;
+  dineInDesc: string;
+  takeawayVal: number;
+  takeawayDesc: string;
+  cashierVal: number;
+  cashierDesc: string;
+  hardwareQuota: string;
+  canAddAgents: boolean;
+  canSetCommission: boolean;
+  yinshengRequirement: string;
+  canDeleteStore: string;
+  themeBorder: string;
+  badgeClass: string;
+  isCustom?: boolean;
+
+  // 默认政策配置 (合作费用/保证金/产品配货/年度福利/合作权益/推荐奖励)
+  defaultPolicy: LevelPolicyDefaultConfig;
+  // 一级代理专属：四类城市细化政策配置
+  cityTierPolicies?: Record<CityTier, CityTierPolicyItem>;
+}
+
 // 代理政策配置 (合作费用/产品配货/年度达标福利/合作权益/推荐奖励)
 export interface AgentPolicyConfig {
   cityTier?: CityTier; // 城市级别 (一类/二类/三类/其他)

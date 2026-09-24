@@ -15,7 +15,9 @@ import {
   AuditCategory,
   SystemLogItem,
   CustomMenuItem,
-  AgentPolicyConfig
+  AgentPolicyConfig,
+  LevelRuleConfig,
+  FeePaymentStatus,
 } from '../types';
 import {
   initialAccounts,
@@ -26,6 +28,7 @@ import {
   initialSystemLogs
 } from '../data/mockData';
 import { INITIAL_MENU_TREE } from '../data/defaultMenuTree';
+import { INITIAL_LEVEL_RULE_CONFIGS, getDefaultAgentPolicy } from '../data/agentPolicyData';
 import { getAccessibleSubAccounts, getAccessibleStores, hasUserPermission, generatePCodeId, generateStoreMCodeId } from '../utils/permissionUtils';
 
 interface AppContextType {
@@ -130,6 +133,19 @@ interface AppContextType {
   moveMenuItem: (id: string, direction: 'UP' | 'DOWN') => void;
   resetMenuTree: () => void;
 
+  // Level & Policy Rule Configuration (系统设置 - 代理商层级与权限规则配置)
+  levelConfigs: LevelRuleConfig[];
+  setLevelConfigs: React.Dispatch<React.SetStateAction<LevelRuleConfig[]>>;
+  updateLevelRuleConfig: (role: string, updates: Partial<LevelRuleConfig>) => void;
+  addLevelRuleConfig: (newRule: LevelRuleConfig) => void;
+  removeLevelRuleConfig: (role: string) => void;
+  resetLevelConfigs: () => void;
+  getAgentPolicyDefault: (
+    role: UserRole | string,
+    regionOrCity?: string,
+    paymentStatus?: FeePaymentStatus
+  ) => AgentPolicyConfig;
+
   // Filtered lists for current user view
   accessibleSubAccounts: UserAccount[];
   accessibleStores: StoreMerchant[];
@@ -174,6 +190,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.error('Failed to save custom menu tree:', e);
     }
   }, [customMenuTree]);
+
+  // Level & Policy Rule Configuration (系统设置 - 代理商层级与权限规则配置)
+  const [levelConfigs, setLevelConfigs] = useState<LevelRuleConfig[]>(() => {
+    try {
+      const saved = localStorage.getItem('pjl_level_configs_v2');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to parse cached level configs:', e);
+    }
+    return INITIAL_LEVEL_RULE_CONFIGS;
+  });
+
+  // Sync level configs to local storage
+  useEffect(() => {
+    try {
+      localStorage.setItem('pjl_level_configs_v2', JSON.stringify(levelConfigs));
+    } catch (e) {
+      console.error('Failed to save level configs:', e);
+    }
+  }, [levelConfigs]);
+
+  const updateLevelRuleConfig = (role: string, updates: Partial<LevelRuleConfig>) => {
+    setLevelConfigs(prev =>
+      prev.map(c => (c.role === role ? { ...c, ...updates } : c))
+    );
+  };
+
+  const addLevelRuleConfig = (newRule: LevelRuleConfig) => {
+    setLevelConfigs(prev => [...prev, newRule]);
+  };
+
+  const removeLevelRuleConfig = (role: string) => {
+    setLevelConfigs(prev => prev.filter(c => c.role !== role));
+  };
+
+  const resetLevelConfigs = () => {
+    setLevelConfigs(INITIAL_LEVEL_RULE_CONFIGS);
+  };
+
+  const getAgentPolicyDefault = (
+    role: UserRole | string,
+    regionOrCity?: string,
+    paymentStatus?: FeePaymentStatus
+  ): AgentPolicyConfig => {
+    return getDefaultAgentPolicy(role, regionOrCity, paymentStatus, levelConfigs);
+  };
 
   const [currentUserId, setCurrentUserId] = useState<string>('usr_l1_sz'); // Default to Level 1 city partner for rich experience
   const [viewMode, setViewMode] = useState<'PC' | 'MOBILE'>('PC');
@@ -1165,6 +1229,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteMenuItem,
         moveMenuItem,
         resetMenuTree,
+        levelConfigs,
+        setLevelConfigs,
+        updateLevelRuleConfig,
+        addLevelRuleConfig,
+        removeLevelRuleConfig,
+        resetLevelConfigs,
+        getAgentPolicyDefault,
         accessibleSubAccounts,
         accessibleStores,
         userMetrics,

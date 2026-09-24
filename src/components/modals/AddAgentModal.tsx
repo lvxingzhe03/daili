@@ -112,7 +112,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   onClose,
   presetParent
 }) => {
-  const { currentUser, accounts, addAccount, viewMode } = useApp();
+  const { currentUser, accounts, addAccount, viewMode, getAgentPolicyDefault } = useApp();
   const isMobile = viewMode === 'MOBILE';
 
   // 2-step Wizard:
@@ -152,18 +152,24 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   const [operatorRoleName, setOperatorRoleName] = useState('服务商负责人');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
-  // Requirement 4: 增加“保证金”，一级代理商5万，二级代理商3万，其他为1万
-  const getDepositDefault = (r: UserRole): number => {
-    if (r === 'LEVEL_1') return 50000;
-    if (r === 'LEVEL_2') return 30000;
-    return 10000;
-  };
+  // 保证金默认值
   const [depositAmount, setDepositAmount] = useState<number>(30000);
 
   // 代理政策详细配置 (合作费用/保证金/产品配货/年度达标福利/合作权益/推荐奖励)
   const [policy, setPolicy] = useState<AgentPolicyConfig>(() =>
-    getDefaultAgentPolicy(role, region, 'PAID')
+    getAgentPolicyDefault
+      ? getAgentPolicyDefault('LEVEL_2', '广东省·深圳市·南山区', 'PAID')
+      : getDefaultAgentPolicy('LEVEL_2', '广东省·深圳市·南山区', 'PAID')
   );
+
+  // Sync policy when modal opens with fresh defaults from System Settings
+  useEffect(() => {
+    if (isOpen && getAgentPolicyDefault) {
+      const freshPol = getAgentPolicyDefault(role, region, policy.cooperationFeeStatus || 'PAID');
+      setPolicy(freshPol);
+      setDepositAmount(freshPol.depositAmount);
+    }
+  }, [isOpen]);
 
   // Synchronize region string when cascading selections change
   useEffect(() => {
@@ -265,7 +271,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
   const handleRoleChange = (newRole: UserRole) => {
     setRole(newRole);
-    const nextPolicy = getDefaultAgentPolicy(newRole, region, policy.cooperationFeeStatus);
+    const nextPolicy = getAgentPolicyDefault
+      ? getAgentPolicyDefault(newRole, region, policy.cooperationFeeStatus)
+      : getDefaultAgentPolicy(newRole, region, policy.cooperationFeeStatus);
     setPolicy(nextPolicy);
     setDepositAmount(nextPolicy.depositAmount);
     if (newRole === 'LEVEL_1') {

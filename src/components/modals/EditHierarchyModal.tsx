@@ -147,7 +147,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   agent,
   onClose,
 }) => {
-  const { accounts, updateAgentHierarchy, viewMode, currentUser } = useApp();
+  const { accounts, updateAgentHierarchy, viewMode, currentUser, getAgentPolicyDefault } = useApp();
   const isMobile = viewMode === 'MOBILE';
 
   const [targetRole, setTargetRole] = useState<UserRole>('LEVEL_1');
@@ -160,7 +160,10 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
 
   // 代理政策配置 (合作费用/保证金/产品配货/年度达标福利/合作权益/推荐奖励)
   const [policy, setPolicy] = useState<AgentPolicyConfig>(() =>
-    agent?.agentPolicy || getDefaultAgentPolicy(agent?.role || 'LEVEL_1', agent?.region || '广东省·深圳市·南山区', 'PAID')
+    agent?.agentPolicy ||
+    (getAgentPolicyDefault
+      ? getAgentPolicyDefault(agent?.role || 'LEVEL_1', agent?.region || '广东省·深圳市·南山区', 'PAID')
+      : getDefaultAgentPolicy(agent?.role || 'LEVEL_1', agent?.region || '广东省·深圳市·南山区', 'PAID'))
   );
 
   // Nationwide cascade region selection (省/市/区/街道)
@@ -314,7 +317,9 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   const handleRoleChange = (newRole: UserRole) => {
     setTargetRole(newRole);
     setLevelName(ROLE_CONFIG[newRole].defaultLevelName);
-    const nextPolicy = getDefaultAgentPolicy(newRole, region, policy.cooperationFeeStatus);
+    const nextPolicy = getAgentPolicyDefault
+      ? getAgentPolicyDefault(newRole, region, policy.cooperationFeeStatus)
+      : getDefaultAgentPolicy(newRole, region, policy.cooperationFeeStatus);
     setPolicy(nextPolicy);
 
     if (newRole === 'LEVEL_1') {
