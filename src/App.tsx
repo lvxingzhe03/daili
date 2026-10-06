@@ -15,9 +15,10 @@ import { AddStoreModal } from './components/modals/AddStoreModal';
 import { AddAgentModal } from './components/modals/AddAgentModal';
 import { WithdrawModal } from './components/modals/WithdrawModal';
 import { UserAccount } from './types';
+import { AgentLoginPage } from './components/auth/AgentLoginPage';
 
 const MainLayout: React.FC = () => {
-  const { viewMode, currentUser } = useApp();
+  const { viewMode, currentUser, isAuthenticated } = useApp();
   const [activeTab, setActiveTab] = useState<PCNavTab>('dashboard');
 
   // If switched to an agent role, automatically redirect away from admin-only tabs
@@ -45,6 +46,11 @@ const MainLayout: React.FC = () => {
     setPresetParentForAgent(parent);
     setIsAddAgentOpen(true);
   };
+
+  // If user is not yet logged in, show the high-fidelity Agent Login Page
+  if (!isAuthenticated) {
+    return <AgentLoginPage />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-gray-900 flex flex-col font-sans selection:bg-orange-500 selection:text-white">

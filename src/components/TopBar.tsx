@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { formatRoleBadge } from '../utils/permissionUtils';
+import { PinjiuleLogo } from './common/PinjiuleLogo';
 import {
   Smartphone,
   Monitor,
@@ -11,7 +12,8 @@ import {
   Sparkles,
   Building,
   UserCheck,
-  Wallet
+  Wallet,
+  LogOut
 } from 'lucide-react';
 
 interface TopBarProps {
@@ -27,6 +29,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }
     viewMode,
     setViewMode,
     simulateOrder,
+    logout,
   } = useApp();
 
   const currentBadge = formatRoleBadge(currentUser.role);
@@ -36,8 +39,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }
       <div className="w-full h-full px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 flex-nowrap whitespace-nowrap overflow-x-auto no-scrollbar">
         {/* Left: Brand Identity */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white font-black text-base shadow-xs tracking-tight shrink-0">
-            拼
+          <div className="w-8 h-8 rounded-lg overflow-hidden shadow-xs shrink-0">
+            <PinjiuleLogo className="w-full h-full" />
           </div>
           <div className="flex items-center gap-1.5">
             <h1 className="text-sm font-black text-gray-900 tracking-tight">
@@ -139,6 +142,16 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }
                 <strong className="text-orange-600 font-black">¥{currentUser.balance.toLocaleString()}</strong>
               </div>
             </div>
+            {/* Logout Button */}
+            <button
+              type="button"
+              onClick={logout}
+              title="退出登录并返回登录页面"
+              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors ml-1 shrink-0 cursor-pointer flex items-center gap-1 text-xs font-semibold"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline text-[11px]">退出</span>
+            </button>
           </div>
         </div>
       </div>

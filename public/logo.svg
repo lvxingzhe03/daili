@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="100%" height="100%">
+  <defs>
+    <!-- Vibrant Brand Red Gradient -->
+    <linearGradient id="pinjiuleRedGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#ff4738" />
+      <stop offset="50%" stopColor="#ee3124" />
+      <stop offset="100%" stopColor="#d61f13" />
+    </linearGradient>
+  </defs>
+
+  <!-- Red Rounded Square Background (Squircle) -->
+  <rect width="600" height="600" rx="136" ry="136" fill="url(#pinjiuleRedGrad)" />
+
+  <!-- 3 Bold White Characters: 黑体 "拼就乐" (Crisp, High-Clarity, Centered) -->
+  <text
+    x="300"
+    y="358"
+    fill="#ffffff"
+    font-family="SimHei, 'PingFang SC', 'Heiti SC', 'Microsoft YaHei', sans-serif"
+    font-size="168"
+    font-weight="900"
+    letter-spacing="4"
+    text-anchor="middle"
+    style="font-family: SimHei, 'PingFang SC', 'Heiti SC', 'Microsoft YaHei', sans-serif; font-weight: 900;"
+  >拼就乐</text>
+</svg>

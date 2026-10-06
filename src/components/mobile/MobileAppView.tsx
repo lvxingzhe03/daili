@@ -42,7 +42,8 @@ import {
   UserCheck,
   Lock,
   X,
-  ListFilter
+  ListFilter,
+  LogOut
 } from 'lucide-react';
 
 interface MobileAppViewProps {
@@ -70,7 +71,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     auditUnifiedItem,
     systemLogs,
     levelConfigs,
-    updateLevelRuleConfig
+    updateLevelRuleConfig,
+    logout
   } = useApp();
 
   // Active navigation tab (Standard 5 Mobile Tabs)
@@ -483,6 +485,14 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 >
                   <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                   <span>点单模拟</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="p-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-xl text-[11px] font-bold flex items-center justify-center active:scale-95 transition-all cursor-pointer text-white"
+                  title="退出登录"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>

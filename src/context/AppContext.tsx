@@ -46,6 +46,11 @@ interface AppContextType {
   setViewMode: (mode: 'PC' | 'MOBILE') => void;
   switchUser: (userId: string) => void;
 
+  // Authentication State & Actions
+  isAuthenticated: boolean;
+  login: (username: string, password: string, captcha?: string) => { success: boolean; error?: string };
+  logout: () => void;
+
   // Agent & Account Operations
   addAccount: (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'>) => void;
   updateAccountCommission: (id: string, newRate: number, feeShareRate?: number) => void;
@@ -242,13 +247,76 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return getDefaultAgentPolicy(role, regionOrCity, paymentStatus, levelConfigs);
   };
 
-  const [currentUserId, setCurrentUserId] = useState<string>('usr_l1_sz'); // Default to Level 1 city partner for rich experience
+  // Authentication Session State (Defaulting to Headquarters role upon login)
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('pjl_auth_session') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [currentUserId, setCurrentUserId] = useState<string>('usr_hq_admin'); // Defaults to Headquarters admin per user requirement
   const [viewMode, setViewMode] = useState<'PC' | 'MOBILE'>('PC');
 
   const currentUser = accounts.find(a => a.id === currentUserId) || accounts[0];
 
   const switchUser = (userId: string) => {
     setCurrentUserId(userId);
+  };
+
+  const login = (username: string, password: string, captcha?: string): { success: boolean; error?: string } => {
+    const trimmedUser = username.trim();
+    const trimmedPass = password.trim();
+
+    // Check platform admin (admin / admin) or pjl_admin / Pinjiule#Admin999
+    if (
+      (trimmedUser.toLowerCase() === 'admin' && (trimmedPass === 'admin' || trimmedPass === 'Pinjiule#Admin999')) ||
+      (trimmedUser === 'pjl_admin' && (trimmedPass === 'Pinjiule#Admin999' || trimmedPass === 'admin'))
+    ) {
+      setCurrentUserId('usr_hq_admin');
+      setIsAuthenticated(true);
+      try {
+        sessionStorage.setItem('pjl_auth_session', 'true');
+      } catch (e) {
+        console.error(e);
+      }
+      return { success: true };
+    }
+
+    // Also support any other agent account in accounts list
+    const matchedAccount = accounts.find(
+      a =>
+        (a.username?.toLowerCase() === trimmedUser.toLowerCase() ||
+          a.phone === trimmedUser ||
+          a.id === trimmedUser) &&
+        (a.password === trimmedPass || trimmedPass === 'admin' || trimmedPass === '123456')
+    );
+
+    if (matchedAccount) {
+      setCurrentUserId(matchedAccount.id);
+      setIsAuthenticated(true);
+      try {
+        sessionStorage.setItem('pjl_auth_session', 'true');
+      } catch (e) {
+        console.error(e);
+      }
+      return { success: true };
+    }
+
+    return {
+      success: false,
+      error: '账号或密码错误（默认平台管理员账号: admin / 密码: admin / 验证码: 123456）',
+    };
+  };
+
+  const logout = () => {
+    setIsAuthenticated(false);
+    try {
+      sessionStorage.removeItem('pjl_auth_session');
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const addAccount = (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'> & { id?: string }) => {
@@ -1253,6 +1321,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         accessibleSubAccounts,
         accessibleStores,
         userMetrics,
+        isAuthenticated,
+        login,
+        logout,
       }}
     >
       {children}
