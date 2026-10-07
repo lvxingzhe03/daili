@@ -133,6 +133,49 @@ const defaultBusinessSplitRules: BusinessSplitRules = {
   },
 };
 
+export const storeSplitRulesMap: Record<string, BusinessSplitRules> = {
+  store_101: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 0.5, desc: '到店抽奖保底分润 0.50元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 0.5, desc: '外卖抽奖保底分润 0.50元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 15, desc: '收银机溢价分成 15%' },
+  },
+  store_102: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1.0, desc: '到店抽奖保底分润 1.00元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1.2, desc: '外卖抽奖保底分润 1.20元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 20, desc: '收银机溢价分成 20%' },
+  },
+  store_103: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1.5, desc: '到店抽奖保底分润 1.50元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1.8, desc: '外卖抽奖保底分润 1.80元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 25, desc: '收银机溢价分成 25%' },
+  },
+  store_104: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 0.8, desc: '到店抽奖保底分润 0.80元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1.0, desc: '外卖抽奖保底分润 1.00元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 18, desc: '收银机溢价分成 18%' },
+  },
+  store_105: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 2.0, desc: '到店抽奖保底分润 2.00元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 2.5, desc: '外卖抽奖保底分润 2.50元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 30, desc: '收银机溢价分成 30%' },
+  },
+  store_106: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1.2, desc: '到店抽奖保底分润 1.20元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 1.5, desc: '外卖抽奖保底分润 1.50元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 22, desc: '收银机溢价分成 22%' },
+  },
+  store_107: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 0.6, desc: '到店抽奖保底分润 0.60元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 0.8, desc: '外卖抽奖保底分润 0.80元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 16, desc: '收银机溢价分成 16%' },
+  },
+  store_108: {
+    dineIn: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 0.5, desc: '到店抽奖保底分润 0.50元/笔' },
+    takeaway: { settlementType: 'GUARANTEED', calcMode: 'ORDER_FIXED', value: 0.6, desc: '外卖抽奖保底分润 0.60元/份' },
+    cashier: { settlementType: 'PREMIUM_SHARE', calcMode: 'PERCENTAGE', value: 15, desc: '收银机溢价分成 15%' },
+  },
+};
+
 export const initialAccounts: UserAccount[] = [
   {
     id: 'usr_hq_admin',
@@ -750,7 +793,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.015,   // 1.5%
     level2Rate: 0.006,   // 0.6%
     partnerRate: 0.004,  // 0.4%
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_101,
     splitBeneficiaries: defaultStoreBeneficiaries,
     dailyAverageOrders: 145,
     dailyAverageGMV: 3950,
@@ -807,7 +850,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.018,
     level2Rate: 0.008,
     partnerRate: 0.004,
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_102,
     dailyAverageOrders: 92,
     dailyAverageGMV: 7850,
     monthlyGMV: 235500,
@@ -863,7 +906,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.016,
     level2Rate: 0.007,
     partnerRate: 0.004,
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_103,
     dailyAverageOrders: 110,
     dailyAverageGMV: 13200,
     monthlyGMV: 396000,
@@ -919,7 +962,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.012,
     level2Rate: 0.005,
     partnerRate: 0.003,
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_104,
     dailyAverageOrders: 160,
     dailyAverageGMV: 6400,
     monthlyGMV: 192000,
@@ -971,7 +1014,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.018,
     level2Rate: 0.0,
     partnerRate: 0.0,
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_105,
     dailyAverageOrders: 180,
     dailyAverageGMV: 18900,
     monthlyGMV: 567000,
@@ -1019,7 +1062,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.015,
     level2Rate: 0.006,
     partnerRate: 0.004,
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_106,
     dailyAverageOrders: 135,
     dailyAverageGMV: 9720,
     monthlyGMV: 291600,
@@ -1066,7 +1109,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.013,
     level2Rate: 0.006,
     partnerRate: 0.004,
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_107,
     dailyAverageOrders: 150,
     dailyAverageGMV: 5250,
     monthlyGMV: 157500,
@@ -1110,7 +1153,7 @@ export const initialStores: StoreMerchant[] = [
     level1Rate: 0.018,
     level2Rate: 0.0,
     partnerRate: 0.0,
-    businessSplitRules: defaultBusinessSplitRules,
+    businessSplitRules: storeSplitRulesMap.store_108,
     dailyAverageOrders: 210,
     dailyAverageGMV: 3780,
     monthlyGMV: 113400,
@@ -1124,6 +1167,182 @@ export const initialStores: StoreMerchant[] = [
 ];
 
 export const initialSplitOrders: SplitOrderRecord[] = [
+  // Today's orders (2026-10-06)
+  {
+    id: 'ord_1001',
+    orderNo: 'YS202610068801',
+    storeId: 'store_101',
+    storeName: '霸王茶姬 (科技园高新旗舰店)',
+    businessType: 'DINE_IN',
+    orderAmount: 96.0,
+    serviceFee: 2.88, // 3.0%
+    platformAmount: 0.48, // 0.5%
+    level1Amount: 1.44, // 1.5%
+    level2Amount: 0.58, // 0.6%
+    partnerAmount: 0.38, // 0.4%
+    channelPartnerAmount: 0.19,
+    storePayoutAmount: 93.12,
+    createdAt: '2026-10-06 11:28:15',
+    splitTime: '2026-10-06 11:28:30',
+    settleStatus: 'settled',
+    splitChannel: '银盛已分账',
+  },
+  {
+    id: 'ord_1002',
+    orderNo: 'YS202610068802',
+    storeId: 'store_102',
+    storeName: '木屋烧烤 (海岸城精致店)',
+    businessType: 'TAKEAWAY',
+    orderAmount: 188.0,
+    serviceFee: 6.58, // 3.5%
+    platformAmount: 0.94, // 0.5%
+    level1Amount: 3.38, // 1.8%
+    level2Amount: 1.50, // 0.8%
+    partnerAmount: 0.75, // 0.4%
+    channelPartnerAmount: 0.38,
+    storePayoutAmount: 181.42,
+    createdAt: '2026-10-06 10:45:02',
+    splitTime: '2026-10-06 10:45:18',
+    settleStatus: 'settled',
+    splitChannel: '银盛已分账',
+  },
+  {
+    id: 'ord_1003',
+    orderNo: 'PJL-20261006-8803',
+    storeId: 'store_103',
+    storeName: '蜀大侠火锅 (万象天地店)',
+    businessType: 'DINE_IN',
+    orderAmount: 420.0,
+    serviceFee: 13.44, // 3.2%
+    platformAmount: 2.10, // 0.5%
+    level1Amount: 6.72, // 1.6%
+    level2Amount: 2.94, // 0.7%
+    partnerAmount: 1.68, // 0.4%
+    channelPartnerAmount: 0.84,
+    storePayoutAmount: 406.56,
+    createdAt: '2026-10-06 09:15:33',
+    splitTime: '2026-10-06 09:15:49',
+    settleStatus: 'settled',
+    splitChannel: '拼就乐已分账',
+  },
+  // Yesterday's orders (2026-10-05)
+  {
+    id: 'ord_1004',
+    orderNo: 'YS202610058804',
+    storeId: 'store_104',
+    storeName: '百果园 (福田中心城精选店)',
+    businessType: 'CASHIER',
+    orderAmount: 156.0,
+    serviceFee: 3.90, // 2.5%
+    platformAmount: 0.78, // 0.5%
+    level1Amount: 1.87, // 1.2%
+    level2Amount: 0.78, // 0.5%
+    partnerAmount: 0.47, // 0.3%
+    channelPartnerAmount: 0.24,
+    storePayoutAmount: 152.10,
+    createdAt: '2026-10-05 18:30:11',
+    splitTime: '2026-10-05 18:30:26',
+    settleStatus: 'settled',
+    splitChannel: '银盛已分账',
+  },
+  {
+    id: 'ord_1005',
+    orderNo: 'PJL-20261005-8805',
+    storeId: 'store_106',
+    storeName: '炊烟小炒黄牛肉 (高新科技园店)',
+    businessType: 'DINE_IN',
+    orderAmount: 280.0,
+    serviceFee: 8.40, // 3.0%
+    platformAmount: 1.40, // 0.5%
+    level1Amount: 4.20, // 1.5%
+    level2Amount: 1.68, // 0.6%
+    partnerAmount: 1.12, // 0.4%
+    channelPartnerAmount: 0.56,
+    storePayoutAmount: 271.60,
+    createdAt: '2026-10-05 12:40:55',
+    splitTime: '2026-10-05 12:41:10',
+    settleStatus: 'settled',
+    splitChannel: '拼就乐已分账',
+  },
+  // Earlier in October 2026
+  {
+    id: 'ord_1006',
+    orderNo: 'YS202610038806',
+    storeId: 'store_107',
+    storeName: '老娘舅家常菜 (福田石厦生活馆)',
+    businessType: 'TAKEAWAY',
+    orderAmount: 112.0,
+    serviceFee: 3.14, // 2.8%
+    platformAmount: 0.56, // 0.5%
+    level1Amount: 1.46, // 1.3%
+    level2Amount: 0.67, // 0.6%
+    partnerAmount: 0.45, // 0.4%
+    channelPartnerAmount: 0.23,
+    storePayoutAmount: 108.86,
+    createdAt: '2026-10-03 19:12:00',
+    splitTime: '2026-10-03 19:12:15',
+    settleStatus: 'settled',
+    splitChannel: '银盛已分账',
+  },
+  // September 2026 orders
+  {
+    id: 'ord_0901',
+    orderNo: 'PJL-20260928-8801',
+    storeId: 'store_101',
+    storeName: '霸王茶姬 (科技园高新旗舰店)',
+    businessType: 'DINE_IN',
+    orderAmount: 128.0,
+    serviceFee: 3.84, // 3.0%
+    platformAmount: 0.64, // 0.5%
+    level1Amount: 1.92, // 1.5%
+    level2Amount: 0.77, // 0.6%
+    partnerAmount: 0.51, // 0.4%
+    channelPartnerAmount: 0.26,
+    storePayoutAmount: 124.16,
+    createdAt: '2026-09-28 15:20:44',
+    splitTime: '2026-09-28 15:21:00',
+    settleStatus: 'settled',
+    splitChannel: '拼就乐已分账',
+  },
+  {
+    id: 'ord_0902',
+    orderNo: 'YS202609188802',
+    storeId: 'store_103',
+    storeName: '蜀大侠火锅 (万象天地店)',
+    businessType: 'DINE_IN',
+    orderAmount: 512.0,
+    serviceFee: 16.38, // 3.2%
+    platformAmount: 2.56, // 0.5%
+    level1Amount: 8.19, // 1.6%
+    level2Amount: 3.58, // 0.7%
+    partnerAmount: 2.05, // 0.4%
+    channelPartnerAmount: 1.02,
+    storePayoutAmount: 495.62,
+    createdAt: '2026-09-18 20:05:12',
+    splitTime: '2026-09-18 20:05:30',
+    settleStatus: 'settled',
+    splitChannel: '银盛已分账',
+  },
+  {
+    id: 'ord_0903',
+    orderNo: 'PJL-20260914-8803',
+    storeId: 'store_105',
+    storeName: '陶陶居酒家 (天河城传统老字号)',
+    businessType: 'DINE_IN',
+    orderAmount: 360.0,
+    serviceFee: 10.80, // 3.0%
+    platformAmount: 1.80, // 0.5%
+    level1Amount: 6.48, // 1.8%
+    level2Amount: 2.16, // 0.6%
+    partnerAmount: 1.08, // 0.3%
+    channelPartnerAmount: 0.54,
+    storePayoutAmount: 349.20,
+    createdAt: '2026-09-14 13:10:00',
+    splitTime: '2026-09-14 13:10:16',
+    settleStatus: 'settled',
+    splitChannel: '拼就乐已分账',
+  },
+  // August 2026 orders (original set preserved and standard format)
   {
     id: 'ord_kfc_01',
     orderNo: 'DD992839920192',

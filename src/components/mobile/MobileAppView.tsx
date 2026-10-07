@@ -10,6 +10,7 @@ import { EditHierarchyModal } from '../modals/EditHierarchyModal';
 import { AddOperatorModal } from '../modals/AddOperatorModal';
 import { AccountPermissionModal } from '../modals/AccountPermissionModal';
 import { HolographicSplitRouteDrawer } from '../pc/HolographicSplitRouteDrawer';
+import { ExportSettlementModal } from '../modals/ExportSettlementModal';
 import {
   Wallet,
   TrendingUp,
@@ -43,7 +44,12 @@ import {
   Lock,
   X,
   ListFilter,
-  LogOut
+  LogOut,
+  Download,
+  Calculator,
+  Utensils,
+  Bike,
+  Monitor
 } from 'lucide-react';
 
 interface MobileAppViewProps {
@@ -115,6 +121,100 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   // Holographic route drawer state
   const [selectedOrderForRoute, setSelectedOrderForRoute] = useState<SplitOrderRecord | null>(null);
   const [isHolographicOpen, setIsHolographicOpen] = useState(false);
+  const [isMobileExportOpen, setIsMobileExportOpen] = useState(false);
+
+  // Mobile Policy Calculator States (1:1 aligned with PC RecruitmentPolicyView)
+  const [mobilePolicyMode, setMobilePolicyMode] = useState<'CALC' | 'GUIDE'>('CALC');
+  const [mobileCalcRole, setMobileCalcRole] = useState<'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER'>('LEVEL_1');
+  const [mobileCalcStores, setMobileCalcStores] = useState(30);
+  const [mobileDineInMode, setMobileDineInMode] = useState<'ORDER_FIXED' | 'PORTION_FIXED' | 'PERCENTAGE'>('ORDER_FIXED');
+  const [mobileDineInVal, setMobileDineInVal] = useState(1.5);
+  const [mobileDineInDirect, setMobileDineInDirect] = useState(true);
+  const [mobileDineInDirectVal, setMobileDineInDirectVal] = useState(8.0);
+
+  const [mobileTakeawayMode, setMobileTakeawayMode] = useState<'ORDER_FIXED' | 'PORTION_FIXED' | 'PERCENTAGE'>('ORDER_FIXED');
+  const [mobileTakeawayVal, setMobileTakeawayVal] = useState(1.5);
+  const [mobileTakeawayDirect, setMobileTakeawayDirect] = useState(true);
+  const [mobileTakeawayDirectVal, setMobileTakeawayDirectVal] = useState(6.0);
+
+  const [mobileCashierRate, setMobileCashierRate] = useState(60);
+
+  const handleMobileRoleChange = (role: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER') => {
+    setMobileCalcRole(role);
+    if (role === 'LEVEL_1') {
+      setMobileDineInMode('ORDER_FIXED');
+      setMobileDineInVal(1.5);
+      setMobileDineInDirect(true);
+      setMobileDineInDirectVal(8.0);
+      setMobileTakeawayMode('ORDER_FIXED');
+      setMobileTakeawayVal(1.5);
+      setMobileTakeawayDirect(true);
+      setMobileTakeawayDirectVal(6.0);
+      setMobileCashierRate(60);
+    } else if (role === 'LEVEL_2') {
+      setMobileDineInMode('ORDER_FIXED');
+      setMobileDineInVal(0.8);
+      setMobileDineInDirect(false);
+      setMobileDineInDirectVal(5.0);
+      setMobileTakeawayMode('ORDER_FIXED');
+      setMobileTakeawayVal(0.8);
+      setMobileTakeawayDirect(false);
+      setMobileTakeawayDirectVal(5.0);
+      setMobileCashierRate(40);
+    } else if (role === 'INVESTMENT_AGENT') {
+      setMobileDineInMode('ORDER_FIXED');
+      setMobileDineInVal(0.5);
+      setMobileDineInDirect(false);
+      setMobileDineInDirectVal(3.0);
+      setMobileTakeawayMode('PORTION_FIXED');
+      setMobileTakeawayVal(0.5);
+      setMobileTakeawayDirect(false);
+      setMobileTakeawayDirectVal(3.0);
+      setMobileCashierRate(30);
+    } else {
+      setMobileDineInMode('ORDER_FIXED');
+      setMobileDineInVal(0.3);
+      setMobileDineInDirect(false);
+      setMobileDineInDirectVal(2.0);
+      setMobileTakeawayMode('PORTION_FIXED');
+      setMobileTakeawayVal(0.3);
+      setMobileTakeawayDirect(false);
+      setMobileTakeawayDirectVal(2.0);
+      setMobileCashierRate(20);
+    }
+  };
+
+  const mobileDineInEarnings = useMemo(() => {
+    let lottery = 0;
+    if (mobileDineInMode === 'ORDER_FIXED') {
+      lottery = mobileCalcStores * 60 * 30 * mobileDineInVal;
+    } else if (mobileDineInMode === 'PORTION_FIXED') {
+      lottery = mobileCalcStores * (60 * 1.5) * 30 * mobileDineInVal;
+    } else {
+      lottery = mobileCalcStores * (60 * 68) * 30 * (mobileDineInVal / 100);
+    }
+    const direct = mobileDineInDirect ? mobileCalcStores * 1200 * 30 * (mobileDineInDirectVal / 100) : 0;
+    return Math.round(lottery + direct);
+  }, [mobileCalcStores, mobileDineInMode, mobileDineInVal, mobileDineInDirect, mobileDineInDirectVal]);
+
+  const mobileTakeawayEarnings = useMemo(() => {
+    let lottery = 0;
+    if (mobileTakeawayMode === 'ORDER_FIXED') {
+      lottery = mobileCalcStores * (45 / 1.2) * 30 * mobileTakeawayVal;
+    } else if (mobileTakeawayMode === 'PORTION_FIXED') {
+      lottery = mobileCalcStores * 45 * 30 * mobileTakeawayVal;
+    } else {
+      lottery = mobileCalcStores * (45 / 1.2 * 36) * 30 * (mobileTakeawayVal / 100);
+    }
+    const direct = mobileTakeawayDirect ? mobileCalcStores * 800 * 30 * (mobileTakeawayDirectVal / 100) : 0;
+    return Math.round(lottery + direct);
+  }, [mobileCalcStores, mobileTakeawayMode, mobileTakeawayVal, mobileTakeawayDirect, mobileTakeawayDirectVal]);
+
+  const mobileCashierEarnings = useMemo(() => {
+    return Math.round(mobileCalcStores * 65000 * 0.012 * (mobileCashierRate / 100));
+  }, [mobileCalcStores, mobileCashierRate]);
+
+  const mobileTotalEarnings = mobileDineInEarnings + mobileTakeawayEarnings + mobileCashierEarnings;
 
   // Delete modal state
   const [deleteModalState, setDeleteModalState] = useState<{
@@ -174,6 +274,43 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     }
     return result;
   }, [splitOrders, settlementChannelFilter, settlementSearch]);
+
+  // Dynamic split rules interval range calculation for mobile
+  const splitRuleRange = useMemo(() => {
+    if (!accessibleStores || accessibleStores.length === 0) {
+      const d = currentUser.businessSplitRules?.dineIn.value ?? 1;
+      const t = currentUser.businessSplitRules?.takeaway.value ?? 1;
+      const c = currentUser.businessSplitRules?.cashier.value ?? 20;
+      return { count: 0, dineInMin: d, dineInMax: d, takeawayMin: t, takeawayMax: t, cashierMin: c, cashierMax: c };
+    }
+    const dVals: number[] = [];
+    const tVals: number[] = [];
+    const cVals: number[] = [];
+    accessibleStores.forEach(s => {
+      const b = s.splitBeneficiaries?.find(ben => ben.role === currentUser.role);
+      if (b) {
+        if (typeof b.dineIn?.value === 'number') dVals.push(b.dineIn.value);
+        if (typeof b.takeaway?.value === 'number') tVals.push(b.takeaway.value);
+        if (typeof b.cashier?.value === 'number') cVals.push(b.cashier.value);
+      } else if (s.businessSplitRules) {
+        if (typeof s.businessSplitRules.dineIn?.value === 'number') dVals.push(s.businessSplitRules.dineIn.value);
+        if (typeof s.businessSplitRules.takeaway?.value === 'number') tVals.push(s.businessSplitRules.takeaway.value);
+        if (typeof s.businessSplitRules.cashier?.value === 'number') cVals.push(s.businessSplitRules.cashier.value);
+      }
+    });
+    const dList = dVals.length > 0 ? dVals : [currentUser.businessSplitRules?.dineIn.value ?? 1];
+    const tList = tVals.length > 0 ? tVals : [currentUser.businessSplitRules?.takeaway.value ?? 1];
+    const cList = cVals.length > 0 ? cVals : [currentUser.businessSplitRules?.cashier.value ?? 20];
+    return {
+      count: accessibleStores.length,
+      dineInMin: Math.min(...dList),
+      dineInMax: Math.max(...dList),
+      takeawayMin: Math.min(...tList),
+      takeawayMax: Math.max(...tList),
+      cashierMin: Math.min(...cList),
+      cashierMax: Math.max(...cList),
+    };
+  }, [accessibleStores, currentUser]);
 
   // Expanded nodes for mobile hierarchy tree
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
@@ -1154,6 +1291,34 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </button>
                 </div>
 
+                {/* Dynamic Split Rules Range Card (从小到大的区间值) */}
+                <div className="w-full bg-orange-50/70 p-3 rounded-2xl border border-orange-200/80 space-y-1.5 shadow-2xs">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-orange-950 flex items-center gap-1">当前执行分润与费率规则</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
+                      动态区间
+                    </span>
+                  </div>
+                  <div className="text-xs font-black text-orange-700 flex items-center gap-1.5 flex-wrap">
+                    <span>到店¥{splitRuleRange.dineInMin.toFixed(2)} ~ ¥{splitRuleRange.dineInMax.toFixed(2)}</span>
+                    <span className="text-orange-300 font-light">·</span>
+                    <span>外卖¥{splitRuleRange.takeawayMin.toFixed(2)} ~ ¥{splitRuleRange.takeawayMax.toFixed(2)}</span>
+                    <span className="text-orange-300 font-light">·</span>
+                    <span>收银{splitRuleRange.cashierMin}% ~ {splitRuleRange.cashierMax}%</span>
+                  </div>
+                  <div className="text-[10px] text-orange-700/80 flex items-center justify-between pt-1 border-t border-orange-200/40">
+                    <span className="truncate">所辖 {splitRuleRange.count} 家商户多维设定 · 区间聚合</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileExportOpen(true)}
+                      className="text-orange-700 hover:text-orange-900 font-bold flex items-center gap-0.5 shrink-0 underline cursor-pointer"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>自选日期导出Excel</span>
+                    </button>
+                  </div>
+                </div>
+
                 {/* Filter and Search Bar for Settlement Records */}
                 <div className="w-full space-y-2">
                   <div className="relative">
@@ -1387,43 +1552,302 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </button>
                 </div>
 
-                {/* Sub Tab 1: 招募方案 (Recruitment Policy) */}
+                {/* Sub Tab 1: 招募方案 & 招商测算器 (Recruitment Policy & Calculator) */}
                 {manageSubTab === 'policy' && (
-                  <div className="space-y-2.5">
-                    <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2">
-                      <div className="flex items-center gap-2 text-xs font-bold text-gray-900">
-                        <FileText className="w-4 h-4 text-orange-600 shrink-0" />
-                        <span>2026 招商合伙人政策指导</span>
-                      </div>
-                      <p className="text-[11px] text-gray-600 leading-relaxed">
-                        一级城市合伙人享有地级市全域代理权，享GMV提成1.8%~2.5%；二级区域服务商深耕区县，享GMV提成0.6%~1.0%；专业拓店合伙人享受高额一次性开店分润。
-                      </p>
+                  <div className="space-y-3">
+                    {/* Mode Segmented Controller */}
+                    <div className="flex bg-gray-200/80 p-0.5 rounded-xl text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setMobilePolicyMode('CALC')}
+                        className={`flex-1 py-1 rounded-lg text-center font-bold transition-all flex items-center justify-center gap-1 ${
+                          mobilePolicyMode === 'CALC' ? 'bg-white text-orange-600 shadow-2xs' : 'text-gray-600'
+                        }`}
+                      >
+                        <Calculator className="w-3.5 h-3.5" />
+                        <span>招商政策测算器</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobilePolicyMode('GUIDE')}
+                        className={`flex-1 py-1 rounded-lg text-center font-bold transition-all flex items-center justify-center gap-1 ${
+                          mobilePolicyMode === 'GUIDE' ? 'bg-white text-orange-600 shadow-2xs' : 'text-gray-600'
+                        }`}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>政策指南与标准</span>
+                      </button>
                     </div>
 
-                    <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2 text-xs">
-                      <div className="font-bold text-gray-900">免押硬件调配政策标准</div>
-                      <div className="text-[11px] text-gray-600 space-y-1.5 pt-1">
-                        <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-                          <span>城市合伙人 (一级代理)</span>
-                          <strong className="text-orange-600 font-mono">首期免押调配 500 套</strong>
+                    {mobilePolicyMode === 'CALC' ? (
+                      <div className="space-y-3">
+                        {/* Summary Result Banner */}
+                        <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-orange-950 text-white p-3.5 rounded-2xl shadow-md border border-slate-700 space-y-2">
+                          <div className="flex items-center justify-between text-[11px] text-slate-300">
+                            <span>当前层级预估月度被动收益</span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/30">
+                              {mobileCalcStores} 家商户
+                            </span>
+                          </div>
+                          <div className="text-2xl font-black font-mono text-amber-400">
+                            ¥{mobileTotalEarnings.toLocaleString('zh-CN')}
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-700/80">
+                            <span>年化收益预估 (12个月):</span>
+                            <strong className="text-white font-mono">¥{(mobileTotalEarnings * 12).toLocaleString('zh-CN')}</strong>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-                          <span>区域服务商 (二级代理)</span>
-                          <strong className="text-blue-600 font-mono">首期免押调配 200 套</strong>
+
+                        {/* Step 1: Role Chips */}
+                        <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs space-y-2">
+                          <label className="font-bold text-gray-900 text-xs flex items-center justify-between">
+                            <span>拟测算代理身份:</span>
+                            <span className="text-[10px] font-normal text-gray-400">自动对齐门店规则</span>
+                          </label>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {[
+                              { key: 'LEVEL_1', label: '一级城市总代' },
+                              { key: 'LEVEL_2', label: '二级区域服务商' },
+                              { key: 'INVESTMENT_AGENT', label: '金牌拓店代理' },
+                              { key: 'PARTNER', label: '渠道合作伙伴' },
+                            ].map(r => (
+                              <button
+                                key={r.key}
+                                type="button"
+                                onClick={() => handleMobileRoleChange(r.key as any)}
+                                className={`py-1.5 px-2 rounded-xl text-xs font-semibold border text-center transition-all ${
+                                  mobileCalcRole === r.key
+                                    ? 'bg-orange-50 border-orange-500 text-orange-700 font-bold shadow-2xs'
+                                    : 'bg-gray-50 border-gray-200 text-gray-600'
+                                }`}
+                              >
+                                {r.label}
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                        <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-                          <span>招商代理 (专业拓店)</span>
-                          <strong className="text-rose-600 font-mono">首期免押调配 50 套</strong>
+
+                        {/* Step 2: Store Count Slider */}
+                        <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs space-y-1.5">
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="font-bold text-gray-900">签约商户门店数:</span>
+                            <span className="font-mono font-black text-orange-600 text-base">{mobileCalcStores} 家</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="5"
+                            max="150"
+                            step="5"
+                            value={mobileCalcStores}
+                            onChange={e => setMobileCalcStores(Number(e.target.value))}
+                            className="w-full accent-orange-600 h-1.5 bg-gray-200 rounded-lg cursor-pointer"
+                          />
+                        </div>
+
+                        {/* Step 3: 到店业务 (DineIn) */}
+                        <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs space-y-2 text-xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 font-bold text-gray-900">
+                              <Utensils className="w-3.5 h-3.5 text-purple-600" />
+                              <span>到店业务分润</span>
+                            </div>
+                            <span className="font-mono font-bold text-orange-600 text-[11px]">
+                              月约 ¥{mobileDineInEarnings.toLocaleString('zh-CN')}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={mobileDineInMode}
+                              onChange={e => setMobileDineInMode(e.target.value as any)}
+                              className="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-semibold"
+                            >
+                              <option value="ORDER_FIXED">按订单 (元/单)</option>
+                              <option value="PORTION_FIXED">按份数 (元/份)</option>
+                              <option value="PERCENTAGE">按比例 (%)</option>
+                            </select>
+                            <div className="relative w-20">
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={mobileDineInVal}
+                                onChange={e => setMobileDineInVal(parseFloat(e.target.value) || 0)}
+                                className="w-full px-2 py-1.5 text-right font-mono font-bold border border-gray-200 rounded-lg text-xs"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Direct split toggle */}
+                          <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-[11px]">
+                            {mobileDineInDirect ? (
+                              <div className="flex items-center justify-between w-full">
+                                <div className="flex items-center gap-1 text-orange-700 font-semibold">
+                                  <span>直购分润:</span>
+                                  <input
+                                    type="number"
+                                    step="0.5"
+                                    value={mobileDineInDirectVal}
+                                    onChange={e => setMobileDineInDirectVal(parseFloat(e.target.value) || 0)}
+                                    className="w-12 px-1 py-0.5 border border-orange-300 rounded text-center text-xs font-bold"
+                                  />
+                                  <span>%</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setMobileDineInDirect(false)}
+                                  className="text-[10px] text-gray-400 hover:text-red-500"
+                                >
+                                  仅抽奖
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between w-full text-gray-400">
+                                <span>范围: 仅抽奖订单</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setMobileDineInDirect(true)}
+                                  className="text-orange-600 font-bold"
+                                >
+                                  + 直购分润
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Step 4: 外卖业务 (Takeaway) */}
+                        <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs space-y-2 text-xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 font-bold text-gray-900">
+                              <Bike className="w-3.5 h-3.5 text-pink-600" />
+                              <span>外卖业务分润</span>
+                            </div>
+                            <span className="font-mono font-bold text-blue-600 text-[11px]">
+                              月约 ¥{mobileTakeawayEarnings.toLocaleString('zh-CN')}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={mobileTakeawayMode}
+                              onChange={e => setMobileTakeawayMode(e.target.value as any)}
+                              className="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-semibold"
+                            >
+                              <option value="ORDER_FIXED">按订单 (元/单)</option>
+                              <option value="PORTION_FIXED">按份数 (元/份)</option>
+                              <option value="PERCENTAGE">按比例 (%)</option>
+                            </select>
+                            <div className="relative w-20">
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={mobileTakeawayVal}
+                                onChange={e => setMobileTakeawayVal(parseFloat(e.target.value) || 0)}
+                                className="w-full px-2 py-1.5 text-right font-mono font-bold border border-gray-200 rounded-lg text-xs"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Direct split toggle */}
+                          <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-[11px]">
+                            {mobileTakeawayDirect ? (
+                              <div className="flex items-center justify-between w-full">
+                                <div className="flex items-center gap-1 text-blue-700 font-semibold">
+                                  <span>直购分润:</span>
+                                  <input
+                                    type="number"
+                                    step="0.5"
+                                    value={mobileTakeawayDirectVal}
+                                    onChange={e => setMobileTakeawayDirectVal(parseFloat(e.target.value) || 0)}
+                                    className="w-12 px-1 py-0.5 border border-blue-300 rounded text-center text-xs font-bold"
+                                  />
+                                  <span>%</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setMobileTakeawayDirect(false)}
+                                  className="text-[10px] text-gray-400 hover:text-red-500"
+                                >
+                                  仅抽奖
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between w-full text-gray-400">
+                                <span>范围: 仅抽奖订单</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setMobileTakeawayDirect(true)}
+                                  className="text-blue-600 font-bold"
+                                >
+                                  + 直购分润
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Step 5: 收银机业务 (Cashier) */}
+                        <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 font-bold text-gray-900">
+                              <Monitor className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>收银溢价分成</span>
+                            </div>
+                            <span className="font-mono font-bold text-purple-600 text-[11px]">
+                              月约 ¥{mobileCashierEarnings.toLocaleString('zh-CN')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              step="5"
+                              value={mobileCashierRate}
+                              onChange={e => setMobileCashierRate(parseFloat(e.target.value) || 0)}
+                              className="flex-1 px-2 py-1.5 text-right font-mono font-bold border border-gray-200 rounded-lg text-xs text-purple-700"
+                            />
+                            <span className="text-purple-700 font-bold text-xs">%</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    ) : (
+                      /* Guide Mode */
+                      <div className="space-y-2.5">
+                        <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-gray-900">
+                            <FileText className="w-4 h-4 text-orange-600 shrink-0" />
+                            <span>2026 招商合伙人政策指导</span>
+                          </div>
+                          <p className="text-[11px] text-gray-600 leading-relaxed">
+                            一级城市合伙人享有地级市全域代理权，享GMV提成1.8%~2.5%；二级区域服务商深耕区县，享GMV提成0.6%~1.0%；专业拓店合伙人享受高额一次性开店分润。
+                          </p>
+                        </div>
 
-                    <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1.5 text-xs">
-                      <div className="font-bold text-gray-900">餐饮保底履约规则</div>
-                      <p className="text-[11px] text-gray-500 leading-relaxed">
-                        餐饮门店到店就餐抽奖订单按订单固定保底金额结算；外卖抽奖按商品份数结算；智能收银台业务按溢价比例分成，全链路银盛自动清算。
-                      </p>
-                    </div>
+                        <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2 text-xs">
+                          <div className="font-bold text-gray-900">免押硬件调配政策标准</div>
+                          <div className="text-[11px] text-gray-600 space-y-1.5 pt-1">
+                            <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
+                              <span>城市合伙人 (一级代理)</span>
+                              <strong className="text-orange-600 font-mono">首期免押调配 500 套</strong>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
+                              <span>区域服务商 (二级代理)</span>
+                              <strong className="text-blue-600 font-mono">首期免押调配 200 套</strong>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
+                              <span>招商代理 (专业拓店)</span>
+                              <strong className="text-rose-600 font-mono">首期免押调配 50 套</strong>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1.5 text-xs">
+                          <div className="font-bold text-gray-900">餐饮保底履约规则</div>
+                          <p className="text-[11px] text-gray-500 leading-relaxed">
+                            餐饮门店到店就餐抽奖订单按订单固定保底金额结算；外卖抽奖按商品份数结算；智能收银台业务按溢价比例分成，全链路银盛自动清算。
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1694,6 +2118,13 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           targetDetail={`所属区域: ${deleteModalState.store.region} | 智能音箱: ${deleteModalState.store.deviceCount}套`}
         />
       )}
+      {/* Export Settlement to Excel Modal */}
+      <ExportSettlementModal
+        isOpen={isMobileExportOpen}
+        onClose={() => setIsMobileExportOpen(false)}
+        orders={splitOrders}
+        currentUser={currentUser}
+      />
     </div>
   );
 };
