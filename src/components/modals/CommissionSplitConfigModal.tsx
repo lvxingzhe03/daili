@@ -23,7 +23,9 @@ import {
   Info,
   Clock,
   FileText,
-  ShieldAlert
+  ShieldAlert,
+  PauseCircle,
+  Play
 } from 'lucide-react';
 
 export const DEFICIT_POLICY_OPTIONS: {
@@ -80,6 +82,11 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
   // Deletion audit state
   const [deleteAuditTarget, setDeleteAuditTarget] = useState<StoreBeneficiarySplit | null>(null);
   const [deleteReason, setDeleteReason] = useState<string>('合作协议到期终止');
+
+  // Pause audit state
+  const [pauseAuditTarget, setPauseAuditTarget] = useState<StoreBeneficiarySplit | null>(null);
+  const [pauseReason, setPauseReason] = useState<string>('风控巡检核验 / 暂时停止分润划拨');
+
   const [auditSubmitSuccess, setAuditSubmitSuccess] = useState<string | null>(null);
 
   // New beneficiary form state
@@ -210,6 +217,85 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     );
     setDeleteAuditTarget(null);
     setDeleteReason('合作协议到期终止');
+  };
+
+  // Check if a beneficiary has a pending pause audit
+  const isBeneficiaryPendingPauseAudit = (beneficiaryId: string) => {
+    if (!store) return false;
+    return unifiedAudits.some(
+      a =>
+        a.category === 'SPLIT_AUDIT' &&
+        a.status === 'pending' &&
+        a.tag === '分润方暂停申请' &&
+        a.dataPayload?.storeId === store.id &&
+        a.dataPayload?.beneficiaryId === beneficiaryId
+    );
+  };
+
+  // Compute active status for a beneficiary
+  const getBeneficiaryStatus = (b: StoreBeneficiarySplit): 'ACTIVE' | 'PAUSED' | 'AUDITING' => {
+    if (isBeneficiaryPendingAudit(b.id) || isBeneficiaryPendingPauseAudit(b.id)) {
+      return 'AUDITING';
+    }
+    return b.status || 'ACTIVE';
+  };
+
+  const getStatusBadge = (status: 'ACTIVE' | 'PAUSED' | 'AUDITING') => {
+    switch (status) {
+      case 'PAUSED':
+        return { label: '暂停', bg: 'bg-amber-50 text-amber-700 border-amber-300' };
+      case 'AUDITING':
+        return { label: '审核中', bg: 'bg-blue-50 text-blue-700 border-blue-300' };
+      default:
+        return { label: '正常', bg: 'bg-emerald-50 text-emerald-700 border-emerald-300' };
+    }
+  };
+
+  // Submit pause request to platform risk & audit center
+  const handleSubmitPauseAudit = () => {
+    if (!pauseAuditTarget || !store) return;
+    const partyIdx = beneficiaries.findIndex(b => b.id === pauseAuditTarget.id) + 1;
+    const reasonText = pauseReason.trim() || '风控巡检核验 / 暂时停止分润划拨';
+
+    setBeneficiaries(prev =>
+      prev.map(b => (b.id === pauseAuditTarget.id ? { ...b, status: 'PAUSED', pauseReason: reasonText } : b))
+    );
+
+    addUnifiedAudit({
+      category: 'SPLIT_AUDIT',
+      title: `申请暂停门店分润方: ${pauseAuditTarget.accountName} (${pauseAuditTarget.roleName})`,
+      targetId: store.id,
+      targetName: store.storeName,
+      targetDetail: `申请暂停门店【${store.storeName}】的第 ${partyIdx} 分润方【${pauseAuditTarget.accountName}】(${pauseAuditTarget.roleName}, 账号ID: ${pauseAuditTarget.accountId})。申请原因：${reasonText}`,
+      applicantId: currentUser.id,
+      applicantName: currentUser.name,
+      applicantRole: currentUser.role,
+      tag: '分润方暂停申请',
+      dataPayload: {
+        storeId: store.id,
+        storeName: store.storeName,
+        beneficiaryId: pauseAuditTarget.id,
+        beneficiaryName: pauseAuditTarget.accountName,
+        roleName: pauseAuditTarget.roleName,
+        accountId: pauseAuditTarget.accountId,
+        partyIndex: partyIdx,
+        reason: reasonText,
+      },
+    });
+
+    setAuditSubmitSuccess(
+      `已成功提交暂停第 ${partyIdx} 分润方【${pauseAuditTarget.accountName}】的申请至【平台风控审批中心】，该分润方状态已调整为【暂停】。`
+    );
+    setPauseAuditTarget(null);
+    setPauseReason('风控巡检核验 / 暂时停止分润划拨');
+  };
+
+  // Resume paused beneficiary
+  const handleResumeBeneficiary = (beneficiary: StoreBeneficiarySplit) => {
+    setBeneficiaries(prev =>
+      prev.map(b => (b.id === beneficiary.id ? { ...b, status: 'ACTIVE', pauseReason: undefined } : b))
+    );
+    setAuditSubmitSuccess(`已成功恢复分润方【${beneficiary.accountName}】为【正常】分润状态。`);
   };
 
   // Update a specific beneficiary's business rule
@@ -591,6 +677,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                         <tr>
                           <th className="py-2.5 px-4">分润方</th>
                           <th className="py-2.5 px-3">主体账号 / 角色</th>
+                          <th className="py-2.5 px-3">分润状态</th>
                           <th className="py-2.5 px-3">到店业务分润</th>
                           <th className="py-2.5 px-3">外卖业务分润</th>
                           <th className="py-2.5 px-3">收银业务分润</th>
@@ -600,6 +687,8 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                       <tbody className="divide-y divide-slate-100 text-slate-700">
                         {beneficiaries.map((b, idx) => {
                           const summary = formatRuleSummary(b);
+                          const bStatus = getBeneficiaryStatus(b);
+                          const badge = getStatusBadge(bStatus);
                           return (
                             <tr key={b.id} className="hover:bg-slate-50/70 transition-colors">
                               <td className="py-2.5 px-4 font-bold text-slate-900">
@@ -614,6 +703,11 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                               <td className="py-2.5 px-3">
                                 <div className="font-bold text-slate-900">{b.accountName}</div>
                                 <div className="text-[11px] text-slate-500">{b.roleName}</div>
+                              </td>
+                              <td className="py-2.5 px-3 whitespace-nowrap">
+                                <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${badge.bg}`}>
+                                  {badge.label}
+                                </span>
                               </td>
                               <td className="py-2.5 px-3 font-medium text-slate-800">
                                 <div>{summary.dineIn}</div>
@@ -653,13 +747,16 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
               <div className="space-y-4">
                 {displayedBeneficiaries.map(beneficiary => {
                   const globalIdx = beneficiaries.findIndex(b => b.id === beneficiary.id);
+                  const bStatus = getBeneficiaryStatus(beneficiary);
+                  const badge = getStatusBadge(bStatus);
+
                   return (
                     <div
                       key={beneficiary.id}
                       className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden"
                     >
                       {/* Clean Card Header: Clear Party Title */}
-                      <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div className="flex items-center gap-2.5">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -680,27 +777,60 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                           </div>
                         </div>
 
-                        {beneficiaries.length > 1 && (
-                          isBeneficiaryPendingAudit(beneficiary.id) ? (
-                            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold self-end sm:self-center">
-                              <Clock className="w-3.5 h-3.5 animate-spin text-amber-600" />
-                              <span>删除审核中 (待平台审批)</span>
+                        {/* Top Action Buttons: 申请暂停此分润方 (在申请删除此分润方的左边) */}
+                        <div className="flex items-center gap-2 self-end sm:self-center flex-wrap">
+                          {bStatus === 'PAUSED' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleResumeBeneficiary(beneficiary)}
+                              className="text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1.5 font-semibold cursor-pointer shadow-2xs"
+                              title="恢复此分润方正常参与分润"
+                            >
+                              <Play className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>申请恢复此分润方</span>
+                            </button>
+                          ) : bStatus === 'AUDITING' ? (
+                            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold shadow-2xs">
+                              <Clock className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                              <span>暂停审核中</span>
                             </div>
                           ) : (
                             <button
                               type="button"
                               onClick={() => {
-                                setDeleteAuditTarget(beneficiary);
-                                setDeleteReason('合作协议到期终止');
+                                setPauseAuditTarget(beneficiary);
+                                setPauseReason('风控巡检核验 / 暂时停止分润划拨');
                               }}
-                              className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200/70 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1.5 self-end sm:self-center font-semibold cursor-pointer"
-                              title="提交删除审批至平台风控审批中心"
+                              className="text-xs text-amber-600 hover:text-amber-700 hover:bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1.5 font-semibold cursor-pointer shadow-2xs"
+                              title="提交暂停分润申请至平台风控审批中心"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>申请删除此分润方</span>
+                              <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
+                              <span>申请暂停此分润方</span>
                             </button>
-                          )
-                        )}
+                          )}
+
+                          {beneficiaries.length > 1 && (
+                            isBeneficiaryPendingAudit(beneficiary.id) ? (
+                              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold shadow-2xs">
+                                <Clock className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                                <span>删除审核中 (待平台审批)</span>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteAuditTarget(beneficiary);
+                                  setDeleteReason('合作协议到期终止');
+                                }}
+                                className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200/70 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1.5 font-semibold cursor-pointer shadow-2xs"
+                                title="提交删除审批至平台风控审批中心"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>申请删除此分润方</span>
+                              </button>
+                            )
+                          )}
+                        </div>
                       </div>
 
                       {/* Integrated 3-Business Setting Panel (Matching user mockup: 到店, 外卖, 收银机 side-by-side) */}
@@ -714,7 +844,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                                 <Utensils className="w-4 h-4 text-purple-600 shrink-0" />
                                 <span className="font-bold text-slate-800 text-sm">到店业务</span>
                               </div>
-                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                                 保底价结算
                               </span>
                             </div>
@@ -827,7 +957,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                                 <Bike className="w-4 h-4 text-pink-600 shrink-0" />
                                 <span className="font-bold text-slate-800 text-sm">外卖业务</span>
                               </div>
-                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                                 保底价结算
                               </span>
                             </div>
@@ -1010,6 +1140,122 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
           </div>
         </div>
       </div>
+
+      {/* 申请暂停分润方 (需提交平台审核) 弹窗 */}
+      {pauseAuditTarget && (
+        <div className="fixed inset-0 z-60 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            {/* Modal Header */}
+            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                  <PauseCircle className="w-4 h-4 text-amber-600" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-slate-900 text-sm">
+                    申请暂停门店分润方 (需平台审核)
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    暂时挂起该主体的分润资金划拨，资金保留在平台专户
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPauseAuditTarget(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 space-y-4 text-xs">
+              {/* Compliance notice */}
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-[11px] leading-relaxed">
+                  <span className="font-bold">暂停分润提示：</span>
+                  申请暂停后，该分润方名下到店、外卖及收银机业务分账将暂时冻结挂起，待争议解决或审核复核通过后方可申请恢复。
+                </div>
+              </div>
+
+              {/* Target info */}
+              <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                  <span>涉及商户门店</span>
+                  <span className="font-bold text-slate-800">{store?.storeName}</span>
+                </div>
+                <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                  <span>待暂停分润主体</span>
+                  <span className="font-extrabold text-slate-900 flex items-center gap-1">
+                    <span>第</span>
+                    <span className="w-4 h-4 rounded bg-slate-900 text-white text-[10px] font-bold inline-flex items-center justify-center">
+                      {beneficiaries.findIndex(b => b.id === pauseAuditTarget.id) + 1}
+                    </span>
+                    <span>方：{pauseAuditTarget.accountName}</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                  <span>角色 / 账号ID</span>
+                  <span className="text-slate-700">
+                    {pauseAuditTarget.roleName} ({pauseAuditTarget.accountId})
+                  </span>
+                </div>
+              </div>
+
+              {/* Reason input */}
+              <div className="space-y-2">
+                <label className="block font-bold text-slate-800 text-xs">
+                  申请暂停原因说明 <span className="text-red-500">*</span>
+                </label>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {['风控巡检核验中', '结算银行专户异常', '商户与合伙人争议暂扣', '协议阶段性中止'].map(tag => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setPauseReason(tag)}
+                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                        pauseReason === tag
+                          ? 'bg-amber-100 text-amber-800 border border-amber-300 font-bold'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-transparent'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  value={pauseReason}
+                  onChange={e => setPauseReason(e.target.value)}
+                  rows={3}
+                  placeholder="请输入申请暂停该分润方的具体原因..."
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:bg-white focus:outline-none leading-relaxed"
+                />
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPauseAuditTarget(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitPauseAudit}
+                className="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <PauseCircle className="w-4 h-4" />
+                <span>确认提交暂停申请</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 申请删除分润方 (需提交平台审核) 弹窗 */}
       {deleteAuditTarget && (

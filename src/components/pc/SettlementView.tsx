@@ -78,8 +78,11 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
         return order.partnerAmount;
       case 'PARTNER':
         return order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
-      default:
-        return order.platformAmount;
+      default: {
+        const channelFee = order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
+        const totalAgentSplit = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelFee).toFixed(2);
+        return Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit).toFixed(2));
+      }
     }
   };
 
@@ -358,39 +361,59 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
             <span className="text-[10px] text-blue-500 mt-0.5 block">堂食桌贴抽奖 + 外卖抽奖 + 收银</span>
           </div>
 
-          {/* Metric Card 3: Dynamic Split Rules Range (从小到大的区间值) */}
+          {/* Metric Card 3: Dynamic Split Rules Range / Platform Execution Rules */}
           <div className="p-3.5 bg-orange-50/60 rounded-xl border border-orange-200/80 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-orange-950 font-bold flex items-center gap-1">
-                  <span>当前执行分润与费率规则</span>
+                  <span>
+                    {isHQ
+                      ? '到店保底价结算 外卖保底价结算 收银机扣点溢价'
+                      : '当前执行分润与费率规则'}
+                  </span>
                 </span>
                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
-                  动态区间
+                  {isHQ ? '平台统一机制' : '动态区间'}
                 </span>
               </div>
-              <div className="text-sm sm:text-base font-black text-orange-700 mt-1 flex items-baseline gap-1.5 flex-wrap">
-                <span>
-                  到店{splitRuleRange.dineInMin === splitRuleRange.dineInMax
-                    ? `¥${splitRuleRange.dineInMin.toFixed(2)}`
-                    : `¥${splitRuleRange.dineInMin.toFixed(2)} ~ ¥${splitRuleRange.dineInMax.toFixed(2)}`}
-                </span>
-                <span className="text-orange-300 font-light">·</span>
-                <span>
-                  外卖{splitRuleRange.takeawayMin === splitRuleRange.takeawayMax
-                    ? `¥${splitRuleRange.takeawayMin.toFixed(2)}`
-                    : `¥${splitRuleRange.takeawayMin.toFixed(2)} ~ ¥${splitRuleRange.takeawayMax.toFixed(2)}`}
-                </span>
-                <span className="text-orange-300 font-light">·</span>
-                <span>
-                  收银{splitRuleRange.cashierMin === splitRuleRange.cashierMax
-                    ? `${splitRuleRange.cashierMin}%`
-                    : `${splitRuleRange.cashierMin}% ~ ${splitRuleRange.cashierMax}%`}
-                </span>
-              </div>
+              {isHQ ? (
+                <div className="text-xs sm:text-sm font-black text-orange-700 mt-1 flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 rounded-lg bg-orange-100/80 border border-orange-200 text-orange-900 font-extrabold text-[11px] sm:text-xs">
+                    到店保底价结算
+                  </span>
+                  <span className="px-2 py-0.5 rounded-lg bg-orange-100/80 border border-orange-200 text-orange-900 font-extrabold text-[11px] sm:text-xs">
+                    外卖保底价结算
+                  </span>
+                  <span className="px-2 py-0.5 rounded-lg bg-orange-100/80 border border-orange-200 text-orange-900 font-extrabold text-[11px] sm:text-xs">
+                    收银机扣点溢价
+                  </span>
+                </div>
+              ) : (
+                <div className="text-sm sm:text-base font-black text-orange-700 mt-1 flex items-baseline gap-1.5 flex-wrap">
+                  <span>
+                    到店{splitRuleRange.dineInMin === splitRuleRange.dineInMax
+                      ? `¥${splitRuleRange.dineInMin.toFixed(2)}`
+                      : `¥${splitRuleRange.dineInMin.toFixed(2)} ~ ¥${splitRuleRange.dineInMax.toFixed(2)}`}
+                  </span>
+                  <span className="text-orange-300 font-light">·</span>
+                  <span>
+                    外卖{splitRuleRange.takeawayMin === splitRuleRange.takeawayMax
+                      ? `¥${splitRuleRange.takeawayMin.toFixed(2)}`
+                      : `¥${splitRuleRange.takeawayMin.toFixed(2)} ~ ¥${splitRuleRange.takeawayMax.toFixed(2)}`}
+                  </span>
+                  <span className="text-orange-300 font-light">·</span>
+                  <span>
+                    收银{splitRuleRange.cashierMin === splitRuleRange.cashierMax
+                      ? `${splitRuleRange.cashierMin}%`
+                      : `${splitRuleRange.cashierMin}% ~ ${splitRuleRange.cashierMax}%`}
+                  </span>
+                </div>
+              )}
             </div>
             <div className="text-[10px] text-orange-700/80 mt-1 flex items-center justify-between gap-1 pt-1 border-t border-orange-200/40">
-              <span className="truncate">所辖 {splitRuleRange.count} 家商户多维设定 · 从小到大区间聚合</span>
+              <span className="truncate">
+                {isHQ ? '全网商户执行规则：到店保底价 · 外卖保底价 · 收银扣点溢价' : `所辖 ${splitRuleRange.count} 家商户多维设定 · 从小到大区间聚合`}
+              </span>
               <span className="font-semibold text-orange-800 shrink-0">银盛分账协议</span>
             </div>
           </div>
@@ -632,7 +655,9 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                     <th className="py-3 px-4 whitespace-nowrap">支付号/分账时间</th>
                     <th className="py-3 px-3 whitespace-nowrap">就餐门店</th>
                     <th className="py-3 px-3 whitespace-nowrap">订单总额 (GMV)</th>
-                    <th className="py-3 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap">平台毛收入</th>
+                    <th className="py-3 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap">
+                      平台毛收入
+                    </th>
                     <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">一级代理商 (城市合伙人)</th>
                     <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">二级代理商 (区域服务商)</th>
                     <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">招商代理 (专业拓店合伙人)</th>
@@ -733,10 +758,19 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                             <td className="py-3.5 px-3 font-mono text-gray-600 font-medium whitespace-nowrap">
                               ¥{order.orderAmount.toFixed(2)}
                             </td>
-                            {/* 平台毛收入 - 唯一橘色突出 */}
-                            <td className="py-3.5 px-3 font-mono text-orange-600 font-black text-sm bg-orange-50/40 border-x border-orange-100 whitespace-nowrap">
-                              ¥{order.serviceFee.toFixed(2)}
-                            </td>
+                            {/* 平台毛收入 = “订单金额” 减去 “拨付：终端门店应结货款”，再减去 “代理分账总额” */}
+                            {(() => {
+                              const channelFee = order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
+                              const totalAgentSplit = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelFee).toFixed(2);
+                              const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit).toFixed(2));
+                              return (
+                                <td className="py-3.5 px-3 bg-orange-50/40 border-x border-orange-100 whitespace-nowrap">
+                                  <div className="font-mono text-orange-600 font-black text-sm">
+                                    ¥{platformGrossRevenue.toFixed(2)}
+                                  </div>
+                                </td>
+                              );
+                            })()}
                             {/* 一级代理商 (城市合伙人) - 灰色 */}
                             <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                               ¥{order.level1Amount.toFixed(2)}

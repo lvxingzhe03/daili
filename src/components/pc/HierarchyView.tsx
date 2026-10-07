@@ -297,9 +297,13 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     if (bound.some(isStoreMatch)) return true;
 
     // Check sub agents recursively
-    const subAgents = accounts.filter(
-      a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR'
-    );
+    const subAgents = agent.role === 'HEADQUARTERS'
+      ? accounts.filter(
+          a =>
+            a.accountType !== 'SUB_OPERATOR' &&
+            (a.parentId === agent.id || (!a.parentId && a.role === 'LEVEL_1'))
+        )
+      : accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
     return subAgents.some(doesAgentBranchMatch);
   };
 
@@ -316,7 +320,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
         {/* Tree Branch Connector for Store */}
         <div className="w-6 sm:w-8 h-7 border-b-2 border-l-2 border-dashed border-emerald-300 rounded-bl-xl shrink-0 mt-2 -ml-2 sm:-ml-3" />
 
-        <div className="flex-1 p-3 rounded-xl border border-gray-200 hover:border-emerald-300 bg-white/95 hover:bg-emerald-50/20 shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ml-2">
+        <div className="flex-1 w-full p-3 rounded-xl border border-gray-200 hover:border-emerald-300 bg-white/95 hover:bg-emerald-50/20 shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ml-2">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-lg shrink-0 bg-emerald-100 text-emerald-700">
               <Store className="w-4 h-4" />
@@ -450,10 +454,14 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     const isExpanded = (expandedNodes[agent.id] ?? true) || hasActiveFilter;
     const badge = formatRoleBadge(agent.role);
 
-    // CRITICAL: Filter out sub-accounts so we only render agent entities in hierarchy tree!
-    const subAgents = accounts.filter(
-      a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR'
-    );
+    // Direct sub-agents belonging to this node (Strict hierarchy: child nodes belong directly to parentId)
+    const subAgents = agent.role === 'HEADQUARTERS'
+      ? accounts.filter(
+          a =>
+            a.accountType !== 'SUB_OPERATOR' &&
+            (a.parentId === agent.id || (!a.parentId && a.role === 'LEVEL_1'))
+        )
+      : accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
     const boundStores = getStoresForAgent(agent);
     const hasChildren = subAgents.length > 0 || boundStores.length > 0;
     const isPendingDel = agent.status === 'pending_deletion';
@@ -465,12 +473,12 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     // Highlight evaluation: Is this agent directly matched by the search term?
     const isDirectMatch = Boolean(searchTerm.trim() && isAgentMatch(agent));
 
-    // Keep original hierarchy colors and structure completely intact
-    const baseTheme = depth === 0
+    // Left border color must be unified with role: Level 1 is orange, Level 2 is blue, Investment is rose, Partner is purple
+    const baseTheme = agent.role === 'HEADQUARTERS'
       ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/30 shadow-md ring-1 ring-white/5'
-      : depth === 1
+      : agent.role === 'LEVEL_1'
       ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 hover:border-gray-300 shadow-2xs'
-      : depth === 2
+      : agent.role === 'LEVEL_2'
       ? 'bg-white border-l-4 border-l-blue-500 border-gray-200 hover:border-gray-300 shadow-2xs'
       : agent.role === 'INVESTMENT_AGENT'
       ? 'bg-white border-l-4 border-l-rose-500 border-gray-200 hover:border-gray-300 shadow-2xs'
@@ -481,6 +489,9 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
       ? `${baseTheme} ring-2 ring-amber-400 shadow-md`
       : baseTheme;
 
+    // In tree layout: left side is staggered by level depth (左侧不对齐), right side is fully aligned (右侧对齐)
+    const widthClass = 'w-full';
+
     return (
       <div key={agent.id} className="relative select-none">
         {/* Branch connector for nodes with depth > 0 */}
@@ -488,7 +499,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
           <div className="absolute -left-4 sm:-left-6 top-6 w-4 sm:w-6 h-6 border-b-2 border-l-2 border-dashed border-gray-300 rounded-bl-xl pointer-events-none" />
         )}
 
-        <div className={`p-4 rounded-2xl border transition-all ${cardTheme} my-1.5`}>
+        <div className={`p-4 rounded-2xl border transition-all ${cardTheme} ${widthClass} my-1.5`}>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             {/* Left: Agent Info ONLY (NO sub-accounts, NO internal login username labels) */}
             <div className="flex items-center gap-3">
@@ -672,8 +683,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
             {/* Right: Actions */}
             <div className="flex items-center gap-1.5 flex-wrap self-end lg:self-center shrink-0">
-              {/* Add Sub Agent (Available for HQ, L1, L2) */}
-              {(agent.role === 'HEADQUARTERS' || agent.role === 'LEVEL_1' || agent.role === 'LEVEL_2') && (
+              {/* Add Sub Agent (Available for HQ, L1, L2, INVESTMENT_AGENT) */}
+              {(agent.role === 'HEADQUARTERS' || agent.role === 'LEVEL_1' || agent.role === 'LEVEL_2' || agent.role === 'INVESTMENT_AGENT') && (
                 <button
                   type="button"
                   onClick={() => onOpenAddAgent(agent)}

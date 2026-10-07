@@ -16,7 +16,11 @@ import {
   CheckCircle2,
   Sparkles,
   MapPin,
-  RefreshCw
+  RefreshCw,
+  GitBranch,
+  CornerDownRight,
+  Store,
+  ChevronRight
 } from 'lucide-react';
 
 interface EditHierarchyModalProps {
@@ -33,42 +37,72 @@ const ROLE_CONFIG: Record<
     recommendedDeposit: number;
     badgeColor: string;
     description: string;
+    borderColor: string;
+    activeBg: string;
+    activeText: string;
+    borderL: string;
+    themeRing: string;
   }
 > = {
   HEADQUARTERS: {
     name: '平台总部',
     defaultLevelName: '拼就乐平台总部',
     recommendedDeposit: 0,
-    badgeColor: 'bg-purple-100 text-purple-800 border-purple-300',
+    badgeColor: 'bg-slate-900 text-white border-slate-900',
     description: '平台总控中心，不可被调整为此角色',
+    borderColor: 'border-slate-800',
+    activeBg: 'bg-slate-900',
+    activeText: 'text-white',
+    borderL: 'border-l-slate-900',
+    themeRing: 'ring-slate-700',
   },
   LEVEL_1: {
     name: '一级代理商',
     defaultLevelName: '一级代理商 (城市合伙人)',
     recommendedDeposit: 50000,
-    badgeColor: 'bg-blue-100 text-blue-800 border-blue-300',
+    badgeColor: 'bg-orange-600 text-white border-orange-600',
     description: '城市级核心合伙人，直接归属总部直管，可下设二级服务商与合伙人，享全城分润',
+    borderColor: 'border-orange-500',
+    activeBg: 'bg-orange-500/10',
+    activeText: 'text-orange-950',
+    borderL: 'border-l-orange-500',
+    themeRing: 'ring-orange-400',
   },
   LEVEL_2: {
     name: '二级代理商',
     defaultLevelName: '二级代理商 (区域服务商)',
     recommendedDeposit: 30000,
-    badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+    badgeColor: 'bg-blue-600 text-white border-blue-600',
     description: '区县级落地服务商，隶属一级代理商管辖，负责核心商圈商户拓店与设备维护',
+    borderColor: 'border-blue-500',
+    activeBg: 'bg-blue-500/10',
+    activeText: 'text-blue-950',
+    borderL: 'border-l-blue-500',
+    themeRing: 'ring-blue-400',
   },
   INVESTMENT_AGENT: {
-    name: '招商代理 (普通代理)',
+    name: '招商代理 (拓店专员)',
     defaultLevelName: '招商代理 (专业拓店合伙人)',
     recommendedDeposit: 10000,
-    badgeColor: 'bg-amber-100 text-amber-800 border-amber-300',
+    badgeColor: 'bg-rose-600 text-white border-rose-600',
     description: '专业商务拓客主体，专注实体门店签约录入与智能桌牌铺设，享直属商户流水分成',
+    borderColor: 'border-rose-500',
+    activeBg: 'bg-rose-500/10',
+    activeText: 'text-rose-950',
+    borderL: 'border-l-rose-500',
+    themeRing: 'ring-rose-400',
   },
   PARTNER: {
     name: '渠道合作伙伴',
     defaultLevelName: '渠道合伙人 (渠道BD/转介绍人)',
     recommendedDeposit: 10000,
-    badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+    badgeColor: 'bg-purple-600 text-white border-purple-600',
     description: '轻量级渠道拓展方，无固定拓店考核指标，通过转介绍与资源协同获取稳定分润',
+    borderColor: 'border-purple-500',
+    activeBg: 'bg-purple-500/10',
+    activeText: 'text-purple-950',
+    borderL: 'border-l-purple-500',
+    themeRing: 'ring-purple-400',
   },
 };
 
@@ -504,41 +538,55 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                 const isSelected = targetRole === r;
                 const isCurrent = agent.role === r;
 
+                const selectedStyles = r === 'LEVEL_1'
+                  ? 'border-orange-500 border-l-4 border-l-orange-500 bg-orange-50/60 ring-2 ring-orange-400'
+                  : r === 'LEVEL_2'
+                  ? 'border-blue-500 border-l-4 border-l-blue-500 bg-blue-50/60 ring-2 ring-blue-400'
+                  : r === 'INVESTMENT_AGENT'
+                  ? 'border-rose-500 border-l-4 border-l-rose-500 bg-rose-50/60 ring-2 ring-rose-400'
+                  : 'border-purple-500 border-l-4 border-l-purple-500 bg-purple-50/60 ring-2 ring-purple-400';
+
+                const unselectedStyles = r === 'LEVEL_1'
+                  ? 'border-gray-200 border-l-4 border-l-orange-400 bg-white hover:border-gray-300 hover:bg-gray-50'
+                  : r === 'LEVEL_2'
+                  ? 'border-gray-200 border-l-4 border-l-blue-400 bg-white hover:border-gray-300 hover:bg-gray-50'
+                  : r === 'INVESTMENT_AGENT'
+                  ? 'border-gray-200 border-l-4 border-l-rose-400 bg-white hover:border-gray-300 hover:bg-gray-50'
+                  : 'border-gray-200 border-l-4 border-l-purple-400 bg-white hover:border-gray-300 hover:bg-gray-50';
+
                 return (
                   <button
                     key={r}
                     type="button"
                     onClick={() => handleRoleChange(r)}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between ${
-                      isSelected
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 text-gray-700'
+                      isSelected ? selectedStyles : unselectedStyles
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className={`font-bold text-xs flex items-center gap-1.5 ${isSelected ? 'text-white' : 'text-gray-900'}`}>
-                          {config.name}
+                        <span className="font-bold text-xs flex items-center gap-1.5 text-gray-900">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold shadow-2xs ${config.badgeColor}`}>
+                            {config.name}
+                          </span>
                           {isCurrent && (
-                            <span className={`text-[10px] font-normal px-1 rounded ${isSelected ? 'bg-slate-800 text-gray-300' : 'bg-gray-100 text-gray-500'}`}>
+                            <span className="text-[10px] font-normal px-1 rounded bg-gray-100 text-gray-600 border border-gray-200">
                               当前
                             </span>
                           )}
                         </span>
                         {isSelected && (
-                          <span className="w-4 h-4 rounded-full bg-white text-slate-900 flex items-center justify-center font-bold">
+                          <span className="w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold">
                             <Check className="w-2.5 h-2.5 stroke-[3]" />
                           </span>
                         )}
                       </div>
-                      <p className={`text-[11px] line-clamp-2 leading-relaxed ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
+                      <p className="text-[11px] text-gray-600 line-clamp-2 leading-relaxed">
                         {config.description}
                       </p>
                     </div>
 
-                    <div className={`mt-2.5 pt-2 border-t flex items-center justify-between text-[10px] font-mono ${
-                      isSelected ? 'border-slate-800 text-gray-300' : 'border-gray-100 text-gray-500'
-                    }`}>
+                    <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] font-mono text-gray-500">
                       <span>合作费: ¥{r === 'LEVEL_1' ? '10~60' : r === 'LEVEL_2' ? '10' : r === 'INVESTMENT_AGENT' ? '3' : '1'}万</span>
                       <span>保证金: ¥{(config.recommendedDeposit / 10000).toFixed(0)}万</span>
                     </div>
@@ -618,6 +666,242 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                 </p>
               </div>
             )}
+          </div>
+
+          {/* 组织架构树形预览 (Tree Structure Preview: 左侧梯次缩进/不对齐，右侧全部对齐，同级节点颜色与树形完全一致) */}
+          <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                <GitBranch className="w-3.5 h-3.5 text-indigo-600" />
+                <span>调整后组织架构树形效果预览</span>
+              </label>
+              <span className="text-[10px] text-slate-500 font-medium">
+                左侧按层级梯次缩进 · 右侧完全平齐 · 同级颜色树形完全一致
+              </span>
+            </div>
+
+            <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+              {/* 根节点: 平台总部 (0缩进，右侧平齐) */}
+              <div className="w-full p-2.5 rounded-lg bg-gradient-to-r from-slate-900 to-indigo-950 text-white text-xs flex items-center justify-between shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700">
+                    根节点
+                  </span>
+                  <span className="font-bold">{hqAccount.name}</span>
+                </div>
+                <span className="text-[10px] text-slate-300 font-mono">平台总部直管总控</span>
+              </div>
+
+              {/* 如果目标层级是一级代理商：展示现有一级代理商（同级对比）及本次调整后的一级代理商 */}
+              {targetRole === 'LEVEL_1' ? (
+                <>
+                  {/* 现有一级代理商示例节点 (左侧缩进1级，右侧平齐，橙色主题) */}
+                  <div className="relative pl-6 sm:pl-8">
+                    <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
+                    <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                          一级代理商
+                        </span>
+                        <span className="font-bold text-gray-800">
+                          {accounts.find(a => a.role === 'LEVEL_1' && a.id !== agent.id)?.name || '深圳华盛代理运营中心 (现有一级代理)'}
+                        </span>
+                        <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                          现有同级节点
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-gray-400 font-mono">一级长短对齐</span>
+                    </div>
+                  </div>
+
+                  {/* 本次调整的一级代理商节点 (保持与现有同级完全相同的左侧缩进 pl-6/sm:pl-8 和橙色主题，右侧平齐) */}
+                  <div className="relative pl-6 sm:pl-8">
+                    <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
+                    <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-orange-500 bg-orange-50/40 ring-1 ring-orange-300 shadow-xs flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                          一级代理商
+                        </span>
+                        <span className="font-bold text-gray-900">{levelName || agent.name}</span>
+                        <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200">
+                          本次变更生效节点
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-orange-700 font-medium">样式树形与现有一致 · 右侧对齐</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* 上级节点：直属一级代理商 (左侧缩进1级，右侧平齐，橙色主题) */}
+                  <div className="relative pl-6 sm:pl-8">
+                    <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
+                    <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                          一级代理商
+                        </span>
+                        <span className="font-bold text-gray-800">{parentName || '直属一级代理商'}</span>
+                      </div>
+                      <span className="text-[10px] text-gray-400">直属上级节点</span>
+                    </div>
+                  </div>
+
+                  {/* 如果目标层级是二级代理商：展示现有的二级代理商 + 本次调整的二级代理商 */}
+                  {targetRole === 'LEVEL_2' ? (
+                    <>
+                      {/* 现有二级代理商示例节点 (左侧缩进2级 pl-12 sm:pl-16，右侧平齐，蓝色主题) */}
+                      <div className="relative pl-12 sm:pl-16">
+                        <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                        <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                              二级代理商
+                            </span>
+                            <span className="font-bold text-gray-800">
+                              {accounts.find(a => a.role === 'LEVEL_2' && a.id !== agent.id)?.name || '南山智联餐饮服务商 (现有二级代理)'}
+                            </span>
+                            <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                              现有同级节点
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-gray-400 font-mono">二级长短对齐</span>
+                        </div>
+                      </div>
+
+                      {/* 本次调整的二级代理商 (保持与现有二级代理商完全一样的左侧长短 pl-12 sm:pl-16 和蓝色主题，右侧平齐) */}
+                      <div className="relative pl-12 sm:pl-16">
+                        <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                        <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-blue-500 bg-blue-50/40 ring-1 ring-blue-300 text-xs flex items-center justify-between shadow-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                              二级代理商
+                            </span>
+                            <span className="font-bold text-gray-900">{levelName || agent.name}</span>
+                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                              本次变更生效节点
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-blue-700 font-medium">保持现有二级同等树形 · 右侧平齐</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {targetRole === 'INVESTMENT_AGENT' ? (
+                        <>
+                          {/* 直属二级代理商 (上级) */}
+                          <div className="relative pl-12 sm:pl-16">
+                            <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                                  二级代理商
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.id === parentId)?.name || '直属二级服务商'}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                            </div>
+                          </div>
+
+                          {/* 现有招商代理示例节点 (左侧缩进3级 pl-18 sm:pl-24，玫瑰红左边框，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-rose-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                                  招商代理
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.role === 'INVESTMENT_AGENT' && a.id !== agent.id)?.name || '陈智勇 (现有招商代理)'}
+                                </span>
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                  现有同级节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400 font-mono">招商长短对齐</span>
+                            </div>
+                          </div>
+
+                          {/* 本次变更的招商代理节点 (保持与现有招商代理完全一样的左侧长短 pl-18 sm:pl-24 和玫瑰红主题，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
+                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-rose-500 bg-rose-50/40 ring-1 ring-rose-300 text-xs flex items-center justify-between shadow-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                                  招商代理
+                                </span>
+                                <span className="font-bold text-gray-900">{levelName || agent.name}</span>
+                                <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                  本次变更生效节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-rose-700 font-medium">保持现有三级同等树形 · 玫瑰红边框 · 右侧平齐</span>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {/* 直属二级代理商 (上级) */}
+                          <div className="relative pl-12 sm:pl-16">
+                            <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                                  二级代理商
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.id === parentId)?.name || '直属二级服务商'}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                            </div>
+                          </div>
+
+                          {/* 现有渠道伙伴示例节点 (左侧缩进3级 pl-18 sm:pl-24，紫色左边框，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-purple-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                                  渠道伙伴
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.role === 'PARTNER' && a.id !== agent.id)?.name || '林联盟 (现有渠道伙伴)'}
+                                </span>
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                  现有同级节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400 font-mono">伙伴长短对齐</span>
+                            </div>
+                          </div>
+
+                          {/* 本次变更的渠道伙伴节点 (保持与现有渠道伙伴完全一样的左侧长短 pl-18 sm:pl-24 和紫色主题，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
+                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-purple-500 bg-purple-50/40 ring-1 ring-purple-300 text-xs flex items-center justify-between shadow-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                                  渠道伙伴
+                                </span>
+                                <span className="font-bold text-gray-900">{levelName || agent.name}</span>
+                                <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                  本次变更生效节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-purple-700 font-medium">保持现有三级同等树形 · 紫色边框 · 右侧平齐</span>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {/* Level Name Display */}

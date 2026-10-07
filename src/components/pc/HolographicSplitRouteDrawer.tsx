@@ -90,10 +90,14 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   const agentAmount = detail?.agentSplitDetails?.agentAmount ?? order.level1Amount;
   const secondaryAgentAmount = detail?.agentSplitDetails?.secondaryAgentAmount ?? order.level2Amount;
   const partnerAmount = detail?.agentSplitDetails?.partnerAmount ?? order.partnerAmount;
-  const totalAgentSplit = +(agentAmount + secondaryAgentAmount + partnerAmount).toFixed(2);
+  const channelFee = order.channelPartnerAmount ?? (partnerAmount > 0 ? +(partnerAmount * 0.5).toFixed(2) : 0);
+  const totalAgentSplit = +(agentAmount + secondaryAgentAmount + partnerAmount + channelFee).toFixed(2);
 
-  // Platform Net Deposit
-  const platformNetDeposit = detail?.platformNetDeposit ?? order.platformAmount;
+  // Platform Gross Revenue: 订单金额 - 拨付：终端门店应结货款(60%) - 代理分账总额
+  const platformGrossRevenue = Math.max(0, +(orderAmt - storePayout - totalAgentSplit).toFixed(2));
+
+  // Platform Net Deposit: 平台毛收入减去截留代垫成本
+  const platformNetDeposit = detail?.platformNetDeposit ?? Math.max(0, +(platformGrossRevenue - totalWithheld).toFixed(2));
 
   // Settlement Mode text
   const settlementModeText =
@@ -534,18 +538,28 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
               </div>
             </div>
 
-            {/* Node 4: 平台实际净存入 */}
+            {/* Node 4: 平台毛收入与实际净存入 */}
             <div className="relative">
               {/* Hollow Timeline Circle */}
               <div className="absolute -left-[22px] sm:-left-[23px] top-4 w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-white shadow-2xs" />
 
-              <div className="rounded-2xl border border-blue-300 bg-white p-4 flex items-center justify-between shadow-2xs">
-                <span className="text-xs sm:text-sm font-bold text-emerald-600">
-                  平台实际净存入
-                </span>
-                <span className="text-base sm:text-lg font-bold text-emerald-600 font-mono tracking-tight">
-                  + ¥ {platformNetDeposit.toFixed(2)}
-                </span>
+              <div className="rounded-2xl border border-blue-300 bg-white p-4 space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <span className="text-xs sm:text-sm font-bold text-orange-600">
+                    平台毛收入
+                  </span>
+                  <span className="text-base sm:text-lg font-bold text-orange-600 font-mono tracking-tight">
+                    ¥ {platformGrossRevenue.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-0.5">
+                  <span className="text-xs sm:text-sm font-bold text-emerald-600">
+                    平台实际净存入
+                  </span>
+                  <span className="text-base sm:text-lg font-bold text-emerald-600 font-mono tracking-tight">
+                    + ¥ {platformNetDeposit.toFixed(2)}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

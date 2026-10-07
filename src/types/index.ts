@@ -112,6 +112,8 @@ export interface StoreBeneficiarySplit {
   roleName: string; // 角色显示名称 (如 '二级代理商')
   accountId: string; // 分润账号ID (如 usr_l2_nanshan)
   accountName: string; // 分润账号名称 (如 '华强北运营部')
+  status?: 'ACTIVE' | 'PAUSED' | 'AUDITING'; // 分润状态: 'ACTIVE' (正常) | 'PAUSED' (暂停) | 'AUDITING' (审核中)
+  pauseReason?: string; // 暂停/挂起分润原因说明
   
   // 到店业务 (保底价结算)
   dineIn: StoreBusinessSplitItem;

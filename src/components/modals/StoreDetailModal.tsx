@@ -189,34 +189,34 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
               {/* 1. 到店业务 */}
-              <div className="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-1">
+              <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 space-y-1">
                 <div className="flex items-center justify-between">
                   <div className="font-bold text-gray-900 text-xs flex items-center gap-1">
-                    <Utensils className="w-3.5 h-3.5 text-emerald-600" />
+                    <Utensils className="w-3.5 h-3.5 text-blue-600" />
                     <span>1. 到店业务</span>
                   </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">
                     保底价结算
                   </span>
                 </div>
-                <div className="text-sm font-black text-emerald-700 font-mono">
+                <div className="text-sm font-black text-blue-700 font-mono">
                   {bSplits.dineIn.calcMode === 'ORDER_FIXED' ? `¥${bSplits.dineIn.value} /单` : `${bSplits.dineIn.value}%`}
                 </div>
                 <p className="text-[10px] text-gray-500">{bSplits.dineIn.desc}</p>
               </div>
 
               {/* 2. 外卖业务 */}
-              <div className="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-1">
+              <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 space-y-1">
                 <div className="flex items-center justify-between">
                   <div className="font-bold text-gray-900 text-xs flex items-center gap-1">
-                    <Bike className="w-3.5 h-3.5 text-emerald-600" />
+                    <Bike className="w-3.5 h-3.5 text-blue-600" />
                     <span>2. 外卖业务</span>
                   </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">
                     保底价结算
                   </span>
                 </div>
-                <div className="text-sm font-black text-emerald-700 font-mono">
+                <div className="text-sm font-black text-blue-700 font-mono">
                   {bSplits.takeaway.calcMode === 'PORTION_FIXED' ? `¥${bSplits.takeaway.value} /份` : bSplits.takeaway.calcMode === 'ORDER_FIXED' ? `¥${bSplits.takeaway.value} /单` : `${bSplits.takeaway.value}%`}
                 </div>
                 <p className="text-[10px] text-gray-500">{bSplits.takeaway.desc}</p>

@@ -335,7 +335,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <th className="py-2.5 px-3 rounded-l-lg">支付号/分账时间</th>
                   <th className="py-2.5 px-3">就餐门店</th>
                   <th className="py-2.5 px-3">订单金额 (GMV)</th>
-                  <th className="py-2.5 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100">平台毛收入</th>
+                  <th
+                    className="py-2.5 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap"
+                    title="平台毛收入 = 订单金额 - 拨付：终端门店应结货款 - 代理分账总额"
+                  >
+                    平台毛收入
+                  </th>
                   <th className="py-2.5 px-3 text-gray-500 font-semibold">一级代理商 (城市合伙人)</th>
                   <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理商 (区域服务商)</th>
                   <th className="py-2.5 px-3 text-gray-500 font-semibold">招商代理 (专业拓店合伙人)</th>
@@ -392,9 +397,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                     {currentUser.role === 'HEADQUARTERS' ? (
                       <>
-                        <td className="py-3 px-3 font-mono text-orange-600 font-black text-sm bg-orange-50/40 border-x border-orange-100 whitespace-nowrap">
-                          ¥{order.serviceFee.toFixed(2)}
-                        </td>
+                        {(() => {
+                          const channelFee = order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
+                          const totalAgentSplit = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelFee).toFixed(2);
+                          const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit).toFixed(2));
+                          return (
+                            <td className="py-3 px-3 bg-orange-50/40 border-x border-orange-100 whitespace-nowrap">
+                              <div className="font-mono text-orange-600 font-black text-sm">
+                                ¥{platformGrossRevenue.toFixed(2)}
+                              </div>
+                            </td>
+                          );
+                        })()}
                         <td className="py-3 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                           ¥{order.level1Amount.toFixed(2)}
                         </td>

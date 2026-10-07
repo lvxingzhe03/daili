@@ -17,14 +17,19 @@ export function exportSplitOrdersToExcel(
   // Format data rows
   const dataRows = orders.map((order, idx) => {
     // Current role split amount
+    const channelPartnerFee = +(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2);
+    const agentSplitTotal = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelPartnerFee).toFixed(2);
+    // 平台毛收入 = 订单金额 - 门店货款 - 代理分账 (截留：平台代垫成本收回 + 平台实际净存入)
+    const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - agentSplitTotal).toFixed(2));
+
     let myAmount = 0;
     if (currentUser.role === 'LEVEL_1') myAmount = order.level1Amount;
     else if (currentUser.role === 'LEVEL_2') myAmount = order.level2Amount;
     else if (currentUser.role === 'INVESTMENT_AGENT') myAmount = order.partnerAmount;
     else if (currentUser.role === 'PARTNER') {
-      myAmount = order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
+      myAmount = channelPartnerFee;
     } else {
-      myAmount = order.platformAmount;
+      myAmount = platformGrossRevenue;
     }
 
     // Business type text
@@ -43,10 +48,12 @@ export function exportSplitOrdersToExcel(
       '业务分润类型': businessTypeText,
       '订单总额GMV(元)': +order.orderAmount.toFixed(2),
       '平台技术服务费(元)': +order.serviceFee.toFixed(2),
+      '代理分账总计(元)': agentSplitTotal,
+      '平台毛收入(元)': platformGrossRevenue,
       '一级代理商分成(元)': +order.level1Amount.toFixed(2),
       '二级代理商分成(元)': +order.level2Amount.toFixed(2),
       '招商代理分成(元)': +order.partnerAmount.toFixed(2),
-      '渠道伙伴分成(元)': +(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2),
+      '渠道伙伴分成(元)': channelPartnerFee,
       '终端门店结算入账(元)': +order.storePayoutAmount.toFixed(2),
     };
 
@@ -80,6 +87,9 @@ export function exportSplitOrdersToExcel(
     return acc + o.platformAmount;
   }, 0);
 
+  const totalAgentSplit = +(totalL1 + totalL2 + totalPartner + totalChannel).toFixed(2);
+  const totalPlatformGrossRevenue = Math.max(0, +(totalGMV - totalStore - totalAgentSplit).toFixed(2));
+
   // Summary Row
   const summaryRow: Record<string, string | number> = {
     '序号': '【合计汇总】',
@@ -89,6 +99,8 @@ export function exportSplitOrdersToExcel(
     '业务分润类型': '-',
     '订单总额GMV(元)': +totalGMV.toFixed(2),
     '平台技术服务费(元)': +totalServiceFee.toFixed(2),
+    '代理分账总计(元)': totalAgentSplit,
+    '平台毛收入(元)': totalPlatformGrossRevenue,
     '一级代理商分成(元)': +totalL1.toFixed(2),
     '二级代理商分成(元)': +totalL2.toFixed(2),
     '招商代理分成(元)': +totalPartner.toFixed(2),

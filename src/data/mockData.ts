@@ -17,6 +17,7 @@ export const defaultStoreBeneficiaries: StoreBeneficiarySplit[] = [
     roleName: '二级代理商',
     accountId: 'usr_l2_nanshan',
     accountName: '华强北运营部',
+    status: 'ACTIVE',
     dineIn: {
       settlementType: 'GUARANTEED',
       orderScope: 'LOTTERY_ONLY',
@@ -50,6 +51,7 @@ export const defaultStoreBeneficiaries: StoreBeneficiarySplit[] = [
     roleName: '一级代理商',
     accountId: 'usr_l1_sz',
     accountName: '深圳福田总代 (深圳市华盛代理运营中心)',
+    status: 'ACTIVE',
     dineIn: {
       settlementType: 'GUARANTEED',
       orderScope: 'LOTTERY_AND_DIRECT',
@@ -83,6 +85,7 @@ export const defaultStoreBeneficiaries: StoreBeneficiarySplit[] = [
     roleName: '招商代理',
     accountId: 'usr_inv_agent_01',
     accountName: '陈拓客 (金牌招商代理)',
+    status: 'ACTIVE',
     dineIn: {
       settlementType: 'GUARANTEED',
       orderScope: 'LOTTERY_ONLY',
@@ -1175,13 +1178,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '霸王茶姬 (科技园高新旗舰店)',
     businessType: 'DINE_IN',
     orderAmount: 96.0,
-    serviceFee: 2.88, // 3.0%
-    platformAmount: 0.48, // 0.5%
-    level1Amount: 1.44, // 1.5%
-    level2Amount: 0.58, // 0.6%
-    partnerAmount: 0.38, // 0.4%
-    channelPartnerAmount: 0.19,
-    storePayoutAmount: 93.12,
+    serviceFee: 38.40,
+    platformAmount: 29.52, // 平台毛收入 = 96.0 - 57.60 - 8.88 = 29.52
+    level1Amount: 4.80,
+    level2Amount: 1.92,
+    partnerAmount: 1.44,
+    channelPartnerAmount: 0.72,
+    storePayoutAmount: 57.60, // 60% of 96.0
     createdAt: '2026-10-06 11:28:15',
     splitTime: '2026-10-06 11:28:30',
     settleStatus: 'settled',
@@ -1194,13 +1197,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '木屋烧烤 (海岸城精致店)',
     businessType: 'TAKEAWAY',
     orderAmount: 188.0,
-    serviceFee: 6.58, // 3.5%
-    platformAmount: 0.94, // 0.5%
-    level1Amount: 3.38, // 1.8%
-    level2Amount: 1.50, // 0.8%
-    partnerAmount: 0.75, // 0.4%
-    channelPartnerAmount: 0.38,
-    storePayoutAmount: 181.42,
+    serviceFee: 75.20,
+    platformAmount: 57.81, // 平台毛收入 = 188.0 - 112.80 - 17.39 = 57.81
+    level1Amount: 9.40,
+    level2Amount: 3.76,
+    partnerAmount: 2.82,
+    channelPartnerAmount: 1.41,
+    storePayoutAmount: 112.80, // 60% of 188.0
     createdAt: '2026-10-06 10:45:02',
     splitTime: '2026-10-06 10:45:18',
     settleStatus: 'settled',
@@ -1213,13 +1216,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '蜀大侠火锅 (万象天地店)',
     businessType: 'DINE_IN',
     orderAmount: 420.0,
-    serviceFee: 13.44, // 3.2%
-    platformAmount: 2.10, // 0.5%
-    level1Amount: 6.72, // 1.6%
-    level2Amount: 2.94, // 0.7%
-    partnerAmount: 1.68, // 0.4%
-    channelPartnerAmount: 0.84,
-    storePayoutAmount: 406.56,
+    serviceFee: 168.00,
+    platformAmount: 129.15, // 平台毛收入 = 420.0 - 252.00 - 38.85 = 129.15
+    level1Amount: 21.00,
+    level2Amount: 8.40,
+    partnerAmount: 6.30,
+    channelPartnerAmount: 3.15,
+    storePayoutAmount: 252.00, // 60% of 420.0
     createdAt: '2026-10-06 09:15:33',
     splitTime: '2026-10-06 09:15:49',
     settleStatus: 'settled',
@@ -1233,13 +1236,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '百果园 (福田中心城精选店)',
     businessType: 'CASHIER',
     orderAmount: 156.0,
-    serviceFee: 3.90, // 2.5%
-    platformAmount: 0.78, // 0.5%
-    level1Amount: 1.87, // 1.2%
-    level2Amount: 0.78, // 0.5%
-    partnerAmount: 0.47, // 0.3%
-    channelPartnerAmount: 0.24,
-    storePayoutAmount: 152.10,
+    serviceFee: 62.40,
+    platformAmount: 47.97, // 平台毛收入 = 156.0 - 93.60 - 14.43 = 47.97
+    level1Amount: 7.80,
+    level2Amount: 3.12,
+    partnerAmount: 2.34,
+    channelPartnerAmount: 1.17,
+    storePayoutAmount: 93.60, // 60% of 156.0
     createdAt: '2026-10-05 18:30:11',
     splitTime: '2026-10-05 18:30:26',
     settleStatus: 'settled',
@@ -1252,13 +1255,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '炊烟小炒黄牛肉 (高新科技园店)',
     businessType: 'DINE_IN',
     orderAmount: 280.0,
-    serviceFee: 8.40, // 3.0%
-    platformAmount: 1.40, // 0.5%
-    level1Amount: 4.20, // 1.5%
-    level2Amount: 1.68, // 0.6%
-    partnerAmount: 1.12, // 0.4%
-    channelPartnerAmount: 0.56,
-    storePayoutAmount: 271.60,
+    serviceFee: 112.00,
+    platformAmount: 86.10, // 平台毛收入 = 280.0 - 168.00 - 25.90 = 86.10
+    level1Amount: 14.00,
+    level2Amount: 5.60,
+    partnerAmount: 4.20,
+    channelPartnerAmount: 2.10,
+    storePayoutAmount: 168.00, // 60% of 280.0
     createdAt: '2026-10-05 12:40:55',
     splitTime: '2026-10-05 12:41:10',
     settleStatus: 'settled',
@@ -1272,13 +1275,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '老娘舅家常菜 (福田石厦生活馆)',
     businessType: 'TAKEAWAY',
     orderAmount: 112.0,
-    serviceFee: 3.14, // 2.8%
-    platformAmount: 0.56, // 0.5%
-    level1Amount: 1.46, // 1.3%
-    level2Amount: 0.67, // 0.6%
-    partnerAmount: 0.45, // 0.4%
-    channelPartnerAmount: 0.23,
-    storePayoutAmount: 108.86,
+    serviceFee: 44.80,
+    platformAmount: 34.44, // 平台毛收入 = 112.0 - 67.20 - 10.36 = 34.44
+    level1Amount: 5.60,
+    level2Amount: 2.24,
+    partnerAmount: 1.68,
+    channelPartnerAmount: 0.84,
+    storePayoutAmount: 67.20, // 60% of 112.0
     createdAt: '2026-10-03 19:12:00',
     splitTime: '2026-10-03 19:12:15',
     settleStatus: 'settled',
@@ -1292,13 +1295,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '霸王茶姬 (科技园高新旗舰店)',
     businessType: 'DINE_IN',
     orderAmount: 128.0,
-    serviceFee: 3.84, // 3.0%
-    platformAmount: 0.64, // 0.5%
-    level1Amount: 1.92, // 1.5%
-    level2Amount: 0.77, // 0.6%
-    partnerAmount: 0.51, // 0.4%
-    channelPartnerAmount: 0.26,
-    storePayoutAmount: 124.16,
+    serviceFee: 51.20,
+    platformAmount: 39.36, // 平台毛收入 = 128.0 - 76.80 - 11.84 = 39.36
+    level1Amount: 6.40,
+    level2Amount: 2.56,
+    partnerAmount: 1.92,
+    channelPartnerAmount: 0.96,
+    storePayoutAmount: 76.80, // 60% of 128.0
     createdAt: '2026-09-28 15:20:44',
     splitTime: '2026-09-28 15:21:00',
     settleStatus: 'settled',
@@ -1311,13 +1314,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '蜀大侠火锅 (万象天地店)',
     businessType: 'DINE_IN',
     orderAmount: 512.0,
-    serviceFee: 16.38, // 3.2%
-    platformAmount: 2.56, // 0.5%
-    level1Amount: 8.19, // 1.6%
-    level2Amount: 3.58, // 0.7%
-    partnerAmount: 2.05, // 0.4%
-    channelPartnerAmount: 1.02,
-    storePayoutAmount: 495.62,
+    serviceFee: 204.80,
+    platformAmount: 157.44, // 平台毛收入 = 512.0 - 307.20 - 47.36 = 157.44
+    level1Amount: 25.60,
+    level2Amount: 10.24,
+    partnerAmount: 7.68,
+    channelPartnerAmount: 3.84,
+    storePayoutAmount: 307.20, // 60% of 512.0
     createdAt: '2026-09-18 20:05:12',
     splitTime: '2026-09-18 20:05:30',
     settleStatus: 'settled',
@@ -1330,13 +1333,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '陶陶居酒家 (天河城传统老字号)',
     businessType: 'DINE_IN',
     orderAmount: 360.0,
-    serviceFee: 10.80, // 3.0%
-    platformAmount: 1.80, // 0.5%
-    level1Amount: 6.48, // 1.8%
-    level2Amount: 2.16, // 0.6%
-    partnerAmount: 1.08, // 0.3%
-    channelPartnerAmount: 0.54,
-    storePayoutAmount: 349.20,
+    serviceFee: 144.00,
+    platformAmount: 110.70, // 平台毛收入 = 360.0 - 216.00 - 33.30 = 110.70
+    level1Amount: 18.00,
+    level2Amount: 7.20,
+    partnerAmount: 5.40,
+    channelPartnerAmount: 2.70,
+    storePayoutAmount: 216.00, // 60% of 360.0
     createdAt: '2026-09-14 13:10:00',
     splitTime: '2026-09-14 13:10:16',
     settleStatus: 'settled',
@@ -1350,13 +1353,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '肯德基 (高新万达店)',
     businessType: 'DINE_IN',
     orderAmount: 100.0,
-    serviceFee: 33.0,
-    platformAmount: 11.76,
+    serviceFee: 40.0,
+    platformAmount: 30.00, // 平台毛收入 = 100 - 60 - (5 + 2 + 2 + 1) = 30.00
     level1Amount: 5.0,
-    level2Amount: 0.0,
-    partnerAmount: 3.0,
-    channelPartnerAmount: 1.50,
-    storePayoutAmount: 67.0,
+    level2Amount: 2.0,
+    partnerAmount: 2.0,
+    channelPartnerAmount: 1.00,
+    storePayoutAmount: 60.0, // 60% of 100.0
     createdAt: '2023-10-24 14:00:25',
     splitTime: '2023-10-24 14:00:38',
     settleStatus: 'settled',
@@ -1367,9 +1370,9 @@ export const initialSplitOrders: SplitOrderRecord[] = [
       merchantAccountDesc: '入账至商户银盛综合账户',
       withheldCosts: {
         merchantEntryFee: 1.0,
-        promotionFee: 2.0,
-        deliveryFee: 5.0,
-        redPacketFee: 5.0,
+        promotionFee: 1.5,
+        deliveryFee: 1.5,
+        redPacketFee: 1.5,
         yinshengFee: 0.24,
       },
       agentSplitDetails: {
@@ -1377,11 +1380,11 @@ export const initialSplitOrders: SplitOrderRecord[] = [
         agentName: '深圳福田总代 (深圳市华盛代理运营中心)',
         agentAmount: 5.0,
         secondaryAgentName: '南山智联餐饮服务商',
-        secondaryAgentAmount: 0.0,
+        secondaryAgentAmount: 2.0,
         partnerName: '陈拓客 (专业拓店合伙人)',
-        partnerAmount: 3.0,
+        partnerAmount: 2.0,
       },
-      platformNetDeposit: 11.76,
+      platformNetDeposit: 24.26, // 平台实际净存入 = 平台毛收入30.00 - 截留成本5.74
     },
   },
   {
@@ -1391,13 +1394,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '霸王茶姬 (科技园高新旗舰店)',
     businessType: 'DINE_IN',
     orderAmount: 68.0,
-    serviceFee: 2.04, // 3.0%
-    platformAmount: 0.34, // 0.5%
-    level1Amount: 1.02, // 1.5%
-    level2Amount: 0.41, // 0.6%
-    partnerAmount: 0.27, // 0.4%
-    channelPartnerAmount: 0.14,
-    storePayoutAmount: 65.96,
+    serviceFee: 27.20,
+    platformAmount: 20.91, // 平台毛收入 = 68.0 - 40.80 - 6.29 = 20.91
+    level1Amount: 3.40,
+    level2Amount: 1.36,
+    partnerAmount: 1.02,
+    channelPartnerAmount: 0.51,
+    storePayoutAmount: 40.80, // 60% of 68.0
     createdAt: '2026-08-26 10:14:22',
     splitTime: '2026-08-26 10:14:36',
     settleStatus: 'settled',
@@ -1410,13 +1413,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '木屋烧烤 (海岸城精致店)',
     businessType: 'TAKEAWAY',
     orderAmount: 236.0,
-    serviceFee: 8.26, // 3.5%
-    platformAmount: 1.18, // 0.5%
-    level1Amount: 4.25, // 1.8%
-    level2Amount: 1.89, // 0.8%
-    partnerAmount: 0.94, // 0.4%
-    channelPartnerAmount: 0.47,
-    storePayoutAmount: 227.74,
+    serviceFee: 94.40,
+    platformAmount: 72.57, // 平台毛收入 = 236.0 - 141.60 - 21.83 = 72.57
+    level1Amount: 11.80,
+    level2Amount: 4.72,
+    partnerAmount: 3.54,
+    channelPartnerAmount: 1.77,
+    storePayoutAmount: 141.60, // 60% of 236.0
     createdAt: '2026-08-26 09:48:10',
     splitTime: '2026-08-26 09:48:25',
     settleStatus: 'settled',
@@ -1429,13 +1432,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '蜀大侠火锅 (万象天地店)',
     businessType: 'DINE_IN',
     orderAmount: 388.0,
-    serviceFee: 12.42, // 3.2%
-    platformAmount: 1.94, // 0.5%
-    level1Amount: 6.21, // 1.6%
-    level2Amount: 2.72, // 0.7%
-    partnerAmount: 1.55, // 0.4%
-    channelPartnerAmount: 0.78,
-    storePayoutAmount: 375.58,
+    serviceFee: 155.20,
+    platformAmount: 119.31, // 平台毛收入 = 388.0 - 232.80 - 35.89 = 119.31
+    level1Amount: 19.40,
+    level2Amount: 7.76,
+    partnerAmount: 5.82,
+    channelPartnerAmount: 2.91,
+    storePayoutAmount: 232.80, // 60% of 388.0
     createdAt: '2026-08-26 09:12:05',
     splitTime: '2026-08-26 09:12:20',
     settleStatus: 'settled',
@@ -1448,13 +1451,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '百果园 (福田中心城精选店)',
     businessType: 'CASHIER',
     orderAmount: 128.0,
-    serviceFee: 3.20, // 2.5%
-    platformAmount: 0.64, // 0.5%
-    level1Amount: 1.54, // 1.2%
-    level2Amount: 0.64, // 0.5%
-    partnerAmount: 0.38, // 0.3%
-    channelPartnerAmount: 0.19,
-    storePayoutAmount: 124.80,
+    serviceFee: 51.20,
+    platformAmount: 39.36, // 平台毛收入 = 128.0 - 76.80 - 11.84 = 39.36
+    level1Amount: 6.40,
+    level2Amount: 2.56,
+    partnerAmount: 1.92,
+    channelPartnerAmount: 0.96,
+    storePayoutAmount: 76.80, // 60% of 128.0
     createdAt: '2026-08-26 08:30:19',
     splitTime: '2026-08-26 08:30:35',
     settleStatus: 'settled',
@@ -1467,13 +1470,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '陶陶居酒家 (天河城传统老字号)',
     businessType: 'DINE_IN',
     orderAmount: 492.0,
-    serviceFee: 14.76, // 3.0%
-    platformAmount: 2.46, // 0.5%
-    level1Amount: 8.86, // 1.8%
-    level2Amount: 2.95, // 0.6%
-    partnerAmount: 1.48, // 0.3%
-    channelPartnerAmount: 0.74,
-    storePayoutAmount: 477.24,
+    serviceFee: 196.80,
+    platformAmount: 151.29, // 平台毛收入 = 492.0 - 295.20 - 45.51 = 151.29
+    level1Amount: 24.60,
+    level2Amount: 9.84,
+    partnerAmount: 7.38,
+    channelPartnerAmount: 3.69,
+    storePayoutAmount: 295.20, // 60% of 492.0
     createdAt: '2026-08-26 08:05:44',
     splitTime: '2026-08-26 08:06:01',
     settleStatus: 'settled',
@@ -1486,13 +1489,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '奈雪的茶 (深圳湾科技生态园店)',
     businessType: 'TAKEAWAY',
     orderAmount: 88.0,
-    serviceFee: 2.82,
-    platformAmount: 0.44,
-    level1Amount: 1.32,
-    level2Amount: 0.53,
-    partnerAmount: 0.35,
-    channelPartnerAmount: 0.18,
-    storePayoutAmount: 85.18,
+    serviceFee: 35.20,
+    platformAmount: 27.06, // 平台毛收入 = 88.0 - 52.80 - 8.14 = 27.06
+    level1Amount: 4.40,
+    level2Amount: 1.76,
+    partnerAmount: 1.32,
+    channelPartnerAmount: 0.66,
+    storePayoutAmount: 52.80, // 60% of 88.0
     createdAt: '2026-08-26 07:52:12',
     splitTime: '2026-08-26 07:52:28',
     settleStatus: 'settled',
@@ -1505,13 +1508,13 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     storeName: '老碗会·陕西手工面 (南山高新南店)',
     businessType: 'DINE_IN',
     orderAmount: 156.0,
-    serviceFee: 4.68,
-    platformAmount: 0.78,
-    level1Amount: 2.34,
-    level2Amount: 0.94,
-    partnerAmount: 0.62,
-    channelPartnerAmount: 0.31,
-    storePayoutAmount: 151.32,
+    serviceFee: 62.40,
+    platformAmount: 47.97, // 平台毛收入 = 156.0 - 93.60 - 14.43 = 47.97
+    level1Amount: 7.80,
+    level2Amount: 3.12,
+    partnerAmount: 2.34,
+    channelPartnerAmount: 1.17,
+    storePayoutAmount: 93.60, // 60% of 156.0
     createdAt: '2026-08-26 07:35:08',
     splitTime: '2026-08-26 07:35:22',
     settleStatus: 'settled',

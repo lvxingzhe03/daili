@@ -395,7 +395,27 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     if (boundStores.some(s => s.storeName.toLowerCase().includes(q) || (s.region && s.region.toLowerCase().includes(q)))) {
       return true;
     }
-    const subAgents = accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
+    const subAgents = agent.role === 'HEADQUARTERS'
+      ? accounts.filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
+      : agent.role === 'LEVEL_1'
+      ? accounts.filter(
+          a =>
+            a.role === 'LEVEL_2' &&
+            a.accountType !== 'SUB_OPERATOR' &&
+            (a.parentId === agent.id ||
+              (!a.parentId || a.parentId === 'usr_hq_admin' ? agent.id === 'usr_l1_sz' : false) ||
+              (accounts.find(p => p.id === a.parentId)?.role === 'LEVEL_2' &&
+                (accounts.find(p => p.id === a.parentId)?.parentId === agent.id || agent.id === 'usr_l1_sz')))
+        )
+      : agent.role === 'LEVEL_2'
+      ? accounts.filter(
+          a =>
+            (a.role === 'INVESTMENT_AGENT' || a.role === 'PARTNER') &&
+            a.accountType !== 'SUB_OPERATOR' &&
+            (a.parentId === agent.id ||
+              (accounts.find(p => p.id === a.parentId)?.role === a.role && accounts.find(p => p.id === a.parentId)?.parentId === agent.id))
+        )
+      : accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
     return subAgents.some(sub => matchesSearch(sub));
   };
 
@@ -485,9 +505,27 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   // Render Agent node in tree
   const renderMobileAgentNode = (agent: UserAccount, depth = 0) => {
     const isExpanded = !!expandedNodes[agent.id] || (teamSearch.trim() !== '' && matchesSearch(agent));
-    const subAgents = accounts.filter(
-      a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR'
-    );
+    const subAgents = agent.role === 'HEADQUARTERS'
+      ? accounts.filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
+      : agent.role === 'LEVEL_1'
+      ? accounts.filter(
+          a =>
+            a.role === 'LEVEL_2' &&
+            a.accountType !== 'SUB_OPERATOR' &&
+            (a.parentId === agent.id ||
+              (!a.parentId || a.parentId === 'usr_hq_admin' ? agent.id === 'usr_l1_sz' : false) ||
+              (accounts.find(p => p.id === a.parentId)?.role === 'LEVEL_2' &&
+                (accounts.find(p => p.id === a.parentId)?.parentId === agent.id || agent.id === 'usr_l1_sz')))
+        )
+      : agent.role === 'LEVEL_2'
+      ? accounts.filter(
+          a =>
+            (a.role === 'INVESTMENT_AGENT' || a.role === 'PARTNER') &&
+            a.accountType !== 'SUB_OPERATOR' &&
+            (a.parentId === agent.id ||
+              (accounts.find(p => p.id === a.parentId)?.role === a.role && accounts.find(p => p.id === a.parentId)?.parentId === agent.id))
+        )
+      : accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
     const boundStores = getStoresForAgent(agent);
     const hasChildren = subAgents.length > 0 || boundStores.length > 0;
 
@@ -1429,14 +1467,21 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           {/* Role-Specific Colored Metric */}
                           <div className="text-right">
                             {isHQ ? (
-                              <>
-                                <span className="text-[10px] text-orange-600 font-bold block whitespace-nowrap">
-                                  平台毛收入
-                                </span>
-                                <div className="font-mono font-black text-sm text-orange-600 whitespace-nowrap">
-                                  ¥{order.serviceFee.toFixed(2)}
-                                </div>
-                              </>
+                              (() => {
+                                const channelFee = order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
+                                const totalAgentSplit = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelFee).toFixed(2);
+                                const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit).toFixed(2));
+                                return (
+                                  <>
+                                    <span className="text-[10px] text-orange-600 font-bold block whitespace-nowrap">
+                                      平台毛收入
+                                    </span>
+                                    <div className="font-mono font-black text-sm text-orange-600 whitespace-nowrap">
+                                      ¥{platformGrossRevenue.toFixed(2)}
+                                    </div>
+                                  </>
+                                );
+                              })()
                             ) : (
                               <>
                                 <span className="text-[10px] text-orange-600 font-bold block whitespace-nowrap">

@@ -23,7 +23,8 @@ import {
   MapPin,
   Speaker,
   ShieldCheck,
-  Hash
+  Hash,
+  GitBranch
 } from 'lucide-react';
 
 // Generate guaranteed unique Agent ID in P+5-digit format (e.g. P10789)
@@ -130,20 +131,36 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     if (isOpen) {
       setAgentUniqueId(generateUniqueAgentId(role, accounts));
       if (presetParent) {
-        setParentId(presetParent.id);
-        if (presetParent.role === 'LEVEL_1') {
+        if (presetParent.role === 'HEADQUARTERS') {
+          setRole('LEVEL_1');
+          setParentId('usr_hq_admin');
+        } else if (presetParent.role === 'LEVEL_1') {
           setRole('LEVEL_2');
+          setParentId(presetParent.id);
         } else if (presetParent.role === 'LEVEL_2') {
           setRole('INVESTMENT_AGENT');
+          setParentId(presetParent.id);
+        } else {
+          setRole('PARTNER');
+          setParentId(presetParent.id);
         }
       } else {
-        const defaultParent = currentUser.role === 'HEADQUARTERS'
-          ? (accounts.find(a => a.role === 'LEVEL_1')?.id || 'usr_l1_sz')
-          : currentUser.id;
-        setParentId(defaultParent);
+        if (currentUser.role === 'HEADQUARTERS') {
+          setRole('LEVEL_1');
+          setParentId('usr_hq_admin');
+        } else if (currentUser.role === 'LEVEL_1') {
+          setRole('LEVEL_2');
+          setParentId(currentUser.id);
+        } else if (currentUser.role === 'LEVEL_2') {
+          setRole('INVESTMENT_AGENT');
+          setParentId(currentUser.id);
+        } else {
+          setRole('PARTNER');
+          setParentId(currentUser.id);
+        }
       }
     }
-  }, [isOpen, role, presetParent, currentUser, accounts]);
+  }, [isOpen, presetParent, currentUser, accounts]);
 
   // Nationwide cascade region selection
   // Requirement 1: 城市/区县/街道或商圈 顶部有个选择的值“不选”
@@ -290,10 +307,37 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     setPolicy(nextPolicy);
     setDepositAmount(nextPolicy.depositAmount);
     if (newRole === 'LEVEL_1') {
-      setParentId('');
+      setParentId('usr_hq_admin');
     } else if (newRole === 'LEVEL_2') {
-      const l1 = accounts.find(a => a.role === 'LEVEL_1');
-      setParentId(l1 ? l1.id : '');
+      if (presetParent?.role === 'LEVEL_1') {
+        setParentId(presetParent.id);
+      } else {
+        const cur = accounts.find(a => a.id === parentId);
+        if (cur?.role !== 'LEVEL_1') {
+          const defaultL1 = accounts.find(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR');
+          setParentId(defaultL1?.id || 'usr_l1_sz');
+        }
+      }
+    } else if (newRole === 'INVESTMENT_AGENT') {
+      if (presetParent?.role === 'LEVEL_2') {
+        setParentId(presetParent.id);
+      } else {
+        const cur = accounts.find(a => a.id === parentId);
+        if (cur?.role !== 'LEVEL_2') {
+          const defaultL2 = accounts.find(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR');
+          setParentId(defaultL2?.id || 'usr_l2_nanshan');
+        }
+      }
+    } else if (newRole === 'PARTNER') {
+      if (presetParent?.role === 'INVESTMENT_AGENT' || presetParent?.role === 'LEVEL_2') {
+        setParentId(presetParent.id);
+      } else {
+        const cur = accounts.find(a => a.id === parentId);
+        if (cur?.role !== 'INVESTMENT_AGENT' && cur?.role !== 'LEVEL_2') {
+          const defaultParent = accounts.find(a => (a.role === 'LEVEL_2' || a.role === 'INVESTMENT_AGENT') && a.accountType !== 'SUB_OPERATOR');
+          setParentId(defaultParent?.id || 'usr_l2_nanshan');
+        }
+      }
     }
   };
 
@@ -340,10 +384,19 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     e.preventDefault();
     if (!name || !phone) return;
 
-    const effectiveParent = presetParent || accounts.find(a => a.id === parentId);
-    const parentAcc = role === 'LEVEL_1' ? undefined : (effectiveParent || (currentUser.role !== 'HEADQUARTERS' ? currentUser : undefined));
-    const finalParentId = role === 'LEVEL_1' ? undefined : (parentAcc?.id || parentId || undefined);
-    const finalParentName = role === 'LEVEL_1' ? undefined : parentAcc?.name;
+    let finalParentId: string = parentId;
+    if (role === 'LEVEL_1') {
+      finalParentId = 'usr_hq_admin';
+    } else if (!finalParentId) {
+      if (presetParent) {
+        finalParentId = presetParent.id;
+      } else {
+        finalParentId = currentUser.role === 'HEADQUARTERS' ? 'usr_hq_admin' : currentUser.id;
+      }
+    }
+    const parentAcc = accounts.find(a => a.id === finalParentId);
+    const finalParentName = parentAcc ? parentAcc.name : (role === 'LEVEL_1' ? '拼就乐平台总部' : '上级代理商');
+
     const newAgentId = agentUniqueId || generateUniqueAgentId(role, accounts);
 
     const newAccount: UserAccount = {
@@ -465,12 +518,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       onClick={() => handleRoleChange('LEVEL_1')}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         role === 'LEVEL_1'
-                          ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                          : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+                          ? 'border-orange-500 border-l-4 border-l-orange-500 bg-orange-50/60 ring-2 ring-orange-400 shadow-xs'
+                          : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-orange-400 text-gray-700'
                       }`}
                     >
-                      <div className={`text-xs font-bold ${role === 'LEVEL_1' ? 'text-white' : 'text-gray-900'}`}>一级城市合伙人</div>
-                      <div className={`text-[10px] mt-0.5 ${role === 'LEVEL_1' ? 'text-gray-300' : 'text-gray-500'}`}>地级市独家 · 可向下招商</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-orange-600 text-white">一级</span>
+                        <div className="text-xs font-bold text-gray-900">城市合伙人</div>
+                      </div>
+                      <div className="text-[10px] mt-1 text-gray-500">地级市独家 · 可向下招商</div>
                     </button>
                   )}
 
@@ -479,12 +535,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     onClick={() => handleRoleChange('LEVEL_2')}
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       role === 'LEVEL_2'
-                        ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                        : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+                        ? 'border-blue-500 border-l-4 border-l-blue-500 bg-blue-50/60 ring-2 ring-blue-400 shadow-xs'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-blue-400 text-gray-700'
                     }`}
                   >
-                    <div className={`text-xs font-bold ${role === 'LEVEL_2' ? 'text-white' : 'text-gray-900'}`}>二级区域服务商</div>
-                    <div className={`text-[10px] mt-0.5 ${role === 'LEVEL_2' ? 'text-gray-300' : 'text-gray-500'}`}>区县级运营 · 硬件维护拓店</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-600 text-white">二级</span>
+                      <div className="text-xs font-bold text-gray-900">区域服务商</div>
+                    </div>
+                    <div className="text-[10px] mt-1 text-gray-500">区县级运营 · 硬件维护拓店</div>
                   </button>
 
                   <button
@@ -492,12 +551,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     onClick={() => handleRoleChange('INVESTMENT_AGENT')}
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       role === 'INVESTMENT_AGENT'
-                        ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                        : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+                        ? 'border-rose-500 border-l-4 border-l-rose-500 bg-rose-50/60 ring-2 ring-rose-400 shadow-xs'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-rose-400 text-gray-700'
                     }`}
                   >
-                    <div className={`text-xs font-bold ${role === 'INVESTMENT_AGENT' ? 'text-white' : 'text-gray-900'}`}>招商代理 (拓店)</div>
-                    <div className={`text-[10px] mt-0.5 ${role === 'INVESTMENT_AGENT' ? 'text-gray-300' : 'text-gray-500'}`}>专业拓店合伙人 · 拓店流水提成</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-600 text-white">招商</span>
+                      <div className="text-xs font-bold text-gray-900">拓店专员</div>
+                    </div>
+                    <div className="text-[10px] mt-1 text-gray-500">专业拓店合伙人 · 流水提成</div>
                   </button>
 
                   <button
@@ -505,12 +567,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     onClick={() => handleRoleChange('PARTNER')}
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       role === 'PARTNER'
-                        ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                        : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+                        ? 'border-purple-500 border-l-4 border-l-purple-500 bg-purple-50/60 ring-2 ring-purple-400 shadow-xs'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-purple-400 text-gray-700'
                     }`}
                   >
-                    <div className={`text-xs font-bold ${role === 'PARTNER' ? 'text-white' : 'text-gray-900'}`}>渠道合作伙伴</div>
-                    <div className={`text-[10px] mt-0.5 ${role === 'PARTNER' ? 'text-gray-300' : 'text-gray-500'}`}>渠道BD/推荐人 · 被动持续分润</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-600 text-white">合伙</span>
+                      <div className="text-xs font-bold text-gray-900">渠道合作伙伴</div>
+                    </div>
+                    <div className="text-[10px] mt-1 text-gray-500">渠道BD/推荐人 · 持续分润</div>
                   </button>
                 </div>
               </div>
@@ -687,32 +752,274 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   {role !== 'LEVEL_1' && (
                     <div className="md:col-span-2">
                       <label className="block text-gray-600 font-semibold mb-1">
-                        归属上级服务商/总代
+                        归属上级服务商/总代 (隶属上一级)
                       </label>
                       <select
                         value={parentId}
                         onChange={e => setParentId(e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none cursor-pointer"
                       >
-                        {presetParent ? (
-                          <option value={presetParent.id}>
-                            [{presetParent.levelName}] {presetParent.name} ({presetParent.region || '直属上级'})
-                          </option>
-                        ) : currentUser.role === 'HEADQUARTERS' ? (
+                        {role === 'LEVEL_2' ? (
                           accounts
-                            .filter(a => a.accountType !== 'SUB_OPERATOR' && (role === 'LEVEL_2' ? a.role === 'LEVEL_1' : a.role === 'LEVEL_1' || a.role === 'LEVEL_2'))
+                            .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
                             .map(a => (
                               <option key={a.id} value={a.id}>
-                                [{a.levelName}] {a.name} ({a.region})
+                                [{a.levelName}] {a.name} ({a.region || '城市合伙人'})
+                              </option>
+                            ))
+                        ) : role === 'INVESTMENT_AGENT' ? (
+                          accounts
+                            .filter(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR')
+                            .map(a => (
+                              <option key={a.id} value={a.id}>
+                                [{a.levelName}] {a.name} ({a.region || '区域服务商'})
                               </option>
                             ))
                         ) : (
-                          <option value={currentUser.id}>
-                            [{currentUser.levelName}] {currentUser.name} (当前登录账号)
-                          </option>
+                          accounts
+                            .filter(a => (a.role === 'LEVEL_2' || a.role === 'INVESTMENT_AGENT') && a.accountType !== 'SUB_OPERATOR')
+                            .map(a => (
+                              <option key={a.id} value={a.id}>
+                                [{a.levelName}] {a.name} ({a.region || '上级机构'})
+                              </option>
+                            ))
                         )}
                       </select>
                     </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 组织架构树形预览 (Tree Structure Preview: 左侧梯次缩进/不对齐，右侧全部对齐，同级节点颜色与树形完全一致) */}
+              <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                    <GitBranch className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>开设后组织架构树形效果预览</span>
+                  </label>
+                  <span className="text-[10px] text-slate-500 font-medium">
+                    左侧按层级梯次缩进 · 右侧完全平齐 · 同级颜色树形完全一致
+                  </span>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                  {/* 根节点: 平台总部 (0缩进，右侧平齐) */}
+                  <div className="w-full p-2.5 rounded-lg bg-gradient-to-r from-slate-900 to-indigo-950 text-white text-xs flex items-center justify-between shadow-2xs">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700">
+                        根节点
+                      </span>
+                      <span className="font-bold">拼就乐平台总部</span>
+                    </div>
+                    <span className="text-[10px] text-slate-300 font-mono">全国总控运营中心</span>
+                  </div>
+
+                  {/* 如果拟开设的是一级代理商：展示现有一级代理商（同级对比）及拟开设的一级代理商 */}
+                  {role === 'LEVEL_1' ? (
+                    <>
+                      {/* 现有一级代理商示例节点 (左侧缩进1级，右侧平齐，橙色主题) */}
+                      <div className="relative pl-6 sm:pl-8">
+                        <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
+                        <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                              一级代理商
+                            </span>
+                            <span className="font-bold text-gray-800">
+                              {accounts.find(a => a.role === 'LEVEL_1')?.name || '深圳华盛代理运营中心 (现有一级代理)'}
+                            </span>
+                            <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                              现有同级节点
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-gray-400 font-mono">一级长短对齐</span>
+                        </div>
+                      </div>
+
+                      {/* 拟开设的一级代理商节点 (保持与现有同级完全相同的左侧缩进 pl-6/sm:pl-8 和橙色主题，右侧平齐) */}
+                      <div className="relative pl-6 sm:pl-8">
+                        <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
+                        <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-orange-500 bg-orange-50/40 ring-1 ring-orange-300 shadow-xs flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                              一级代理商
+                            </span>
+                            <span className="font-bold text-gray-900">{name || '新一级代理商名称'}</span>
+                            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200">
+                              拟开设新节点
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-orange-700 font-medium">样式树形与现有一致 · 右侧对齐</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* 上级节点：直属一级代理商 (左侧缩进1级，右侧平齐，橙色主题) */}
+                      <div className="relative pl-6 sm:pl-8">
+                        <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
+                        <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                              一级代理商
+                            </span>
+                            <span className="font-bold text-gray-800">
+                              {accounts.find(a => a.id === parentId)?.name || presetParent?.name || '直属一级代理商'}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-gray-400">直属上级节点</span>
+                        </div>
+                      </div>
+
+                      {/* 如果拟开设的是二级代理商：展示现有的二级代理商 + 本次新添加的二级代理商 */}
+                      {role === 'LEVEL_2' ? (
+                        <>
+                          {/* 现有二级代理商示例节点 (左侧缩进2级 pl-12 sm:pl-16，右侧平齐，蓝色主题) */}
+                          <div className="relative pl-12 sm:pl-16">
+                            <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                                  二级代理商
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.role === 'LEVEL_2')?.name || '南山智联餐饮服务商 (现有二级代理)'}
+                                </span>
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                  现有同级节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400 font-mono">二级长短对齐</span>
+                            </div>
+                          </div>
+
+                          {/* 本次添加的二级代理商 (保持与现有二级代理商完全一样的左侧长短 pl-12 sm:pl-16 和蓝色主题，右侧平齐) */}
+                          <div className="relative pl-12 sm:pl-16">
+                            <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-blue-500 bg-blue-50/40 ring-1 ring-blue-300 text-xs flex items-center justify-between shadow-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                                  二级代理商
+                                </span>
+                                <span className="font-bold text-gray-900">{name || '新二级代理商名称'}</span>
+                                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                                  本次添加新节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-blue-700 font-medium">保持现有二级同等树形 · 右侧平齐</span>
+                            </div>
+                          </div>
+                        </>
+                      ) : role === 'INVESTMENT_AGENT' ? (
+                        <>
+                          {/* 直属二级代理商 (上级) */}
+                          <div className="relative pl-12 sm:pl-16">
+                            <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                                  二级代理商
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商 (直属二级)'}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                            </div>
+                          </div>
+
+                          {/* 现有招商代理示例节点 (左侧缩进3级 pl-18 sm:pl-24，玫瑰红左边框，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-rose-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                                  招商代理
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.role === 'INVESTMENT_AGENT')?.name || '陈智勇 (现有招商代理)'}
+                                </span>
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                  现有同级节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400 font-mono">招商长短对齐</span>
+                            </div>
+                          </div>
+
+                          {/* 本次添加的招商代理节点 (保持与现有招商代理完全一样的左侧长短 pl-18 sm:pl-24 和玫瑰红主题，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
+                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-rose-500 bg-rose-50/40 ring-1 ring-rose-300 text-xs flex items-center justify-between shadow-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                                  招商代理
+                                </span>
+                                <span className="font-bold text-gray-900">{name || '新招商合伙人主体'}</span>
+                                <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                  本次添加新节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-rose-700 font-medium">保持现有三级同等树形 · 玫瑰红边框 · 右侧平齐</span>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {/* 直属二级代理商 (上级) */}
+                          <div className="relative pl-12 sm:pl-16">
+                            <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                                  二级代理商
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商 (直属二级)'}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                            </div>
+                          </div>
+
+                          {/* 现有渠道伙伴示例节点 (左侧缩进3级 pl-18 sm:pl-24，紫色左边框，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-purple-500 text-xs flex items-center justify-between shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                                  渠道伙伴
+                                </span>
+                                <span className="font-bold text-gray-800">
+                                  {accounts.find(a => a.role === 'PARTNER')?.name || '林联盟 (现有渠道伙伴)'}
+                                </span>
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                  现有同级节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-gray-400 font-mono">伙伴长短对齐</span>
+                            </div>
+                          </div>
+
+                          {/* 本次添加的渠道伙伴节点 (保持与现有渠道伙伴完全一样的左侧长短 pl-18 sm:pl-24 和紫色主题，右侧平齐) */}
+                          <div className="relative pl-18 sm:pl-24">
+                            <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
+                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-purple-500 bg-purple-50/40 ring-1 ring-purple-300 text-xs flex items-center justify-between shadow-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                                  渠道伙伴
+                                </span>
+                                <span className="font-bold text-gray-900">{name || '新渠道伙伴主体'}</span>
+                                <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                  本次添加新节点
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-purple-700 font-medium">保持现有三级同等树形 · 紫色边框 · 右侧平齐</span>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

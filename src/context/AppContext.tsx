@@ -1197,13 +1197,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (activeStores.length === 0) return;
     const randomStore = activeStores[Math.floor(Math.random() * activeStores.length)];
     const orderAmt = Math.floor(Math.random() * 260) + 40;
-    const fee = +(orderAmt * randomStore.commissionRate).toFixed(2);
-    const platformAmt = +(orderAmt * randomStore.platformRate).toFixed(2);
-    const l1Amt = +(orderAmt * randomStore.level1Rate).toFixed(2);
-    const l2Amt = +(orderAmt * (randomStore.level2Rate || 0)).toFixed(2);
-    const partnerAmt = +(orderAmt * (randomStore.partnerRate || 0.004) * 0.65).toFixed(2);
-    const channelPartnerAmt = +(orderAmt * (randomStore.partnerRate || 0.004) * 0.35).toFixed(2);
-    const merchantPayout = +(orderAmt - fee).toFixed(2);
+    // 终端门店应结货款一般是订单金额的60%
+    const merchantPayout = +(orderAmt * 0.60).toFixed(2);
+    const fee = +(orderAmt - merchantPayout).toFixed(2); // 40%平台毛利池
+    const l1Amt = +(orderAmt * 0.05).toFixed(2); // 一级代理商 5%
+    const l2Amt = +(orderAmt * 0.02).toFixed(2); // 二级代理商 2%
+    const partnerAmt = +(orderAmt * 0.015).toFixed(2); // 招商代理 1.5%
+    const channelPartnerAmt = +(orderAmt * 0.0075).toFixed(2); // 合作伙伴 0.75%
+    const totalAgentSplit = +(l1Amt + l2Amt + partnerAmt + channelPartnerAmt).toFixed(2);
+    // 平台毛收入 = 订单金额 - 终端门店应结货款(60%) - 代理分账总额
+    const platformAmt = Math.max(0, +(orderAmt - merchantPayout - totalAgentSplit).toFixed(2));
     const randomSplitChannel = Math.random() > 0.4 ? '银盛已分账' : '拼就乐已分账';
 
     const now = new Date();
