@@ -81,7 +81,8 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
       default: {
         const channelFee = order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
         const totalAgentSplit = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelFee).toFixed(2);
-        return Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit).toFixed(2));
+        const entryFee = order.merchantEntryFee ?? order.holographicDetail?.withheldCosts?.merchantEntryFee ?? +(Math.max(1, (order.orderAmount - order.storePayoutAmount) * 0.05)).toFixed(2);
+        return Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit - entryFee).toFixed(2));
       }
     }
   };
@@ -758,11 +759,12 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                             <td className="py-3.5 px-3 font-mono text-gray-600 font-medium whitespace-nowrap">
                               ¥{order.orderAmount.toFixed(2)}
                             </td>
-                            {/* 平台毛收入 = “订单金额” 减去 “拨付：终端门店应结货款”，再减去 “代理分账总额” */}
+                            {/* 平台毛收入 = “订单金额” 减去 “拨付：终端门店应结货款”，再减去 “代理分账总额”，再剔除 “商家平台入驻费” */}
                             {(() => {
                               const channelFee = order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0);
                               const totalAgentSplit = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelFee).toFixed(2);
-                              const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit).toFixed(2));
+                              const entryFee = order.merchantEntryFee ?? order.holographicDetail?.withheldCosts?.merchantEntryFee ?? +(Math.max(1, (order.orderAmount - order.storePayoutAmount) * 0.05)).toFixed(2);
+                              const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit - entryFee).toFixed(2));
                               return (
                                 <td className="py-3.5 px-3 bg-orange-50/40 border-x border-orange-100 whitespace-nowrap">
                                   <div className="font-mono text-orange-600 font-black text-sm">

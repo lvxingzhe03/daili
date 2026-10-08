@@ -1354,7 +1354,8 @@ export const initialSplitOrders: SplitOrderRecord[] = [
     businessType: 'DINE_IN',
     orderAmount: 100.0,
     serviceFee: 40.0,
-    platformAmount: 30.00, // 平台毛收入 = 100 - 60 - (5 + 2 + 2 + 1) = 30.00
+    platformAmount: 29.00, // 平台毛收入 = 100 - 60 - (5 + 2 + 2 + 1) - 1.0(入驻费) = 29.00
+    merchantEntryFee: 1.0,
     level1Amount: 5.0,
     level2Amount: 2.0,
     partnerAmount: 2.0,
@@ -1384,7 +1385,7 @@ export const initialSplitOrders: SplitOrderRecord[] = [
         partnerName: '陈拓客 (专业拓店合伙人)',
         partnerAmount: 2.0,
       },
-      platformNetDeposit: 24.26, // 平台实际净存入 = 平台毛收入30.00 - 截留成本5.74
+      platformNetDeposit: 24.26, // 平台实际净存入 = 平台毛收入29.00 - 截留成本4.74 (1.5+1.5+1.5+0.24)
     },
   },
   {

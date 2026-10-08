@@ -360,13 +360,12 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
       setParentId(hqAccount.id);
       setParentName(hqAccount.name);
     } else if (newRole === 'LEVEL_2') {
-      const defaultL1 = level1Agents[0] || hqAccount;
-      setParentId(defaultL1.id);
-      setParentName(defaultL1.name);
+      // 默认直属平台总部，亦可选择其他一级代理商
+      setParentId(hqAccount.id);
+      setParentName(hqAccount.name);
     } else {
-      const defaultParent = level2Agents[0] || level1Agents[0] || hqAccount;
-      setParentId(defaultParent.id);
-      setParentName(defaultParent.name);
+      setParentId(hqAccount.id);
+      setParentName(hqAccount.name);
     }
   };
 
@@ -625,15 +624,17 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                   onChange={handleParentSelect}
                   className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-800 font-medium focus:ring-1 focus:ring-slate-800 focus:border-slate-800 outline-hidden cursor-pointer"
                 >
+                  <option value={hqAccount.id}>
+                    [平台总部] {hqAccount.name} (全国总控中心 · 默认直属特设二级)
+                  </option>
                   {level1Agents.map(l1 => (
                     <option key={l1.id} value={l1.id}>
-                      {l1.name} (一级代理商 · {l1.region})
+                      [{l1.levelName}] {l1.name} ({l1.region})
                     </option>
                   ))}
-                  <option value={hqAccount.id}>{hqAccount.name} (平台总部直管特设二级)</option>
                 </select>
                 <p className="text-[10px] text-gray-400 mt-1">
-                  二级代理商将隶属并向选定的一级代理商进行业绩汇总与业务管理。
+                  二级代理商支持由平台总部直接管辖，亦可指定归属某一地级市一级代理商。
                 </p>
               </div>
             ) : (

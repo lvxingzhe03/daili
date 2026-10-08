@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserRole, UserAccount, PermissionKey, AgentPolicyConfig } from '../../types';
 import { CHINA_PROVINCES } from '../../data/chinaRegions';
@@ -9,7 +9,8 @@ import {
   PERMISSION_PRESETS,
   ROLE_DEFAULT_PERMISSIONS,
   getAssignablePermissionsForUser,
-  generatePCodeId
+  generatePCodeId,
+  formatRoleBadge
 } from '../../utils/permissionUtils';
 import {
   X,
@@ -115,52 +116,105 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 }) => {
   const { currentUser, accounts, addAccount, viewMode, getAgentPolicyDefault } = useApp();
   const isMobile = viewMode === 'MOBILE';
+  const isHQ = currentUser.role === 'HEADQUARTERS';
+
+  // Allowed roles for creating sub-accounts (逐步递减权限):
+  // 平台: 一级代理商 / 二级代理商 / 招商代理 / 合作伙伴 / (终端门店)
+  // 一级代理商: 二级代理商 / 招商代理 / 合作伙伴 / (终端门店)
+  // 二级代理商: 招商代理 / 合作伙伴 / (终端门店)
+  // 招商代理: 合作伙伴 / (终端门店)
+  // 合作伙伴: 只能开设终端门店
+  const getAllowedRoles = (): UserRole[] => {
+    if (isHQ) {
+      if (presetParent) {
+        if (presetParent.role === 'HEADQUARTERS') {
+          return ['LEVEL_1', 'LEVEL_2', 'INVESTMENT_AGENT', 'PARTNER'];
+        }
+        if (presetParent.role === 'LEVEL_1') {
+          return ['LEVEL_2', 'INVESTMENT_AGENT', 'PARTNER'];
+        }
+        if (presetParent.role === 'LEVEL_2') {
+          return ['INVESTMENT_AGENT', 'PARTNER'];
+        }
+        if (presetParent.role === 'INVESTMENT_AGENT') {
+          return ['PARTNER'];
+        }
+        return [];
+      }
+      return ['LEVEL_1', 'LEVEL_2', 'INVESTMENT_AGENT', 'PARTNER'];
+    }
+    if (currentUser.role === 'LEVEL_1') {
+      return ['LEVEL_2', 'INVESTMENT_AGENT', 'PARTNER'];
+    }
+    if (currentUser.role === 'LEVEL_2') {
+      return ['INVESTMENT_AGENT', 'PARTNER'];
+    }
+    if (currentUser.role === 'INVESTMENT_AGENT') {
+      return ['PARTNER'];
+    }
+    return [];
+  };
+
+  const allowedRoles = getAllowedRoles();
 
   // 2-step Wizard:
   // Step 1: 代理主体与层级 (numbers removed from text)
   // Step 2: 登录账号与权限 (numbers removed from text)
   const [activeStep, setActiveStep] = useState<1 | 2>(1);
+  const [errorMessage, setErrorMessage] = useState('');
+  const formContentRef = useRef<HTMLFormElement>(null);
+  const prevIsOpenRef = useRef(false);
 
   const [role, setRole] = useState<UserRole>('LEVEL_2');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [agentUniqueId, setAgentUniqueId] = useState('');
 
-  // Auto-generate unique ID on open or role change
+  // Scroll to top when activeStep changes
   useEffect(() => {
-    if (isOpen) {
+    if (formContentRef.current) {
+      formContentRef.current.scrollTop = 0;
+    }
+  }, [activeStep]);
+
+  // Auto-generate unique ID and reset form ONLY on fresh open
+  useEffect(() => {
+    if (isOpen && !prevIsOpenRef.current) {
+      setActiveStep(1);
+      setErrorMessage('');
+      setName('');
+      setPhone('');
+      setUsername('');
+      setPassword('Pjl#888888');
+      const freshAllowed = getAllowedRoles();
       setAgentUniqueId(generateUniqueAgentId(role, accounts));
-      if (presetParent) {
-        if (presetParent.role === 'HEADQUARTERS') {
-          setRole('LEVEL_1');
-          setParentId('usr_hq_admin');
-        } else if (presetParent.role === 'LEVEL_1') {
-          setRole('LEVEL_2');
+      if (isHQ) {
+        // 总部权限：归属上级服务商默认是从哪一级添加就归属哪一级
+        if (presetParent) {
           setParentId(presetParent.id);
-        } else if (presetParent.role === 'LEVEL_2') {
-          setRole('INVESTMENT_AGENT');
-          setParentId(presetParent.id);
+          // 预设默认建议角色（总部仍可自由切换受限层级）
+          if (presetParent.role === 'HEADQUARTERS') {
+            setRole('LEVEL_1');
+          } else if (presetParent.role === 'LEVEL_1') {
+            setRole('LEVEL_2');
+          } else if (presetParent.role === 'LEVEL_2') {
+            setRole('INVESTMENT_AGENT');
+          } else {
+            setRole('PARTNER');
+          }
         } else {
-          setRole('PARTNER');
-          setParentId(presetParent.id);
+          setParentId('usr_hq_admin');
+          setRole('LEVEL_1');
         }
       } else {
-        if (currentUser.role === 'HEADQUARTERS') {
-          setRole('LEVEL_1');
-          setParentId('usr_hq_admin');
-        } else if (currentUser.role === 'LEVEL_1') {
-          setRole('LEVEL_2');
-          setParentId(currentUser.id);
-        } else if (currentUser.role === 'LEVEL_2') {
-          setRole('INVESTMENT_AGENT');
-          setParentId(currentUser.id);
-        } else {
-          setRole('PARTNER');
-          setParentId(currentUser.id);
-        }
+        // 非总部代理商角色：开设下级层级权限逐步递减
+        const defaultRole = freshAllowed[0] || 'LEVEL_2';
+        setRole(defaultRole);
+        setParentId(currentUser.id);
       }
     }
-  }, [isOpen, presetParent, currentUser, accounts]);
+    prevIsOpenRef.current = isOpen;
+  }, [isOpen, presetParent, currentUser.id, currentUser.role, accounts]);
 
   // Nationwide cascade region selection
   // Requirement 1: 城市/区县/街道或商圈 顶部有个选择的值“不选”
@@ -173,7 +227,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   const [region, setRegion] = useState('广东省·深圳市·南山区');
 
   const [parentId, setParentId] = useState(
-    presetParent ? presetParent.id : currentUser.role === 'HEADQUARTERS' ? 'usr_l1_sz' : currentUser.id
+    presetParent ? presetParent.id : currentUser.role === 'HEADQUARTERS' ? 'usr_hq_admin' : currentUser.id
   );
 
   // Auth & Credentials (Step 2)
@@ -300,43 +354,27 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   const assignableKeys = new Set(assignablePermissions.map(p => p.key));
 
   const handleRoleChange = (newRole: UserRole) => {
+    if (!allowedRoles.includes(newRole)) {
+      return; // 切换到其他代理商角色以后，开设下级层级权限逐步递减（做限制）
+    }
     setRole(newRole);
     const nextPolicy = getAgentPolicyDefault
       ? getAgentPolicyDefault(newRole, region, policy.cooperationFeeStatus)
       : getDefaultAgentPolicy(newRole, region, policy.cooperationFeeStatus);
     setPolicy(nextPolicy);
     setDepositAmount(nextPolicy.depositAmount);
-    if (newRole === 'LEVEL_1') {
-      setParentId('usr_hq_admin');
-    } else if (newRole === 'LEVEL_2') {
-      if (presetParent?.role === 'LEVEL_1') {
+
+    if (isHQ) {
+      if (presetParent && (
+        (newRole === 'LEVEL_1' && presetParent.role === 'HEADQUARTERS') ||
+        (newRole === 'LEVEL_2' && presetParent.role === 'LEVEL_1') ||
+        (newRole === 'INVESTMENT_AGENT' && presetParent.role === 'LEVEL_2') ||
+        (newRole === 'PARTNER' && (presetParent.role === 'INVESTMENT_AGENT' || presetParent.role === 'LEVEL_2'))
+      )) {
         setParentId(presetParent.id);
       } else {
-        const cur = accounts.find(a => a.id === parentId);
-        if (cur?.role !== 'LEVEL_1') {
-          const defaultL1 = accounts.find(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR');
-          setParentId(defaultL1?.id || 'usr_l1_sz');
-        }
-      }
-    } else if (newRole === 'INVESTMENT_AGENT') {
-      if (presetParent?.role === 'LEVEL_2') {
-        setParentId(presetParent.id);
-      } else {
-        const cur = accounts.find(a => a.id === parentId);
-        if (cur?.role !== 'LEVEL_2') {
-          const defaultL2 = accounts.find(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR');
-          setParentId(defaultL2?.id || 'usr_l2_nanshan');
-        }
-      }
-    } else if (newRole === 'PARTNER') {
-      if (presetParent?.role === 'INVESTMENT_AGENT' || presetParent?.role === 'LEVEL_2') {
-        setParentId(presetParent.id);
-      } else {
-        const cur = accounts.find(a => a.id === parentId);
-        if (cur?.role !== 'INVESTMENT_AGENT' && cur?.role !== 'LEVEL_2') {
-          const defaultParent = accounts.find(a => (a.role === 'LEVEL_2' || a.role === 'INVESTMENT_AGENT') && a.accountType !== 'SUB_OPERATOR');
-          setParentId(defaultParent?.id || 'usr_l2_nanshan');
-        }
+        // 用户需求 1：平台总部的账号下，平台在“开设下级”时，隶属上一级这里，默认还是“拼就乐平台总部”，在选择层级类型里面“二级/招商/合伙”时，下面隶属上一级默认还是“拼就乐平台总部”，当然也可以选择其他层级
+        setParentId('usr_hq_admin');
       }
     }
   };
@@ -380,22 +418,62 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     }
   };
 
+  const handleNextStep = () => {
+    if (!name.trim()) {
+      setErrorMessage('请填写代理商名称 / 合作主体全称');
+      return;
+    }
+    if (!phone.trim()) {
+      setErrorMessage('请填写负责人联系手机号');
+      return;
+    }
+    if (!username.trim() && phone.trim()) {
+      setUsername(`pjl_${phone.trim().slice(-4)}`);
+    }
+    setErrorMessage('');
+    setActiveStep(2);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone) return;
+    // 用户需求 1：填写完第一步的“代理主体与层级”以后，一定要弹出填写第二步的“登录账号与权限”，一定要填写完整才算结束
+    if (activeStep === 1) {
+      handleNextStep();
+      return;
+    }
+
+    if (!name.trim()) {
+      setActiveStep(1);
+      setErrorMessage('请先填写第一步的代理商名称 / 合作主体全称');
+      return;
+    }
+    if (!phone.trim()) {
+      setActiveStep(1);
+      setErrorMessage('请先填写第一步的负责人联系手机号');
+      return;
+    }
+    if (!username.trim()) {
+      setErrorMessage('请填写第二步的登录账号(用户名/手机号)');
+      return;
+    }
+    if (!password.trim()) {
+      setErrorMessage('请设置第二步的初始登录密码');
+      return;
+    }
 
     let finalParentId: string = parentId;
-    if (role === 'LEVEL_1') {
-      finalParentId = 'usr_hq_admin';
-    } else if (!finalParentId) {
-      if (presetParent) {
-        finalParentId = presetParent.id;
-      } else {
-        finalParentId = currentUser.role === 'HEADQUARTERS' ? 'usr_hq_admin' : currentUser.id;
+    if (!isHQ) {
+      finalParentId = currentUser.id;
+    } else {
+      // 平台总部权限：如果没有选择特定上级，默认归属拼就乐平台总部；若选了特定上级则采用选定上级
+      if (!finalParentId) {
+        finalParentId = 'usr_hq_admin';
       }
     }
     const parentAcc = accounts.find(a => a.id === finalParentId);
-    const finalParentName = parentAcc ? parentAcc.name : (role === 'LEVEL_1' ? '拼就乐平台总部' : '上级代理商');
+    const finalParentName = parentAcc
+      ? parentAcc.name
+      : (finalParentId === 'usr_hq_admin' ? '拼就乐平台总部' : '拼就乐平台总部');
 
     const newAgentId = agentUniqueId || generateUniqueAgentId(role, accounts);
 
@@ -406,11 +484,11 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       levelName: getLevelName(role),
       region,
       phone,
-      username: username || `pjl_${phone.slice(-4)}`,
-      password: password || 'Pjl#888888',
+      username: username.trim(),
+      password: password.trim(),
       permissions: selectedPermissions,
       accountType: 'MAIN_AGENT',
-      operatorRoleName: operatorRoleName || '主要负责人',
+      operatorRoleName: operatorRoleName.trim() || '主要负责人',
       parentId: finalParentId,
       parentName: finalParentName,
       balance: 0,
@@ -463,9 +541,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
         </div>
 
         {/* Wizard Step Indicator - Step 1 and Step 2 only, no redundant numbers in text */}
-        <div className="flex items-center justify-between px-4 mb-4 shrink-0">
+        <div className="flex items-center justify-between px-4 mb-3 shrink-0">
           <div
-            onClick={() => setActiveStep(1)}
+            onClick={() => {
+              setErrorMessage('');
+              setActiveStep(1);
+            }}
             className={`flex items-center gap-2 cursor-pointer transition-colors ${
               activeStep === 1 ? 'text-gray-900 font-bold' : 'text-gray-400 font-medium'
             }`}
@@ -484,7 +565,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
           <div
             onClick={() => {
-              if (name && phone) setActiveStep(2);
+              if (!name.trim() || !phone.trim()) {
+                setErrorMessage('请先完整填写第一步的代理主体与联系手机号');
+                return;
+              }
+              if (!username.trim() && phone.trim()) {
+                setUsername(`pjl_${phone.trim().slice(-4)}`);
+              }
+              setErrorMessage('');
+              setActiveStep(2);
             }}
             className={`flex items-center gap-2 cursor-pointer transition-colors ${
               activeStep === 2 ? 'text-gray-900 font-bold' : 'text-gray-400 font-medium'
@@ -501,79 +590,150 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
           </div>
         </div>
 
+        {/* Inline Error Banner */}
+        {errorMessage && (
+          <div className="mx-4 mb-3 px-3 py-2 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center justify-between shrink-0 animate-in fade-in">
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
+              <span className="font-medium">{errorMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorMessage('')}
+              className="text-red-500 hover:text-red-700 text-xs ml-2 cursor-pointer font-bold px-1"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {/* Modal Form Content */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
+        <form ref={formContentRef} onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
           {/* STEP 1: Basic Info & Hierarchy Role */}
           {activeStep === 1 && (
             <div className="space-y-4">
               {/* Role selection buttons */}
               <div>
-                <label className="block text-gray-700 font-bold mb-2">
-                  选择所要开设的代理商层级类型 <span className="text-red-500">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-gray-700 font-bold text-xs">
+                    选择所要开设的代理商层级类型 <span className="text-red-500">*</span>
+                  </label>
+                  {!isHQ && (
+                    <span className="text-[10px] text-orange-600 font-semibold bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
+                      当前为[{currentUser.levelName}]，开设下级权限递减为：{allowedRoles.map(r => formatRoleBadge(r).text).join(' / ')}
+                    </span>
+                  )}
+                  {isHQ && (
+                    <span className="text-[10px] text-indigo-700 font-semibold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                      拼就乐总部特权：可开设 {allowedRoles.map(r => formatRoleBadge(r).text).join(' / ')}
+                    </span>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {currentUser.role === 'HEADQUARTERS' && (
-                    <button
-                      type="button"
-                      onClick={() => handleRoleChange('LEVEL_1')}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        role === 'LEVEL_1'
-                          ? 'border-orange-500 border-l-4 border-l-orange-500 bg-orange-50/60 ring-2 ring-orange-400 shadow-xs'
-                          : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-orange-400 text-gray-700'
-                      }`}
-                    >
+                  {/* 一级城市合伙人 */}
+                  <button
+                    type="button"
+                    onClick={() => handleRoleChange('LEVEL_1')}
+                    disabled={!allowedRoles.includes('LEVEL_1')}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      !allowedRoles.includes('LEVEL_1')
+                        ? 'opacity-40 bg-gray-100 border-gray-200 cursor-not-allowed text-gray-400'
+                        : role === 'LEVEL_1'
+                        ? 'border-orange-500 border-l-4 border-l-orange-500 bg-orange-50/60 ring-2 ring-orange-400 shadow-xs cursor-pointer'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-orange-400 text-gray-700 cursor-pointer'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-orange-600 text-white">一级</span>
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('LEVEL_1') ? 'bg-gray-300 text-gray-600' : 'bg-orange-600 text-white'}`}>一级</span>
                         <div className="text-xs font-bold text-gray-900">城市合伙人</div>
                       </div>
-                      <div className="text-[10px] mt-1 text-gray-500">地级市独家 · 可向下招商</div>
-                    </button>
-                  )}
+                      {!allowedRoles.includes('LEVEL_1') ? (
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                      ) : (
+                        <span className="text-[9px] text-orange-700 bg-orange-100 px-1 rounded font-bold">可开设</span>
+                      )}
+                    </div>
+                    <div className="text-[10px] mt-1 text-gray-500">地级市独家 · 可向下招商</div>
+                  </button>
 
+                  {/* 二级区域服务商 */}
                   <button
                     type="button"
                     onClick={() => handleRoleChange('LEVEL_2')}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      role === 'LEVEL_2'
-                        ? 'border-blue-500 border-l-4 border-l-blue-500 bg-blue-50/60 ring-2 ring-blue-400 shadow-xs'
-                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-blue-400 text-gray-700'
+                    disabled={!allowedRoles.includes('LEVEL_2')}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      !allowedRoles.includes('LEVEL_2')
+                        ? 'opacity-40 bg-gray-100 border-gray-200 cursor-not-allowed text-gray-400'
+                        : role === 'LEVEL_2'
+                        ? 'border-blue-500 border-l-4 border-l-blue-500 bg-blue-50/60 ring-2 ring-blue-400 shadow-xs cursor-pointer'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-blue-400 text-gray-700 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-600 text-white">二级</span>
-                      <div className="text-xs font-bold text-gray-900">区域服务商</div>
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('LEVEL_2') ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'}`}>二级</span>
+                        <div className="text-xs font-bold text-gray-900">区域服务商</div>
+                      </div>
+                      {allowedRoles.includes('LEVEL_2') ? (
+                        <span className="text-[9px] text-blue-700 bg-blue-100 px-1 rounded font-bold">可开设</span>
+                      ) : (
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                      )}
                     </div>
                     <div className="text-[10px] mt-1 text-gray-500">区县级运营 · 硬件维护拓店</div>
                   </button>
 
+                  {/* 招商拓店专员 */}
                   <button
                     type="button"
                     onClick={() => handleRoleChange('INVESTMENT_AGENT')}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      role === 'INVESTMENT_AGENT'
-                        ? 'border-rose-500 border-l-4 border-l-rose-500 bg-rose-50/60 ring-2 ring-rose-400 shadow-xs'
-                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-rose-400 text-gray-700'
+                    disabled={!allowedRoles.includes('INVESTMENT_AGENT')}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      !allowedRoles.includes('INVESTMENT_AGENT')
+                        ? 'opacity-40 bg-gray-100 border-gray-200 cursor-not-allowed text-gray-400'
+                        : role === 'INVESTMENT_AGENT'
+                        ? 'border-rose-500 border-l-4 border-l-rose-500 bg-rose-50/60 ring-2 ring-rose-400 shadow-xs cursor-pointer'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-rose-400 text-gray-700 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-600 text-white">招商</span>
-                      <div className="text-xs font-bold text-gray-900">拓店专员</div>
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('INVESTMENT_AGENT') ? 'bg-gray-300 text-gray-600' : 'bg-rose-600 text-white'}`}>招商</span>
+                        <div className="text-xs font-bold text-gray-900">拓店专员</div>
+                      </div>
+                      {allowedRoles.includes('INVESTMENT_AGENT') ? (
+                        <span className="text-[9px] text-rose-700 bg-rose-100 px-1 rounded font-bold">可开设</span>
+                      ) : (
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                      )}
                     </div>
                     <div className="text-[10px] mt-1 text-gray-500">专业拓店合伙人 · 流水提成</div>
                   </button>
 
+                  {/* 渠道合作伙伴 */}
                   <button
                     type="button"
                     onClick={() => handleRoleChange('PARTNER')}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      role === 'PARTNER'
-                        ? 'border-purple-500 border-l-4 border-l-purple-500 bg-purple-50/60 ring-2 ring-purple-400 shadow-xs'
-                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-purple-400 text-gray-700'
+                    disabled={!allowedRoles.includes('PARTNER')}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      !allowedRoles.includes('PARTNER')
+                        ? 'opacity-40 bg-gray-100 border-gray-200 cursor-not-allowed text-gray-400'
+                        : role === 'PARTNER'
+                        ? 'border-purple-500 border-l-4 border-l-purple-500 bg-purple-50/60 ring-2 ring-purple-400 shadow-xs cursor-pointer'
+                        : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-purple-400 text-gray-700 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-600 text-white">合伙</span>
-                      <div className="text-xs font-bold text-gray-900">渠道合作伙伴</div>
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('PARTNER') ? 'bg-gray-300 text-gray-600' : 'bg-purple-600 text-white'}`}>合伙</span>
+                        <div className="text-xs font-bold text-gray-900">渠道合作伙伴</div>
+                      </div>
+                      {allowedRoles.includes('PARTNER') ? (
+                        <span className="text-[9px] text-purple-700 bg-purple-100 px-1 rounded font-bold">可开设</span>
+                      ) : (
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                      )}
                     </div>
                     <div className="text-[10px] mt-1 text-gray-500">渠道BD/推荐人 · 持续分润</div>
                   </button>
@@ -601,6 +761,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         setName(e.target.value);
                         if (!username && phone) setUsername(`pjl_${phone.slice(-4)}`);
                       }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleNextStep();
+                        }
+                      }}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                     />
                   </div>
@@ -617,6 +783,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       onChange={e => {
                         setPhone(e.target.value);
                         if (!username) setUsername(`pjl_${e.target.value.slice(-4)}`);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleNextStep();
+                        }
                       }}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                     />
@@ -749,44 +921,111 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   </div>
 
                   {/* Upper agent binding */}
-                  {role !== 'LEVEL_1' && (
-                    <div className="md:col-span-2">
-                      <label className="block text-gray-600 font-semibold mb-1">
-                        归属上级服务商/总代 (隶属上一级)
+                  <div className="md:col-span-2">
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-gray-600 font-semibold text-xs">
+                        归属上级服务商/总代 (隶属上一级) <span className="text-red-500">*</span>
                       </label>
+                      {isHQ && presetParent && (
+                        <span className="text-[10px] text-orange-600 font-bold bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
+                          默认归属开设层级: {presetParent.name}
+                        </span>
+                      )}
+                    </div>
+
+                    {!isHQ ? (
+                      <div className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 flex items-center justify-between shadow-2xs">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-gray-900">[{currentUser.levelName}] {currentUser.name}</span>
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
+                            当前直属上级 (自动归属)
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-gray-400 font-mono">ID: {currentUser.id}</span>
+                      </div>
+                    ) : (
                       <select
                         value={parentId}
                         onChange={e => setParentId(e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none cursor-pointer"
                       >
-                        {role === 'LEVEL_2' ? (
-                          accounts
-                            .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
-                            .map(a => (
-                              <option key={a.id} value={a.id}>
-                                [{a.levelName}] {a.name} ({a.region || '城市合伙人'})
-                              </option>
-                            ))
-                        ) : role === 'INVESTMENT_AGENT' ? (
-                          accounts
-                            .filter(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR')
-                            .map(a => (
-                              <option key={a.id} value={a.id}>
-                                [{a.levelName}] {a.name} ({a.region || '区域服务商'})
-                              </option>
-                            ))
-                        ) : (
-                          accounts
-                            .filter(a => (a.role === 'LEVEL_2' || a.role === 'INVESTMENT_AGENT') && a.accountType !== 'SUB_OPERATOR')
-                            .map(a => (
-                              <option key={a.id} value={a.id}>
-                                [{a.levelName}] {a.name} ({a.region || '上级机构'})
-                              </option>
-                            ))
+                        {/* 平台总部选项：任何层级均默认支持直属拼就乐平台总部 */}
+                        <option value="usr_hq_admin">
+                          [平台总部] 拼就乐平台总部 (全国总控中心) - 默认直属
+                        </option>
+
+                        {/* 如果开设二级代理商：除平台总部外，还可以选择归属现有一级代理商 */}
+                        {role === 'LEVEL_2' && (
+                          <optgroup label="—— 或选择归属现有【一级代理商】 ——">
+                            {accounts
+                              .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
+                              .map(a => (
+                                <option key={a.id} value={a.id}>
+                                  [{a.levelName}] {a.name} ({a.region || '地级市总代'})
+                                </option>
+                              ))}
+                          </optgroup>
+                        )}
+
+                        {/* 如果开设招商代理：除平台总部外，还可以选择归属现有一级或二级服务商 */}
+                        {role === 'INVESTMENT_AGENT' && (
+                          <>
+                            <optgroup label="—— 或选择归属现有【二级服务商】 ——">
+                              {accounts
+                                .filter(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR')
+                                .map(a => (
+                                  <option key={a.id} value={a.id}>
+                                    [{a.levelName}] {a.name} ({a.region || '区县服务商'})
+                                  </option>
+                                ))}
+                            </optgroup>
+                            <optgroup label="—— 或选择归属现有【一级代理商】 ——">
+                              {accounts
+                                .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
+                                .map(a => (
+                                  <option key={a.id} value={a.id}>
+                                    [{a.levelName}] {a.name} ({a.region || '地级市总代'})
+                                  </option>
+                                ))}
+                            </optgroup>
+                          </>
+                        )}
+
+                        {/* 如果开设合作伙伴：除平台总部外，还可以选择归属招商代理、二级或一级代理商 */}
+                        {role === 'PARTNER' && (
+                          <>
+                            <optgroup label="—— 或选择归属现有【招商代理】 ——">
+                              {accounts
+                                .filter(a => a.role === 'INVESTMENT_AGENT' && a.accountType !== 'SUB_OPERATOR')
+                                .map(a => (
+                                  <option key={a.id} value={a.id}>
+                                    [{a.levelName}] {a.name} ({a.region || '招商合伙人'})
+                                  </option>
+                                ))}
+                            </optgroup>
+                            <optgroup label="—— 或选择归属现有【二级服务商】 ——">
+                              {accounts
+                                .filter(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR')
+                                .map(a => (
+                                  <option key={a.id} value={a.id}>
+                                    [{a.levelName}] {a.name} ({a.region || '区县服务商'})
+                                  </option>
+                                ))}
+                            </optgroup>
+                            <optgroup label="—— 或选择归属现有【一级代理商】 ——">
+                              {accounts
+                                .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
+                                .map(a => (
+                                  <option key={a.id} value={a.id}>
+                                    [{a.levelName}] {a.name} ({a.region || '地级市总代'})
+                                  </option>
+                                ))}
+                            </optgroup>
+                          </>
                         )}
                       </select>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -855,21 +1094,23 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     </>
                   ) : (
                     <>
-                      {/* 上级节点：直属一级代理商 (左侧缩进1级，右侧平齐，橙色主题) */}
-                      <div className="relative pl-6 sm:pl-8">
-                        <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
-                        <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
-                              一级代理商
-                            </span>
-                            <span className="font-bold text-gray-800">
-                              {accounts.find(a => a.id === parentId)?.name || presetParent?.name || '直属一级代理商'}
-                            </span>
+                      {/* 上级节点：直属中间代理商 (若直属平台总部则直接由总部直通) */}
+                      {parentId !== 'usr_hq_admin' && (
+                        <div className="relative pl-6 sm:pl-8">
+                          <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
+                          <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
+                            <div className="flex items-center gap-2">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                                {accounts.find(a => a.id === parentId)?.levelName || '直属上级'}
+                              </span>
+                              <span className="font-bold text-gray-800">
+                                {accounts.find(a => a.id === parentId)?.name || presetParent?.name || '直属上级代理商'}
+                              </span>
+                            </div>
+                            <span className="text-[10px] text-gray-400">直属上级节点</span>
                           </div>
-                          <span className="text-[10px] text-gray-400">直属上级节点</span>
                         </div>
-                      </div>
+                      )}
 
                       {/* 如果拟开设的是二级代理商：展示现有的二级代理商 + 本次新添加的二级代理商 */}
                       {role === 'LEVEL_2' ? (
@@ -1041,7 +1282,21 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
           {/* STEP 2: Auth Credentials & Permissions Assignment */}
           {activeStep === 2 && (
-            <div className="space-y-4">
+            <div className="space-y-4 animate-in fade-in">
+              {/* Step 2 Guide Banner */}
+              <div className="p-3 bg-blue-50/90 border border-blue-200 text-blue-900 rounded-xl flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0">
+                    2
+                  </div>
+                  <div>
+                    <span className="font-bold text-blue-900">第二步：登录账号与权限配置</span>
+                    <p className="text-[11px] text-blue-700 mt-0.5">
+                      第一步代理主体及政策已就绪，请为新开设代理分配登录账号、密码及下属业务权限，全部确认无误后方可点击提交。
+                    </p>
+                  </div>
+                </div>
+              </div>
               {/* Account Credentials */}
               <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
                 <div className="flex items-center justify-between">
@@ -1183,16 +1438,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               {activeStep === 1 ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!name || !phone) {
-                      alert('请填写代理商名称与联系手机');
-                      return;
-                    }
-                    setActiveStep(2);
-                  }}
+                  onClick={handleNextStep}
                   className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>下一步</span>
+                  <span>下一步：登录账号与权限</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               ) : (

@@ -388,6 +388,7 @@ export interface SplitOrderRecord {
   level2Amount: number; // 二级代理商 (区域服务商)
   partnerAmount: number; // 招商代理 (专业拓店合伙人)
   channelPartnerAmount?: number; // 合作伙伴 (渠道BD/转介绍)
+  merchantEntryFee?: number; // 商家平台入驻费 (从平台毛收入中剔除的独立核销项)
   storePayoutAmount: number; // 终端门店应结款
   createdAt: string;
   splitTime?: string; // 分账时间

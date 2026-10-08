@@ -19,8 +19,9 @@ export function exportSplitOrdersToExcel(
     // Current role split amount
     const channelPartnerFee = +(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2);
     const agentSplitTotal = +(order.level1Amount + order.level2Amount + order.partnerAmount + channelPartnerFee).toFixed(2);
-    // 平台毛收入 = 订单金额 - 门店货款 - 代理分账 (截留：平台代垫成本收回 + 平台实际净存入)
-    const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - agentSplitTotal).toFixed(2));
+    // 平台毛收入 = 订单金额 - 门店货款 - 代理分账 - 商家平台入驻费
+    const entryFee = order.merchantEntryFee ?? order.holographicDetail?.withheldCosts?.merchantEntryFee ?? +(Math.max(1, (order.orderAmount - order.storePayoutAmount) * 0.05)).toFixed(2);
+    const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - agentSplitTotal - entryFee).toFixed(2));
 
     let myAmount = 0;
     if (currentUser.role === 'LEVEL_1') myAmount = order.level1Amount;

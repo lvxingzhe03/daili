@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserAccount, StoreMerchant } from '../../types';
+import { UserAccount, StoreMerchant, UserRole } from '../../types';
 import { formatRoleBadge, formatEntityId, formatAgentId, formatStoreId } from '../../utils/permissionUtils';
 import { CHINA_PROVINCES } from '../../data/chinaRegions';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
@@ -320,7 +320,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
         {/* Tree Branch Connector for Store */}
         <div className="w-6 sm:w-8 h-7 border-b-2 border-l-2 border-dashed border-emerald-300 rounded-bl-xl shrink-0 mt-2 -ml-2 sm:-ml-3" />
 
-        <div className="flex-1 w-full p-3 rounded-xl border border-gray-200 hover:border-emerald-300 bg-white/95 hover:bg-emerald-50/20 shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ml-2">
+        <div className="flex-1 w-full p-3 rounded-xl border border-gray-200 hover:border-2 hover:border-emerald-500 hover:ring-2 hover:ring-emerald-300/60 bg-white/95 hover:bg-emerald-50/20 shadow-2xs hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ml-2">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-lg shrink-0 bg-emerald-100 text-emerald-700">
               <Store className="w-4 h-4" />
@@ -388,10 +388,10 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
               <button
                 type="button"
                 onClick={() => setOnboardStore(store)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer shrink-0 shadow-2xs"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-gray-800 bg-gray-700 border border-gray-700 rounded-lg transition-colors cursor-pointer shrink-0 shadow-2xs"
                 title="该门店银盛进件/分账未开通，点击进行进件资料提交与开通"
               >
-                <FileText className="w-3.5 h-3.5 text-blue-600" />
+                <FileText className="w-3.5 h-3.5 text-white" />
                 <span>银盛进件/分账申请</span>
               </button>
             )}
@@ -443,6 +443,24 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     );
   };
 
+  // Role tier ranking for spatial tree hierarchy alignment
+  const getAgentRoleTier = (role: UserRole | string): number => {
+    switch (role) {
+      case 'HEADQUARTERS':
+        return 0;
+      case 'LEVEL_1':
+        return 1;
+      case 'LEVEL_2':
+        return 2;
+      case 'INVESTMENT_AGENT':
+        return 3;
+      case 'PARTNER':
+        return 4;
+      default:
+        return 1;
+    }
+  };
+
   // Render an Agent Node with distinct tree depth indentation & branch connector
   // STRICT REQUIREMENT 1: Only display agent entity name, NO sub-accounts. Staggered tree hierarchy!
   // STRICT REQUIREMENT 4: Gate split rules by Yinsheng onboarding status!
@@ -455,13 +473,21 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     const badge = formatRoleBadge(agent.role);
 
     // Direct sub-agents belonging to this node (Strict hierarchy: child nodes belong directly to parentId)
-    const subAgents = agent.role === 'HEADQUARTERS'
-      ? accounts.filter(
+    // 平台总部下：直接隶属总部的所有下级（一级代理商、直属二级代理商、直属招商合伙人、直属合作伙伴）均能完整显示
+    const subAgents = (agent.role === 'HEADQUARTERS'
+      ? accounts
+          .filter(
+            a =>
+              a.accountType !== 'SUB_OPERATOR' &&
+              a.role !== 'HEADQUARTERS' &&
+              (a.parentId === agent.id || a.parentId === 'usr_hq_admin' || !a.parentId)
+          )
+      : accounts.filter(
           a =>
             a.accountType !== 'SUB_OPERATOR' &&
-            (a.parentId === agent.id || (!a.parentId && a.role === 'LEVEL_1'))
+            a.parentId === agent.id
         )
-      : accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
+    ).sort((a, b) => getAgentRoleTier(a.role) - getAgentRoleTier(b.role));
     const boundStores = getStoresForAgent(agent);
     const hasChildren = subAgents.length > 0 || boundStores.length > 0;
     const isPendingDel = agent.status === 'pending_deletion';
@@ -473,16 +499,28 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     // Highlight evaluation: Is this agent directly matched by the search term?
     const isDirectMatch = Boolean(searchTerm.trim() && isAgentMatch(agent));
 
-    // Left border color must be unified with role: Level 1 is orange, Level 2 is blue, Investment is rose, Partner is purple
-    const baseTheme = agent.role === 'HEADQUARTERS'
-      ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/30 shadow-md ring-1 ring-white/5'
+    // Whether this node is the top root node of the current view (HQ or the agent currently switched to)
+    const isRootNode = depth === 0;
+
+    // 用户需求 2：平台总部的账号下，新加入的层级或者编辑层级后的，要和默认的树形结构里面的层级结构在空间隶属上保持一致
+    // 比如：加入一个“龙岗某二级代理商”属于“拼就乐平台总部”，显示界面中，“龙岗某二级代理商”和现有的“南山智联餐饮服务商二级”在树状结构上保持一样的宽度和维度（右对齐，左侧梯次缩进与同级完全一致）
+    const viewRootRole = currentUser.role === 'HEADQUARTERS' ? 'HEADQUARTERS' : currentUser.role;
+    const viewRootTier = getAgentRoleTier(viewRootRole);
+    const targetTierDepth = isRootNode ? 0 : Math.max(1, getAgentRoleTier(agent.role) - viewRootTier);
+    const extraIndentSteps = isRootNode ? 0 : Math.max(0, targetTierDepth - depth);
+    const effectiveDepth = depth + extraIndentSteps;
+
+    // Requirement 1: Restore dark executive background when switching to any agent level (depth === 0)
+    // Requirement 4: When mouse hovers over a tier, border is thickened and highlighted
+    const baseTheme = isRootNode
+      ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/30 shadow-md ring-1 ring-white/5 hover:border-2 hover:border-indigo-400 hover:ring-2 hover:ring-indigo-400/50 hover:shadow-lg'
       : agent.role === 'LEVEL_1'
-      ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 hover:border-gray-300 shadow-2xs'
+      ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 hover:border-2 hover:border-orange-500 hover:border-l-8 hover:border-l-orange-600 hover:ring-2 hover:ring-orange-300/60 hover:shadow-md shadow-2xs'
       : agent.role === 'LEVEL_2'
-      ? 'bg-white border-l-4 border-l-blue-500 border-gray-200 hover:border-gray-300 shadow-2xs'
+      ? 'bg-white border-l-4 border-l-blue-500 border-gray-200 hover:border-2 hover:border-blue-500 hover:border-l-8 hover:border-l-blue-600 hover:ring-2 hover:ring-blue-300/60 hover:shadow-md shadow-2xs'
       : agent.role === 'INVESTMENT_AGENT'
-      ? 'bg-white border-l-4 border-l-rose-500 border-gray-200 hover:border-gray-300 shadow-2xs'
-      : 'bg-white border-l-4 border-l-purple-500 border-gray-200 hover:border-gray-300 shadow-2xs';
+      ? 'bg-white border-l-4 border-l-rose-500 border-gray-200 hover:border-2 hover:border-rose-500 hover:border-l-8 hover:border-l-rose-600 hover:ring-2 hover:ring-rose-300/60 hover:shadow-md shadow-2xs'
+      : 'bg-white border-l-4 border-l-purple-500 border-gray-200 hover:border-2 hover:border-purple-500 hover:border-l-8 hover:border-l-purple-600 hover:ring-2 hover:ring-purple-300/60 hover:shadow-md shadow-2xs';
 
     // Highlight without changing original colors and structure: add an outer focus ring
     const cardTheme = isDirectMatch
@@ -492,7 +530,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     // In tree layout: left side is staggered by level depth (左侧不对齐), right side is fully aligned (右侧对齐)
     const widthClass = 'w-full';
 
-    return (
+    const nodeCard = (
       <div key={agent.id} className="relative select-none">
         {/* Branch connector for nodes with depth > 0 */}
         {depth > 0 && (
@@ -528,10 +566,10 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  {/* Staggered level indicator label - only show for HQ */}
+                  {/* Staggered level indicator label */}
                   {depth === 0 && (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700">
-                      【平台总部 · 根节点】
+                      {agent.role === 'HEADQUARTERS' ? '【平台总部 · 根节点】' : `【${agent.levelName} · 根节点】`}
                     </span>
                   )}
 
@@ -578,6 +616,13 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     {agent.levelName}
                   </span>
 
+                  {/* HQ Direct Subordinate Badge */}
+                  {agent.role !== 'HEADQUARTERS' && (agent.parentId === 'usr_hq_admin' || !agent.parentId) && agent.role !== 'LEVEL_1' && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      总部直管
+                    </span>
+                  )}
+
                   {/* Current user identifier */}
                   {agent.id === currentUser.id && (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600 text-white">
@@ -612,6 +657,17 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     depth === 0 ? 'text-slate-400' : 'text-gray-500'
                   }`}
                 >
+                  {agent.role !== 'HEADQUARTERS' && (
+                    <>
+                      <span>
+                        隶属上级:{' '}
+                        <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>
+                          {agent.parentName || (agent.parentId === 'usr_hq_admin' || !agent.parentId ? '拼就乐平台总部' : accounts.find(a => a.id === agent.parentId)?.name || '拼就乐平台总部')}
+                        </strong>
+                      </span>
+                      <span>·</span>
+                    </>
+                  )}
                   <span>负责区域: <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>{agent.region}</strong></span>
                   <span>·</span>
                   <span>负责人电话: <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>{agent.phone}</strong></span>
@@ -683,15 +739,19 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
             {/* Right: Actions */}
             <div className="flex items-center gap-1.5 flex-wrap self-end lg:self-center shrink-0">
-              {/* Add Sub Agent (Available for HQ, L1, L2, INVESTMENT_AGENT) */}
-              {(agent.role === 'HEADQUARTERS' || agent.role === 'LEVEL_1' || agent.role === 'LEVEL_2' || agent.role === 'INVESTMENT_AGENT') && (
+              {/* Add Sub Agent (Available for HQ on any node, or for current agent on their own node) */}
+              {(currentUser.role === 'HEADQUARTERS' || agent.id === currentUser.id) && agent.role !== 'PARTNER' && (
                 <button
                   type="button"
                   onClick={() => onOpenAddAgent(agent)}
-                  className="px-2.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-semibold shadow-xs flex items-center gap-1 transition-colors"
-                  title="为该代理开设直接下级代理商或招商合伙人"
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                    depth === 0
+                      ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-xs'
+                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200'
+                  }`}
+                  title={currentUser.role === 'HEADQUARTERS' ? `为【${agent.name}】开设直接下级层级` : '开设直接下级代理商'}
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className={`w-3.5 h-3.5 ${depth === 0 ? 'text-white' : 'text-gray-500'}`} />
                   <span>开设下级</span>
                 </button>
               )}
@@ -759,10 +819,14 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setYinshengTargetAgent(agent)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 cursor-pointer"
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs ${
+                    isYinshengPassed
+                      ? 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
+                      : 'bg-gray-700 hover:bg-gray-800 text-white border-gray-700'
+                  }`}
                   title="管理银盛支付进件、特约商户号与资金分账协议"
                 >
-                  <CreditCard className={`w-3.5 h-3.5 ${isYinshengPassed ? 'text-gray-500' : 'text-purple-600'}`} />
+                  <CreditCard className={`w-3.5 h-3.5 ${isYinshengPassed ? 'text-gray-500' : 'text-white'}`} />
                   <span>{isYinshengPassed ? '银盛资质已通' : '银盛进件/分账申请'}</span>
                 </button>
               )}
@@ -772,10 +836,10 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditHierarchyTarget(agent)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200 cursor-pointer shadow-2xs"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 flex items-center gap-1 transition-colors bg-gray-50 hover:bg-gray-100 text-gray-700 cursor-pointer"
                   title="调整该代理商层级（可升为一级/二级、普通升二级、降级等，总部特有权限）"
                 >
-                  <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                  <Layers className="w-3.5 h-3.5 text-gray-500" />
                   <span>编辑层级</span>
                 </button>
               )}
@@ -791,7 +855,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 }`}
                 title="为该代理分配/修改PC登录账号、密码与细分业务权限"
               >
-                <KeyRound className="w-3.5 h-3.5 text-purple-600" />
+                <KeyRound className={`w-3.5 h-3.5 ${depth === 0 ? 'text-purple-400' : 'text-gray-500'}`} />
                 <span>账号与权限</span>
               </button>
 
@@ -825,14 +889,33 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
             <div className="absolute left-2 sm:left-4 top-0 bottom-4 w-0.5 border-l-2 border-dashed border-gray-300 pointer-events-none" />
 
             {/* Render Direct Stores first */}
-            {boundStores.map(store => renderStoreNode(store, depth + 1, agent))}
+            {boundStores.map(store => renderStoreNode(store, effectiveDepth + 1, agent))}
 
             {/* Render Sub Agents recursively */}
-            {subAgents.map(child => renderAgentNode(child, depth + 1))}
+            {subAgents.map(child => renderAgentNode(child, effectiveDepth + 1))}
           </div>
         )}
       </div>
     );
+
+    // 用户需求 2：平台总部权限下，开设或编辑的层级在树形结构中，要和预设/默认的同级架构在左右尺寸、维度与宽度完全一致（右对齐，左侧梯次缩进完全一致）
+    // 若当前节点直属更高级别（例如平台总部直辖的二级代理商，跳过了普通一级父级），通过外层包装同等梯次缩进与树形导向虚线，
+    // 使其左侧边距及卡片宽度与现存的同级代理商（如南山智联餐饮服务商二级）完全平齐一致！
+    if (extraIndentSteps > 0) {
+      let wrapped = nodeCard;
+      for (let i = 0; i < extraIndentSteps; i++) {
+        wrapped = (
+          <div key={`extra-step-${agent.id}-${i}`} className="relative pl-6 sm:pl-10 my-0.5">
+            <div className="absolute left-2 sm:left-4 top-0 bottom-4 w-0.5 border-l-2 border-dashed border-gray-300 pointer-events-none" />
+            <div className="absolute -left-4 sm:-left-6 top-6 w-4 sm:w-6 h-6 border-b-2 border-l-2 border-dashed border-gray-300 rounded-bl-xl pointer-events-none" />
+            {wrapped}
+          </div>
+        );
+      }
+      return wrapped;
+    }
+
+    return nodeCard;
   };
 
   // Top level roots (Exclude sub-operator accounts)
@@ -914,14 +997,16 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
           {/* 快捷操作：开设下级 + 添加商户门店 */}
           <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => onOpenAddAgent()}
-              className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>开设下级</span>
-            </button>
+            {currentUser.role !== 'PARTNER' && (
+              <button
+                type="button"
+                onClick={() => onOpenAddAgent(currentUser.role === 'HEADQUARTERS' ? undefined : currentUser)}
+                className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>开设下级</span>
+              </button>
+            )}
 
             {/* Top Add Store Dropdown */}
             <div className="relative">

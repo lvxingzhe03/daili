@@ -418,10 +418,10 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                           <button
                             type="button"
                             onClick={() => setOnboardStore(store)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer shrink-0 shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gray-800 bg-gray-700 border border-gray-700 rounded-lg transition-colors cursor-pointer shrink-0 shadow-2xs"
                             title="该门店银盛进件/分账未开通，点击进行进件资料提交与开通"
                           >
-                            <FileText className="w-3.5 h-3.5 text-blue-600" />
+                            <FileText className="w-3.5 h-3.5 text-white" />
                             <span>银盛进件/分账申请</span>
                           </button>
                         )}

@@ -48,8 +48,8 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   const storePayout = order.storePayoutAmount;
   const grossMargin = +(orderAmt - storePayout).toFixed(2);
 
-  // Cost recovery items
-  const merchantEntryFee = detail?.withheldCosts?.merchantEntryFee ?? +(Math.max(1, grossMargin * 0.05)).toFixed(2);
+  // 商家平台入驻费 (从截留中独立出来单独建框，且从平台毛收入中剔除)
+  const merchantEntryFee = order.merchantEntryFee ?? detail?.withheldCosts?.merchantEntryFee ?? +(Math.max(1, grossMargin * 0.05)).toFixed(2);
   const promotionFee = detail?.withheldCosts?.promotionFee ?? +(Math.max(1.5, grossMargin * 0.08)).toFixed(2);
   const deliveryFee = detail?.withheldCosts?.deliveryFee ?? +(Math.max(2, grossMargin * 0.15)).toFixed(2);
   const redPacketFee = detail?.withheldCosts?.redPacketFee ?? +(Math.max(2, grossMargin * 0.15)).toFixed(2);
@@ -57,8 +57,8 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   // 银盛支付费率 (挪入截留最后一项)
   const yinshengFee = detail?.withheldCosts?.yinshengFee ?? detail?.agentSplitDetails?.yinshengFee ?? +(orderAmt * 0.0024).toFixed(2);
   
-  // 总截留成本收回 (含银盛支付费率)
-  const totalWithheld = +(merchantEntryFee + promotionFee + deliveryFee + redPacketFee + yinshengFee).toFixed(2);
+  // 总截留成本收回 (含银盛支付费率，不含已独立出来的商家平台入驻费)
+  const totalWithheld = +(promotionFee + deliveryFee + redPacketFee + yinshengFee).toFixed(2);
 
   // Agent Split Tree Details (对齐代理商管理系统最新名称与ID)
   const isGuangzhou = order.storeName?.includes('广州') || matchedStore?.region?.includes('广州');
@@ -93,8 +93,8 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   const channelFee = order.channelPartnerAmount ?? (partnerAmount > 0 ? +(partnerAmount * 0.5).toFixed(2) : 0);
   const totalAgentSplit = +(agentAmount + secondaryAgentAmount + partnerAmount + channelFee).toFixed(2);
 
-  // Platform Gross Revenue: 订单金额 - 拨付：终端门店应结货款(60%) - 代理分账总额
-  const platformGrossRevenue = Math.max(0, +(orderAmt - storePayout - totalAgentSplit).toFixed(2));
+  // Platform Gross Revenue: 订单金额 - 拨付：终端门店应结货款(60%) - 代理分账总额 - 商家平台入驻费 (剔除入驻费)
+  const platformGrossRevenue = Math.max(0, +(orderAmt - storePayout - totalAgentSplit - merchantEntryFee).toFixed(2));
 
   // Platform Net Deposit: 平台毛收入减去截留代垫成本
   const platformNetDeposit = detail?.platformNetDeposit ?? Math.max(0, +(platformGrossRevenue - totalWithheld).toFixed(2));
@@ -304,6 +304,37 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
               </div>
             </div>
 
+            {/* Node: 商家平台入驻费 (独立框，已从截留代垫成本中独立出来) */}
+            <div className="relative">
+              {/* Hollow Timeline Circle */}
+              <div className="absolute -left-[22px] sm:-left-[23px] top-5 w-3.5 h-3.5 rounded-full border-2 border-purple-400 bg-white shadow-2xs" />
+
+              <div className="bg-white rounded-2xl border border-purple-200/90 p-4 sm:p-4.5 flex items-center justify-between shadow-2xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 border border-purple-100">
+                    <Store className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs sm:text-sm font-bold text-slate-800">
+                        商家平台入驻费
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                        独立核销
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      商户系统入驻与建档技术费（已从平台毛收入中剔除）
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-base sm:text-lg font-bold text-purple-700 font-mono">
+                  ¥ {merchantEntryFee.toFixed(2)}
+                </div>
+              </div>
+            </div>
+
             {/* Node 2: ↺ 截留：平台代垫成本收回 (含银盛支付费率作为最后一项) */}
             <div className="relative">
               {/* Hollow Timeline Circle */}
@@ -320,22 +351,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                   </span>
                 </div>
 
-                {/* Sub-item 1: 商家平台入驻费 */}
-                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between shadow-2xs">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                      <Store className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-xs font-medium text-slate-700">
-                      商家平台入驻费
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-slate-800">
-                    ¥ {merchantEntryFee.toFixed(2)}
-                  </span>
-                </div>
-
-                {/* Sub-item 2: 促销人员推广费 */}
+                {/* Sub-item 1: 促销人员推广费 */}
                 <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between shadow-2xs">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -350,7 +366,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                   </span>
                 </div>
 
-                {/* Sub-item 3: 外卖配送费 */}
+                {/* Sub-item 2: 外卖配送费 */}
                 <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between shadow-2xs">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
@@ -365,7 +381,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                   </span>
                 </div>
 
-                {/* Sub-item 4: 用户红包支出 */}
+                {/* Sub-item 3: 用户红包支出 */}
                 <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between shadow-2xs">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
@@ -380,7 +396,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                   </span>
                 </div>
 
-                {/* Sub-item 5 (挪入最后一项): 银盛支付费率 */}
+                {/* Sub-item 4 (挪入最后一项): 银盛支付费率 */}
                 <div className="bg-white rounded-xl border border-blue-200/90 px-3.5 py-2.5 flex items-center justify-between shadow-2xs">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">

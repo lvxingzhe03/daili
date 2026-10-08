@@ -1205,8 +1205,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const partnerAmt = +(orderAmt * 0.015).toFixed(2); // 招商代理 1.5%
     const channelPartnerAmt = +(orderAmt * 0.0075).toFixed(2); // 合作伙伴 0.75%
     const totalAgentSplit = +(l1Amt + l2Amt + partnerAmt + channelPartnerAmt).toFixed(2);
-    // 平台毛收入 = 订单金额 - 终端门店应结货款(60%) - 代理分账总额
-    const platformAmt = Math.max(0, +(orderAmt - merchantPayout - totalAgentSplit).toFixed(2));
+    // 商家平台入驻费 (独立项，从平台毛收入中剔除)
+    const merchantEntryFee = +(Math.max(1, fee * 0.05)).toFixed(2);
+    // 平台毛收入 = 订单金额 - 终端门店应结货款(60%) - 代理分账总额 - 商家平台入驻费
+    const platformAmt = Math.max(0, +(orderAmt - merchantPayout - totalAgentSplit - merchantEntryFee).toFixed(2));
     const randomSplitChannel = Math.random() > 0.4 ? '银盛已分账' : '拼就乐已分账';
 
     const now = new Date();
@@ -1221,6 +1223,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       orderAmount: orderAmt,
       serviceFee: fee,
       platformAmount: platformAmt,
+      merchantEntryFee: merchantEntryFee,
       level1Amount: l1Amt,
       level2Amount: l2Amt,
       partnerAmount: partnerAmt,
