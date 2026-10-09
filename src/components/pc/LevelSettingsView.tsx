@@ -253,9 +253,9 @@ export const LevelSettingsView: React.FC = () => {
   // Permission Guard for System Settings
   if (!isPlatformAdmin) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center max-w-xl mx-auto my-12 shadow-2xs space-y-4 animate-in fade-in">
-        <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto border border-amber-200">
-          <Lock className="w-7 h-7" />
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 text-center max-w-xl mx-auto my-4 sm:my-8 shadow-2xs space-y-3.5 animate-in fade-in">
+        <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto border border-amber-200">
+          <Lock className="w-6 h-6" />
         </div>
         <div className="space-y-1.5">
           <h3 className="text-base font-extrabold text-slate-900">系统设置 · 平台管理员专属特权</h3>
@@ -278,12 +278,12 @@ export const LevelSettingsView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top Banner & Tab Navigation */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-gray-900">系统设置与规则中枢</h2>
+            <h2 className="text-base sm:text-lg font-bold text-gray-900">系统设置与规则中枢</h2>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
               平台最高运营权限
             </span>
@@ -294,11 +294,11 @@ export const LevelSettingsView: React.FC = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center bg-gray-100 p-1 rounded-xl self-start md:self-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center bg-gray-100 p-1 rounded-xl self-start md:self-auto gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('RULES')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'RULES'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900'
@@ -309,7 +309,7 @@ export const LevelSettingsView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('CUSTOM_MENU')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'CUSTOM_MENU'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900'

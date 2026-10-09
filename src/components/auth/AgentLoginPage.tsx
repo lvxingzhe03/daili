@@ -694,7 +694,12 @@ export const AgentLoginPage: React.FC = () => {
       {/* Footer Info on Desktop View */}
       {viewMode === 'PC' && (
         <div className="relative z-10 w-full text-center pb-3 text-xs text-gray-400">
-          <span>拼就乐 · 本地生活餐饮多级代理清算中枢</span>
+          <span>深圳市云客信息技术有限公司 版权所有</span>
+        </div>
+      )}
+      {viewMode === 'MOBILE' && (
+        <div className="relative z-10 w-full text-center pb-3 text-[11px] text-gray-400">
+          <span>深圳市云客信息技术有限公司 版权所有</span>
         </div>
       )}
 

@@ -11,6 +11,10 @@ import { AddOperatorModal } from '../modals/AddOperatorModal';
 import { AccountPermissionModal } from '../modals/AccountPermissionModal';
 import { HolographicSplitRouteDrawer } from '../pc/HolographicSplitRouteDrawer';
 import { ExportSettlementModal } from '../modals/ExportSettlementModal';
+import { MobileSystemSettingsView } from './MobileSystemSettingsView';
+import { MobilePlatformAuditView } from './MobilePlatformAuditView';
+import { MobileStoresView } from './MobileStoresView';
+import { MobileHierarchyView } from './MobileHierarchyView';
 import {
   Wallet,
   TrendingUp,
@@ -84,20 +88,14 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   // Active navigation tab (Standard 5 Mobile Tabs)
   const [activeTab, setActiveTab] = useState<'home' | 'stores' | 'team' | 'settlement' | 'manage'>('home');
 
-  // Channel Sub-tab: Hierarchy Tree vs Sub-Operator Accounts
-  const [teamSubTab, setTeamSubTab] = useState<'tree' | 'operators'>('tree');
-
   // Management Sub-tab: Policy / Level Rules / Audit / System Logs / Earnings Calculator
   const [manageSubTab, setManageSubTab] = useState<'policy' | 'levels' | 'audit' | 'logs'>('policy');
 
   // Search queries
-  const [storeSearch, setStoreSearch] = useState('');
-  const [teamSearch, setTeamSearch] = useState('');
   const [settlementSearch, setSettlementSearch] = useState('');
   const [logSearch, setLogSearch] = useState('');
 
   // Filters
-  const [storeStatusFilter, setStoreStatusFilter] = useState<'ALL' | 'ACTIVE' | 'PENDING'>('ALL');
   const [settlementChannelFilter, setSettlementChannelFilter] = useState<'ALL' | 'YINSHENG' | 'PINJIULE'>('ALL');
 
   // Interactive Earnings Calculator in Dashboard
@@ -241,23 +239,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     setIsHolographicOpen(true);
   };
 
-  // Filtered stores
-  const filteredStores = useMemo(() => {
-    let result = accessibleStores;
-    if (storeStatusFilter === 'ACTIVE') {
-      result = result.filter(s => s.status !== 'pending_deletion');
-    } else if (storeStatusFilter === 'PENDING') {
-      result = result.filter(s => s.status === 'pending_deletion');
-    }
-    if (storeSearch.trim()) {
-      const q = storeSearch.toLowerCase();
-      result = result.filter(
-        s => s.storeName.toLowerCase().includes(q) || (s.region && s.region.toLowerCase().includes(q))
-      );
-    }
-    return result;
-  }, [accessibleStores, storeSearch, storeStatusFilter]);
-
   // Filtered split orders
   const filteredOrders = useMemo(() => {
     let result = splitOrders;
@@ -312,320 +293,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     };
   }, [accessibleStores, currentUser]);
 
-  // Expanded nodes for mobile hierarchy tree
-  const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
-    usr_hq_admin: true,
-    usr_l1_sz: true,
-    usr_l2_nanshan: true,
-  });
-
-  const toggleNode = (nodeId: string) => {
-    setExpandedNodes(prev => ({ ...prev, [nodeId]: !prev[nodeId] }));
-  };
-
-  const expandAll = () => {
-    const all: Record<string, boolean> = {};
-    accounts.forEach(a => {
-      all[a.id] = true;
-    });
-    setExpandedNodes(all);
-  };
-
-  const collapseAll = () => {
-    setExpandedNodes({});
-  };
-
-  // Find stores for a given agent in tree
-  const getStoresForAgent = (agent: UserAccount): StoreMerchant[] => {
-    if (agent.role === 'HEADQUARTERS') {
-      return stores.filter(
-        s =>
-          (!s.level1AgentId && !s.level2AgentId && !s.partnerId) ||
-          s.level1AgentId === 'usr_hq_admin' ||
-          s.level1AgentId === agent.id ||
-          (!accounts.some(a => a.id === s.level1AgentId) &&
-            !accounts.some(a => a.id === s.level2AgentId) &&
-            !accounts.some(a => a.id === s.partnerId))
-      );
-    }
-    if (agent.role === 'LEVEL_1') {
-      return stores.filter(
-        s =>
-          s.level1AgentId === agent.id &&
-          (!s.level2AgentId || !accounts.some(a => a.id === s.level2AgentId)) &&
-          (!s.partnerId || !accounts.some(a => a.id === s.partnerId))
-      );
-    }
-    if (agent.role === 'LEVEL_2') {
-      return stores.filter(
-        s =>
-          s.level2AgentId === agent.id &&
-          (!s.partnerId || !accounts.some(a => a.id === s.partnerId))
-      );
-    }
-    if (agent.role === 'INVESTMENT_AGENT' || agent.role === 'PARTNER') {
-      return stores.filter(s => s.partnerId === agent.id);
-    }
-    return [];
-  };
-
-  const rootAccounts = useMemo(() => {
-    if (currentUser.role === 'HEADQUARTERS') {
-      return accounts.filter(
-        a => a.role === 'HEADQUARTERS' && a.accountType !== 'SUB_OPERATOR'
-      );
-    }
-    const me = accounts.find(a => a.id === currentUser.id);
-    if (me) return [me];
-    return accounts.filter(a => a.parentId === currentUser.id && a.accountType !== 'SUB_OPERATOR');
-  }, [currentUser, accounts]);
-
-  // Tree search matching
-  const matchesSearch = (agent: UserAccount): boolean => {
-    if (!teamSearch.trim()) return true;
-    const q = teamSearch.toLowerCase();
-    if (
-      agent.name.toLowerCase().includes(q) ||
-      agent.region.toLowerCase().includes(q) ||
-      agent.phone.includes(q)
-    ) {
-      return true;
-    }
-    const boundStores = getStoresForAgent(agent);
-    if (boundStores.some(s => s.storeName.toLowerCase().includes(q) || (s.region && s.region.toLowerCase().includes(q)))) {
-      return true;
-    }
-    const subAgents = agent.role === 'HEADQUARTERS'
-      ? accounts.filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
-      : agent.role === 'LEVEL_1'
-      ? accounts.filter(
-          a =>
-            a.role === 'LEVEL_2' &&
-            a.accountType !== 'SUB_OPERATOR' &&
-            (a.parentId === agent.id ||
-              (!a.parentId || a.parentId === 'usr_hq_admin' ? agent.id === 'usr_l1_sz' : false) ||
-              (accounts.find(p => p.id === a.parentId)?.role === 'LEVEL_2' &&
-                (accounts.find(p => p.id === a.parentId)?.parentId === agent.id || agent.id === 'usr_l1_sz')))
-        )
-      : agent.role === 'LEVEL_2'
-      ? accounts.filter(
-          a =>
-            (a.role === 'INVESTMENT_AGENT' || a.role === 'PARTNER') &&
-            a.accountType !== 'SUB_OPERATOR' &&
-            (a.parentId === agent.id ||
-              (accounts.find(p => p.id === a.parentId)?.role === a.role && accounts.find(p => p.id === a.parentId)?.parentId === agent.id))
-        )
-      : accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
-    return subAgents.some(sub => matchesSearch(sub));
-  };
-
-  // Sub-operators under current account
-  const currentSubOperators = useMemo(() => {
-    return accounts.filter(
-      a => a.accountType === 'SUB_OPERATOR' && (a.parentId === currentUser.id || isHQ)
-    );
-  }, [accounts, currentUser.id, isHQ]);
-
   // Pending audits count
   const pendingAuditsCount = useMemo(() => {
     return unifiedAudits.filter(a => a.status === 'pending').length;
   }, [unifiedAudits]);
-
-  // Render Store leaf in tree
-  const renderMobileStoreNode = (store: StoreMerchant) => {
-    return (
-      <div key={store.id} className="relative flex items-start group my-1.5">
-        <div className="w-3 h-5 border-b-2 border-l-2 border-dashed border-emerald-400 rounded-bl-lg shrink-0 mt-2 -ml-2" />
-        <div className="flex-1 bg-white border border-emerald-200/90 rounded-xl p-2.5 shadow-2xs space-y-1.5 transition-all">
-          <div className="flex items-start justify-between gap-1.5">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="p-1 bg-emerald-100 text-emerald-700 rounded-md shrink-0">
-                <Store className="w-3 h-3" />
-              </span>
-              <span className="font-bold text-gray-900 text-xs truncate">
-                {store.storeName}
-              </span>
-            </div>
-            <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-md font-bold shrink-0">
-              {store.status === 'pending_deletion' ? '审批中' : '营业中'}
-            </span>
-          </div>
-
-          <div className="text-[10px] text-gray-500 flex items-center justify-between">
-            <span className="truncate">{store.category} · {store.region}</span>
-            <span className="font-mono text-emerald-700 font-semibold shrink-0">
-              月营: ¥{(store.monthlyGMV / 10000).toFixed(1)}万
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-[10px]">
-            <span className="text-gray-500">
-              设备: <strong className="text-gray-800">{store.deviceCount}</strong> 套
-            </span>
-            <div className="flex items-center gap-1.5">
-              {store.yinshengStatus === 'PASSED' ? (
-                <button
-                  type="button"
-                  onClick={() => setOnboardStore(store)}
-                  className="px-1.5 py-0.5 bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold rounded border border-gray-200 text-[10px] flex items-center gap-0.5 active:scale-95 transition-all"
-                >
-                  <CreditCard className="w-2.5 h-2.5 text-gray-500" />
-                  <span>银盛凭证</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setOnboardStore(store)}
-                  className="px-1.5 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded border border-blue-200 text-[10px] active:scale-95 transition-all"
-                >
-                  银盛申请
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSelectedStoreDetail(store)}
-                className="px-2 py-0.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded active:scale-95 transition-all"
-              >
-                详情
-              </button>
-              <button
-                type="button"
-                onClick={() => setSplitConfigStore(store)}
-                className="px-2 py-0.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-semibold rounded active:scale-95 transition-all"
-              >
-                分润
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // Render Agent node in tree
-  const renderMobileAgentNode = (agent: UserAccount, depth = 0) => {
-    const isExpanded = !!expandedNodes[agent.id] || (teamSearch.trim() !== '' && matchesSearch(agent));
-    const subAgents = agent.role === 'HEADQUARTERS'
-      ? accounts.filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
-      : agent.role === 'LEVEL_1'
-      ? accounts.filter(
-          a =>
-            a.role === 'LEVEL_2' &&
-            a.accountType !== 'SUB_OPERATOR' &&
-            (a.parentId === agent.id ||
-              (!a.parentId || a.parentId === 'usr_hq_admin' ? agent.id === 'usr_l1_sz' : false) ||
-              (accounts.find(p => p.id === a.parentId)?.role === 'LEVEL_2' &&
-                (accounts.find(p => p.id === a.parentId)?.parentId === agent.id || agent.id === 'usr_l1_sz')))
-        )
-      : agent.role === 'LEVEL_2'
-      ? accounts.filter(
-          a =>
-            (a.role === 'INVESTMENT_AGENT' || a.role === 'PARTNER') &&
-            a.accountType !== 'SUB_OPERATOR' &&
-            (a.parentId === agent.id ||
-              (accounts.find(p => p.id === a.parentId)?.role === a.role && accounts.find(p => p.id === a.parentId)?.parentId === agent.id))
-        )
-      : accounts.filter(a => a.parentId === agent.id && a.accountType !== 'SUB_OPERATOR');
-    const boundStores = getStoresForAgent(agent);
-    const hasChildren = subAgents.length > 0 || boundStores.length > 0;
-
-    const roleBorderColor =
-      depth === 0
-        ? 'border-indigo-900/60 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-sm'
-        : agent.role === 'LEVEL_1'
-        ? 'border-l-4 border-l-orange-500 border-gray-200 bg-white'
-        : agent.role === 'LEVEL_2'
-        ? 'border-l-4 border-l-blue-500 border-gray-200 bg-white'
-        : agent.role === 'INVESTMENT_AGENT'
-        ? 'border-l-4 border-l-rose-500 border-gray-200 bg-white'
-        : 'border-l-4 border-l-teal-500 border-gray-200 bg-white';
-
-    return (
-      <div key={agent.id} className="relative select-none my-1.5">
-        {depth > 0 && (
-          <div className="absolute -left-3 top-5 w-2.5 h-4 border-b-2 border-l-2 border-dashed border-gray-300 rounded-bl-lg pointer-events-none" />
-        )}
-
-        <div className={`p-3 rounded-2xl border transition-all ${roleBorderColor} shadow-2xs`}>
-          <div className="flex items-start justify-between gap-1.5">
-            <div className="flex items-center gap-2 min-w-0">
-              {hasChildren ? (
-                <button
-                  type="button"
-                  onClick={() => toggleNode(agent.id)}
-                  className={`p-1 rounded-md transition-colors shrink-0 ${
-                    depth === 0
-                      ? 'text-slate-300 hover:text-white hover:bg-slate-800'
-                      : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
-                  }`}
-                  title={isExpanded ? '折叠分支' : '展开分支'}
-                >
-                  {isExpanded ? (
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  ) : (
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  )}
-                </button>
-              ) : (
-                <div className={`w-5 h-5 flex items-center justify-center shrink-0 ${depth === 0 ? 'text-slate-400' : 'text-gray-300'}`}>
-                  <GitBranch className="w-3.5 h-3.5" />
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
-                      depth === 0
-                        ? 'bg-white/20 text-white'
-                        : agent.role === 'LEVEL_1'
-                        ? 'bg-orange-50 text-orange-700 border border-orange-200'
-                        : agent.role === 'LEVEL_2'
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : agent.role === 'INVESTMENT_AGENT'
-                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                        : 'bg-teal-50 text-teal-700 border border-teal-200'
-                    }`}
-                  >
-                    {agent.levelName}
-                  </span>
-                  <span className={`font-bold text-xs truncate ${depth === 0 ? 'text-white' : 'text-gray-900'}`}>
-                    {agent.name}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {isHQ && agent.role !== 'HEADQUARTERS' && (
-              <button
-                type="button"
-                onClick={() => setEditHierarchyTarget(agent)}
-                className="px-2 py-0.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded text-[10px] shrink-0 active:scale-95 transition-all"
-              >
-                编辑层级
-              </button>
-            )}
-          </div>
-
-          <div className={`flex items-center justify-between mt-2 pt-2 border-t text-[10px] ${depth === 0 ? 'border-white/10 text-slate-300' : 'border-gray-100 text-gray-500'}`}>
-            <span className="truncate">区域: {agent.region || '全国'}</span>
-            <div className="flex items-center gap-2 shrink-0">
-              <span>门店: <strong className={depth === 0 ? 'text-amber-400' : 'text-orange-600'}>{agent.storeCount}</strong> 家</span>
-              <span>音箱: <strong className={depth === 0 ? 'text-blue-300' : 'text-blue-600'}>{agent.deviceCount}</strong> 台</span>
-            </div>
-          </div>
-        </div>
-
-        {isExpanded && hasChildren && (
-          <div className="relative pl-3 sm:pl-4 my-1 ml-2.5 sm:ml-3">
-            <div className="absolute left-0 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300 pointer-events-none" />
-            {boundStores.map(store => renderMobileStoreNode(store))}
-            {subAgents.map(child => renderMobileAgentNode(child, depth + 1))}
-          </div>
-        )}
-      </div>
-    );
-  };
 
   return (
     <div className="flex justify-center py-4 px-2 w-full">
@@ -956,349 +627,20 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             )}
 
             {/* ========================================================================= */}
-            {/* TAB 2: 门店 (Stores Management) */}
+            {/* TAB 2: 门店 (Stores Management - Fully Ported from PC) */}
             {/* ========================================================================= */}
             {activeTab === 'stores' && (
-              <div className="space-y-3 w-full">
-                {/* Search & Add Store Bar */}
-                <div className="w-full flex items-center gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="搜索门店名称/区域..."
-                      value={storeSearch}
-                      onChange={e => setStoreSearch(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                  
-                  {/* Add Store Dropdown Menu */}
-                  <div className="relative shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setIsAddStoreMenuOpen(prev => !prev)}
-                      className="px-3 py-2 bg-orange-600 text-white rounded-xl font-bold text-xs flex items-center gap-1 shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>入驻</span>
-                      <ChevronDown className="w-3 h-3 opacity-80" />
-                    </button>
-
-                    {isAddStoreMenuOpen && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-40"
-                          onClick={() => setIsAddStoreMenuOpen(false)}
-                        />
-                        <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-xl shadow-xl border border-gray-100 z-50 p-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsAddStoreMenuOpen(false);
-                              setIsAddExistingStoreOpen(true);
-                            }}
-                            className="w-full px-2.5 py-2 text-left hover:bg-gray-50 rounded-lg transition-colors flex items-center gap-2 cursor-pointer text-gray-800"
-                          >
-                            <div className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-                              <Building2 className="w-3.5 h-3.5" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-gray-900 whitespace-nowrap">已有门店添加</div>
-                              <div className="text-[10px] text-gray-400 truncate">公海池直接绑定</div>
-                            </div>
-                          </button>
-
-                          <div className="my-1 border-t border-gray-100" />
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsAddStoreMenuOpen(false);
-                              onOpenAddStore();
-                            }}
-                            className="w-full px-2.5 py-2 text-left hover:bg-gray-50 rounded-lg transition-colors flex items-center gap-2 cursor-pointer text-gray-800"
-                          >
-                            <div className="w-6 h-6 rounded-md bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
-                              <UploadCloud className="w-3.5 h-3.5" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-gray-900 whitespace-nowrap">本地上传入驻</div>
-                              <div className="text-[10px] text-gray-400 truncate">填资料开通新商户</div>
-                            </div>
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Filter Pills */}
-                <div className="flex items-center justify-between text-xs px-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setStoreStatusFilter('ALL')}
-                      className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                        storeStatusFilter === 'ALL' ? 'bg-orange-600 text-white' : 'bg-gray-200/80 text-gray-700'
-                      }`}
-                    >
-                      全部 ({accessibleStores.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStoreStatusFilter('ACTIVE')}
-                      className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                        storeStatusFilter === 'ACTIVE' ? 'bg-orange-600 text-white' : 'bg-gray-200/80 text-gray-700'
-                      }`}
-                    >
-                      营业中
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStoreStatusFilter('PENDING')}
-                      className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                        storeStatusFilter === 'PENDING' ? 'bg-orange-600 text-white' : 'bg-gray-200/80 text-gray-700'
-                      }`}
-                    >
-                      注销审批中
-                    </button>
-                  </div>
-                </div>
-
-                {/* Store Cards List */}
-                <div className="space-y-2.5">
-                  {filteredStores.map(store => {
-                    const isPending = store.status === 'pending_deletion';
-                    return (
-                      <div key={store.id} className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 pr-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-bold text-gray-900 text-xs truncate max-w-[190px]">{store.storeName}</span>
-                              <span className="text-[9px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-bold shrink-0 whitespace-nowrap">
-                                {store.industry || store.category || '餐饮美食'}
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-gray-400 flex items-center gap-1 mt-1 truncate">
-                              <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
-                              <span className="truncate">{store.region}</span>
-                            </div>
-                          </div>
-                          {isPending && (
-                            <span className="text-[9px] bg-red-50 text-red-600 px-1.5 py-0.5 rounded font-bold shrink-0 whitespace-nowrap">
-                              注销审批中
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Revenue Strip */}
-                        <div className="grid grid-cols-3 gap-1 bg-gray-50 p-2 rounded-xl text-center text-[10px]">
-                          <div>
-                            <span className="text-gray-400 block whitespace-nowrap">日均流水</span>
-                            <strong className="text-gray-900 font-mono whitespace-nowrap">¥{store.dailyAverageGMV}</strong>
-                          </div>
-                          <div>
-                            <span className="text-gray-400 block whitespace-nowrap">月流水</span>
-                            <strong className="text-gray-900 font-mono whitespace-nowrap">¥{(store.monthlyGMV / 10000).toFixed(1)}万</strong>
-                          </div>
-                          <div>
-                            <span className="text-gray-400 block whitespace-nowrap">智能设备</span>
-                            <strong className="text-blue-600 font-mono whitespace-nowrap">{store.deviceCount} 套</strong>
-                          </div>
-                        </div>
-
-                        {/* Actions Row */}
-                        <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-xs">
-                          {store.yinshengStatus === 'PASSED' ? (
-                            <button
-                              type="button"
-                              onClick={() => setOnboardStore(store)}
-                              className="text-[10px] text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 font-semibold px-2 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-                            >
-                              <CreditCard className="w-3 h-3 text-gray-500" />
-                              <span>银盛凭证</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setOnboardStore(store)}
-                              className="text-[10px] text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 font-bold px-2 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                            >
-                              银盛申请
-                            </button>
-                          )}
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedStoreDetail(store)}
-                              className="text-[11px] text-gray-700 font-semibold px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg cursor-pointer whitespace-nowrap"
-                            >
-                              详情
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setSplitConfigStore(store)}
-                              className="text-[11px] text-orange-600 font-bold px-2 py-1 bg-orange-50 hover:bg-orange-100 rounded-lg cursor-pointer whitespace-nowrap"
-                            >
-                              分润设置
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() => setDeleteModalState({ isOpen: true, store })}
-                              className="text-[11px] text-red-500 font-bold px-2 py-1 bg-red-50 hover:bg-red-100 rounded-lg disabled:opacity-40 whitespace-nowrap"
-                            >
-                              解绑
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <MobileStoresView onOpenAddStore={onOpenAddStore} />
             )}
 
             {/* ========================================================================= */}
-            {/* TAB 3: 渠道架构与团队 (Hierarchy & Sub-Operators) */}
+            {/* TAB 3: 渠道架构与团队 (Hierarchy & Sub-Operators - Fully Ported from PC) */}
             {/* ========================================================================= */}
             {activeTab === 'team' && (
-              <div className="space-y-3 w-full">
-                {/* Search Bar & Add Agent */}
-                <div className="w-full flex items-center gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="搜索代理商/区域/电话/门店..."
-                      value={teamSearch}
-                      onChange={e => setTeamSearch(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenAddAgent()}
-                    className="px-3 py-2 bg-orange-600 text-white rounded-xl font-bold text-xs flex items-center gap-1 shadow-2xs shrink-0 active:scale-95 transition-all whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>开设</span>
-                  </button>
-                </div>
-
-                {/* Sub Tab Switcher: Hierarchy Tree vs Sub-Operators */}
-                <div className="w-full grid grid-cols-2 gap-1 bg-gray-200/80 p-1 rounded-xl text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setTeamSubTab('tree')}
-                    className={`py-1.5 rounded-lg text-center transition-all ${
-                      teamSubTab === 'tree' ? 'bg-white text-orange-600 shadow-2xs' : 'text-gray-600'
-                    }`}
-                  >
-                    树状架构图
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTeamSubTab('operators')}
-                    className={`py-1.5 rounded-lg text-center transition-all ${
-                      teamSubTab === 'operators' ? 'bg-white text-orange-600 shadow-2xs' : 'text-gray-600'
-                    }`}
-                  >
-                    机构子账号 ({currentSubOperators.length})
-                  </button>
-                </div>
-
-                {/* Mode 1: Hierarchy Tree View */}
-                {teamSubTab === 'tree' && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between px-1 text-[11px] text-gray-500">
-                      <span>
-                        共计 <strong>{accounts.filter(a => a.accountType !== 'SUB_OPERATOR').length}</strong> 家代理 · <strong>{stores.length}</strong> 家门店
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={expandAll}
-                          className="text-orange-600 hover:text-orange-700 font-bold active:scale-95 whitespace-nowrap"
-                        >
-                          全部展开
-                        </button>
-                        <span className="text-gray-300">|</span>
-                        <button
-                          type="button"
-                          onClick={collapseAll}
-                          className="text-gray-500 hover:text-gray-700 active:scale-95 whitespace-nowrap"
-                        >
-                          全部折叠
-                        </button>
-                      </div>
-                    </div>
-
-                    {rootAccounts.filter(r => matchesSearch(r)).map(root => renderMobileAgentNode(root, 0))}
-                  </div>
-                )}
-
-                {/* Mode 2: Sub-Operators Management */}
-                {teamSubTab === 'operators' && (
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between px-1">
-                      <span className="text-[11px] text-gray-500">
-                        当前机构专属员工与核算专员
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setIsAddOperatorOpen(true)}
-                        className="px-2.5 py-1 bg-orange-50 border border-orange-200 text-orange-700 font-bold rounded-lg text-[11px] flex items-center gap-1 active:scale-95 whitespace-nowrap"
-                      >
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>新增子账号</span>
-                      </button>
-                    </div>
-
-                    {currentSubOperators.length === 0 ? (
-                      <div className="bg-white rounded-2xl p-6 text-center border border-gray-200 text-gray-400 space-y-2">
-                        <UserCheck className="w-8 h-8 mx-auto text-gray-300" />
-                        <div className="text-xs font-bold text-gray-600">暂无开通的机构子账号</div>
-                        <p className="text-[10px] text-gray-400">点击上方按钮可为员工开通专属登录账号</p>
-                      </div>
-                    ) : (
-                      currentSubOperators.map(op => (
-                        <div key={op.id} className="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
-                                {op.name.slice(0, 1)}
-                              </div>
-                              <div>
-                                <div className="font-bold text-gray-900 text-xs">{op.name}</div>
-                                <div className="text-[10px] text-gray-400 font-mono">{op.phone}</div>
-                              </div>
-                            </div>
-                            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[10px] font-bold">
-                              {op.operatorRoleName || '财务专员'}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
-                            <span className="text-[10px] text-gray-500 font-mono">
-                              账号: {op.username || op.phone}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setAccountPermissionTarget(op)}
-                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded text-[10px] active:scale-95 transition-all whitespace-nowrap"
-                            >
-                              管理权限/凭据
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
+              <MobileHierarchyView
+                onOpenAddAgent={onOpenAddAgent}
+                onOpenAddStore={onOpenAddStore}
+              />
             )}
 
             {/* ========================================================================= */}
@@ -1562,7 +904,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       manageSubTab === 'policy' ? 'bg-white text-orange-600 shadow-2xs font-bold' : 'text-gray-600'
                     }`}
                   >
-                    招募方案
+                    代理测算
                   </button>
                   <button
                     type="button"
@@ -1571,7 +913,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       manageSubTab === 'levels' ? 'bg-white text-orange-600 shadow-2xs font-bold' : 'text-gray-600'
                     }`}
                   >
-                    职级考核
+                    系统设置
                   </button>
                   <button
                     type="button"
@@ -1897,111 +1239,16 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </div>
                 )}
 
-                {/* Sub Tab 2: 职级考核 (Level Settings & Rules) */}
+                {/* Sub Tab 2: 系统设置 (代理商层级与权限规则配置 / 后台树形自定义菜单) */}
                 {manageSubTab === 'levels' && (
-                  <div className="space-y-2.5">
-                    <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900">
-                          <Sliders className="w-4 h-4 text-orange-600 shrink-0" />
-                          <span>代理商层级分润基准规则</span>
-                        </div>
-                        {isHQ && (
-                          <span className="text-[10px] text-orange-600 bg-orange-50 border border-orange-200 px-1.5 py-0.5 rounded font-bold">
-                            平台管理员可调
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-gray-500">
-                        系统预置各级渠道拓展分润比例，保障上下级利益链条清晰稳健。
-                      </p>
-                    </div>
-
-                    {levelConfigs.map(cfg => (
-                      <div key={cfg.role} className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div className="font-bold text-xs text-gray-900">{cfg.title}</div>
-                          <span className="font-mono text-orange-600 font-bold text-xs">
-                            到店抽奖: ¥{cfg.dineInVal.toFixed(2)}/单
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-gray-500 leading-relaxed">
-                          {cfg.desc}
-                        </div>
-                        <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-[10px] text-gray-400">
-                          <span>免押音箱配额: {cfg.hardwareQuota}</span>
-                          <span>可开下级: {cfg.canAddAgents ? '支持' : '不可'}</span>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="w-full">
+                    <MobileSystemSettingsView />
                   </div>
                 )}
 
                 {/* Sub Tab 3: 平台审核 (Platform Audit Flow) */}
                 {manageSubTab === 'audit' && (
-                  <div className="space-y-2.5">
-                    <div className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900">
-                          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>合规审核与解绑审批流</span>
-                        </div>
-                        <span className="text-[10px] text-gray-500">
-                          共 {unifiedAudits.length} 项记录
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-gray-500">
-                        对商户解绑注销、大额分润核验以及银盛存管进件实行实时审批。
-                      </p>
-                    </div>
-
-                    {unifiedAudits.map(item => (
-                      <div key={item.id} className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="font-bold text-gray-900 text-xs">{item.title}</div>
-                            <div className="text-[10px] text-gray-400 font-mono mt-0.5">{item.createdAt}</div>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 whitespace-nowrap ${
-                              item.status === 'pending'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : item.status === 'approved'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-red-50 text-red-600 border border-red-200'
-                            }`}
-                          >
-                            {item.status === 'pending' ? '待审批' : item.status === 'approved' ? '已通过' : '已驳回'}
-                          </span>
-                        </div>
-
-                        <div className="p-2 bg-gray-50 rounded-xl text-[11px] text-gray-600 space-y-1">
-                          <div>申请主体: <strong className="text-gray-800">{item.applicantName}</strong></div>
-                          <div>申请事项: {item.targetDetail}</div>
-                        </div>
-
-                        {/* Interactive Approval Buttons for Pending Items */}
-                        {item.status === 'pending' && (
-                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
-                            <button
-                              type="button"
-                              onClick={() => auditUnifiedItem(item.id, false, '经审核不符合平台资质准则')}
-                              className="px-3 py-1 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-lg text-xs active:scale-95 transition-all whitespace-nowrap"
-                            >
-                              驳回
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => auditUnifiedItem(item.id, true, '资质审核通过，准予核准执行')}
-                              className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs active:scale-95 transition-all whitespace-nowrap shadow-2xs"
-                            >
-                              通过审批
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <MobilePlatformAuditView />
                 )}
 
                 {/* Sub Tab 4: 系统日志 (System Security Logs) */}

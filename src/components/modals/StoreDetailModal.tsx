@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant } from '../../types';
+import { formatStoreId } from '../../utils/permissionUtils';
 import {
   X,
   Store,
@@ -20,7 +21,9 @@ import {
   Bike,
   Monitor,
   Image as ImageIcon,
-  ShieldCheck
+  ShieldCheck,
+  ChevronRight,
+  ExternalLink
 } from 'lucide-react';
 
 interface StoreDetailModalProps {
@@ -39,7 +42,17 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   onOpenDelete
 }) => {
   const { viewMode } = useApp();
-  const isMobile = viewMode === 'MOBILE';
+  const [windowWidth, setWindowWidth] = useState(
+    typeof window !== 'undefined' ? window.innerWidth : 1024
+  );
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const isMobileDevice = viewMode === 'MOBILE' || windowWidth < 768;
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   if (!isOpen || !store) return null;
@@ -51,84 +64,92 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
-        isMobile
-          ? 'max-w-[390px] w-[calc(100%-16px)] p-3.5 max-h-[82vh] text-xs'
-          : 'max-w-3xl w-full p-6 max-h-[92vh]'
-      }`}>
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-orange-100 text-orange-600 rounded-2xl">
-              <Store className="w-6 h-6" />
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
+      <div
+        className={`bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-gray-200 relative flex flex-col overflow-hidden text-gray-800 transition-all ${
+          isMobileDevice
+            ? 'w-full max-w-[430px] max-h-[92vh] text-xs'
+            : 'w-full max-w-3xl max-h-[92vh] text-xs'
+        }`}
+      >
+        {/* Pinned Header */}
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0 shadow-xs">
+              <Store className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-gray-900 text-base">{store.storeName}</h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {store.industry || store.category} · {store.isChain ? '连锁分店' : '独立单店'}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="font-bold text-gray-900 text-sm sm:text-base truncate max-w-[190px] sm:max-w-xs whitespace-nowrap">
+                  {store.storeName}
+                </h3>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0 whitespace-nowrap">
+                  {formatStoreId(store.id)}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 whitespace-nowrap">
+                  {store.industry || store.category} · {store.isChain ? '连锁' : '单店'}
                 </span>
                 {store.status === 'pending_deletion' && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200">
-                    待平台解绑审批
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 shrink-0 whitespace-nowrap">
+                    待解绑审批
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                <MapPin className="w-3.5 h-3.5 text-gray-400" />
-                {store.region} · {store.address}
+              <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5 truncate whitespace-nowrap">
+                <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                <span className="truncate">{store.region} · {store.address}</span>
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100"
+            className="text-gray-400 hover:text-gray-700 p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Content Body */}
-        <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
-          {/* Key Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 bg-orange-50/50 p-3 sm:p-3.5 rounded-2xl border border-orange-100">
-            <div>
-              <span className="text-[10px] sm:text-[11px] text-gray-500">预估月交易额</span>
-              <div className="text-sm sm:text-base font-black text-gray-900 font-mono mt-0.5">
+        {/* Scrollable Content Body */}
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-3.5 sm:space-y-4 pr-2">
+          {/* 1. Key Metrics 4-Grid (Completely Horizontal labels and values) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 bg-gradient-to-br from-orange-50/70 to-amber-50/40 p-3 sm:p-3.5 rounded-2xl border border-orange-100/90 shadow-2xs">
+            <div className="bg-white/80 backdrop-blur-xs p-2.5 rounded-xl border border-orange-100/60">
+              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">预估月交易额</span>
+              <div className="text-sm sm:text-base font-black text-gray-900 font-mono mt-0.5 truncate whitespace-nowrap">
                 ¥{store.monthlyGMV.toLocaleString()}
               </div>
             </div>
-            <div>
-              <span className="text-[10px] sm:text-[11px] text-gray-500">日均出单量</span>
-              <div className="text-sm sm:text-base font-black text-orange-600 font-mono mt-0.5">
+            <div className="bg-white/80 backdrop-blur-xs p-2.5 rounded-xl border border-orange-100/60">
+              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">日均出单量</span>
+              <div className="text-sm sm:text-base font-black text-orange-600 font-mono mt-0.5 truncate whitespace-nowrap">
                 {store.dailyAverageOrders} 单
               </div>
             </div>
-            <div>
-              <span className="text-[10px] sm:text-[11px] text-gray-500">智能桌牌音箱</span>
-              <div className="text-sm sm:text-base font-black text-blue-600 font-mono mt-0.5">
+            <div className="bg-white/80 backdrop-blur-xs p-2.5 rounded-xl border border-orange-100/60">
+              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">智能桌牌音箱</span>
+              <div className="text-sm sm:text-base font-black text-blue-600 font-mono mt-0.5 truncate whitespace-nowrap">
                 {store.deviceCount} 套
               </div>
             </div>
-            <div>
-              <span className="text-[10px] sm:text-[11px] text-gray-500">技术服务扣点</span>
-              <div className="text-sm sm:text-base font-black text-emerald-600 font-mono mt-0.5">
+            <div className="bg-white/80 backdrop-blur-xs p-2.5 rounded-xl border border-orange-100/60">
+              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">技术服务扣点</span>
+              <div className="text-sm sm:text-base font-black text-emerald-600 font-mono mt-0.5 truncate whitespace-nowrap">
                 {(store.commissionRate * 100).toFixed(1)}%
               </div>
             </div>
           </div>
 
-          {/* 3 Business Line Split Rules & Beneficiaries */}
-          <div className="p-4 bg-white rounded-2xl border border-gray-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
-                  <Percent className="w-4 h-4 text-orange-600" />
-                  <span>商户收益分润方与三大业务分账规则</span>
+          {/* 2. 3 Business Line Split Rules & Beneficiaries */}
+          <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 border-b border-gray-100">
+              <div className="min-w-0">
+                <h4 className="font-bold text-gray-900 text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap">
+                  <Percent className="w-4 h-4 text-orange-600 shrink-0" />
+                  <span>商户分润方与三大业务分账规则</span>
                 </h4>
-                <p className="text-[11px] text-gray-500 mt-0.5">
-                  只有商户门店享有独立分润设置 · 支持多层级代理作为分润方
+                <p className="text-[10px] sm:text-[11px] text-gray-500 mt-0.5 whitespace-nowrap">
+                  支持多层级代理作为独立分润方 · 银盛支付实时分账划拨
                 </p>
               </div>
               {onOpenSplitConfig && (
@@ -138,7 +159,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                     onClose();
                     onOpenSplitConfig(store);
                   }}
-                  className="px-3 py-1.5 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+                  className="self-start sm:self-auto px-3 py-1.5 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 active:scale-95 rounded-xl shadow-xs transition-all flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <Sliders className="w-3.5 h-3.5" />
                   <span>配置分润方</span>
@@ -149,36 +170,53 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
             {store.splitBeneficiaries && store.splitBeneficiaries.length > 0 ? (
               <div className="space-y-2.5 pt-1">
                 {store.splitBeneficiaries.map((b, idx) => (
-                  <div key={b.id} className="p-3 bg-slate-50/80 rounded-xl border border-gray-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-orange-600 text-white text-[10px] font-black flex items-center justify-center">
+                  <div key={b.id} className="p-3 bg-slate-50/90 rounded-xl border border-gray-200/80 space-y-2">
+                    <div className="flex items-center justify-between flex-wrap gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="w-5 h-5 rounded-full bg-orange-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
-                        <strong className="text-xs text-gray-900">{b.accountName}</strong>
-                        <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-[10px] font-bold rounded-full border border-orange-200">
+                        <strong className="text-xs text-gray-900 truncate">{b.accountName}</strong>
+                        <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-[10px] font-bold rounded-full border border-orange-200 shrink-0 whitespace-nowrap">
                           {b.roleName}
                         </span>
                       </div>
-                      <span className="text-[10px] text-gray-400 font-mono">ID: {b.accountId}</span>
+                      <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">ID: {b.accountId}</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2 text-[11px]">
-                      <div className="p-2 bg-white rounded-lg border border-orange-100">
-                        <span className="text-gray-400 block text-[10px]">1. 到店业务 ({b.dineIn.calcMode === 'ORDER_FIXED' ? '按订单' : b.dineIn.calcMode === 'PORTION_FIXED' ? '按份数' : '按比例'})</span>
-                        <strong className="text-orange-700">
-                          {b.dineIn.calcMode === 'PERCENTAGE' ? `${b.dineIn.value}%` : `¥${b.dineIn.value} /${b.dineIn.calcMode === 'ORDER_FIXED' ? '单' : '份'}`}
+                    {/* Rates row: strictly 1 column on mobile, or 3 columns on PC */}
+                    <div className={isMobileDevice ? 'grid grid-cols-1 gap-1.5 text-xs' : 'grid grid-cols-3 gap-2 text-xs'}>
+                      <div className="p-2 bg-white rounded-lg border border-purple-100 flex items-center justify-between">
+                        <span className="text-gray-600 whitespace-nowrap">
+                          1. 到店业务 ({b.dineIn.calcMode === 'ORDER_FIXED' ? '按订单' : b.dineIn.calcMode === 'PORTION_FIXED' ? '按份数' : '按比例'})
+                        </span>
+                        <strong className="text-purple-700 font-bold whitespace-nowrap">
+                          {b.dineIn.calcMode === 'PERCENTAGE' ? `${b.dineIn.value}%` : `¥${b.dineIn.value}/${b.dineIn.calcMode === 'ORDER_FIXED' ? '单' : '份'}`}
+                          {b.dineIn.orderScope === 'LOTTERY_AND_DIRECT' && (
+                            <span className="ml-1 text-[10px] text-purple-600 font-normal">
+                              (+直购{b.dineIn.directValue}%)
+                            </span>
+                          )}
                         </strong>
                       </div>
-                      <div className="p-2 bg-white rounded-lg border border-amber-100">
-                        <span className="text-gray-400 block text-[10px]">2. 外卖业务 ({b.takeaway.calcMode === 'ORDER_FIXED' ? '按订单' : b.takeaway.calcMode === 'PORTION_FIXED' ? '按份数' : '按比例'})</span>
-                        <strong className="text-amber-700">
-                          {b.takeaway.calcMode === 'PERCENTAGE' ? `${b.takeaway.value}%` : `¥${b.takeaway.value} /${b.takeaway.calcMode === 'ORDER_FIXED' ? '单' : '份'}`}
+
+                      <div className="p-2 bg-white rounded-lg border border-pink-100 flex items-center justify-between">
+                        <span className="text-gray-600 whitespace-nowrap">
+                          2. 外卖业务 ({b.takeaway.calcMode === 'ORDER_FIXED' ? '按订单' : b.takeaway.calcMode === 'PORTION_FIXED' ? '按份数' : '按比例'})
+                        </span>
+                        <strong className="text-pink-700 font-bold whitespace-nowrap">
+                          {b.takeaway.calcMode === 'PERCENTAGE' ? `${b.takeaway.value}%` : `¥${b.takeaway.value}/${b.takeaway.calcMode === 'ORDER_FIXED' ? '单' : '份'}`}
+                          {b.takeaway.orderScope === 'LOTTERY_AND_DIRECT' && (
+                            <span className="ml-1 text-[10px] text-pink-600 font-normal">
+                              (+直购{b.takeaway.directValue}%)
+                            </span>
+                          )}
                         </strong>
                       </div>
-                      <div className="p-2 bg-white rounded-lg border border-blue-100">
-                        <span className="text-gray-400 block text-[10px]">3. 收银机 (仅按比例)</span>
-                        <strong className="text-blue-700">
+
+                      <div className="p-2 bg-white rounded-lg border border-blue-100 flex items-center justify-between">
+                        <span className="text-gray-600 whitespace-nowrap">3. 收银机 (按比例)</span>
+                        <strong className="text-blue-700 font-bold whitespace-nowrap">
                           {b.cashier.value}% 溢价
                         </strong>
                       </div>
@@ -187,203 +225,207 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-              {/* 1. 到店业务 */}
-              <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="font-bold text-gray-900 text-xs flex items-center gap-1">
-                    <Utensils className="w-3.5 h-3.5 text-blue-600" />
-                    <span>1. 到店业务</span>
+              <div className={isMobileDevice ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-3 gap-2.5'}>
+                {/* 1. 到店业务 */}
+                <div className="p-2.5 sm:p-3 bg-purple-50/60 rounded-xl border border-purple-100 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <div className="font-bold text-gray-900 text-xs flex items-center gap-1 whitespace-nowrap">
+                      <Utensils className="w-3.5 h-3.5 text-purple-600" />
+                      <span>1. 到店业务</span>
+                    </div>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded whitespace-nowrap">
+                      保底价结算
+                    </span>
                   </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">
-                    保底价结算
-                  </span>
+                  <div className="text-sm font-black text-purple-700 font-mono whitespace-nowrap">
+                    {bSplits.dineIn.calcMode === 'ORDER_FIXED' ? `¥${bSplits.dineIn.value} /单` : `${bSplits.dineIn.value}%`}
+                  </div>
+                  <p className="text-[10px] text-gray-500 line-clamp-1">{bSplits.dineIn.desc}</p>
                 </div>
-                <div className="text-sm font-black text-blue-700 font-mono">
-                  {bSplits.dineIn.calcMode === 'ORDER_FIXED' ? `¥${bSplits.dineIn.value} /单` : `${bSplits.dineIn.value}%`}
-                </div>
-                <p className="text-[10px] text-gray-500">{bSplits.dineIn.desc}</p>
-              </div>
 
-              {/* 2. 外卖业务 */}
-              <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="font-bold text-gray-900 text-xs flex items-center gap-1">
-                    <Bike className="w-3.5 h-3.5 text-blue-600" />
-                    <span>2. 外卖业务</span>
+                {/* 2. 外卖业务 */}
+                <div className="p-2.5 sm:p-3 bg-pink-50/60 rounded-xl border border-pink-100 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <div className="font-bold text-gray-900 text-xs flex items-center gap-1 whitespace-nowrap">
+                      <Bike className="w-3.5 h-3.5 text-pink-600" />
+                      <span>2. 外卖业务</span>
+                    </div>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-pink-100 text-pink-800 rounded whitespace-nowrap">
+                      保底价结算
+                    </span>
                   </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">
-                    保底价结算
-                  </span>
+                  <div className="text-sm font-black text-pink-700 font-mono whitespace-nowrap">
+                    {bSplits.takeaway.calcMode === 'PORTION_FIXED' ? `¥${bSplits.takeaway.value} /份` : bSplits.takeaway.calcMode === 'ORDER_FIXED' ? `¥${bSplits.takeaway.value} /单` : `${bSplits.takeaway.value}%`}
+                  </div>
+                  <p className="text-[10px] text-gray-500 line-clamp-1">{bSplits.takeaway.desc}</p>
                 </div>
-                <div className="text-sm font-black text-blue-700 font-mono">
-                  {bSplits.takeaway.calcMode === 'PORTION_FIXED' ? `¥${bSplits.takeaway.value} /份` : bSplits.takeaway.calcMode === 'ORDER_FIXED' ? `¥${bSplits.takeaway.value} /单` : `${bSplits.takeaway.value}%`}
-                </div>
-                <p className="text-[10px] text-gray-500">{bSplits.takeaway.desc}</p>
-              </div>
 
-              {/* 3. 收银机业务 */}
-              <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="font-bold text-gray-900 text-xs flex items-center gap-1">
-                    <Monitor className="w-3.5 h-3.5 text-blue-600" />
-                    <span>3. 收银机业务</span>
+                {/* 3. 收银机业务 */}
+                <div className="p-2.5 sm:p-3 bg-blue-50/60 rounded-xl border border-blue-100 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <div className="font-bold text-gray-900 text-xs flex items-center gap-1 whitespace-nowrap">
+                      <Monitor className="w-3.5 h-3.5 text-blue-600" />
+                      <span>3. 收银机业务</span>
+                    </div>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded whitespace-nowrap">
+                      扣点溢价分润
+                    </span>
                   </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">
-                    扣点溢价分润
-                  </span>
+                  <div className="text-sm font-black text-blue-700 font-mono whitespace-nowrap">
+                    {bSplits.cashier.calcMode === 'PERCENTAGE' ? `${bSplits.cashier.value}%` : `¥${bSplits.cashier.value} /单`}
+                  </div>
+                  <p className="text-[10px] text-gray-500 line-clamp-1">{bSplits.cashier.desc}</p>
                 </div>
-                <div className="text-sm font-black text-blue-700 font-mono">
-                  {bSplits.cashier.calcMode === 'PERCENTAGE' ? `${bSplits.cashier.value}%` : `¥${bSplits.cashier.value} /单`}
-                </div>
-                <p className="text-[10px] text-gray-500">{bSplits.cashier.desc}</p>
               </div>
-            </div>
             )}
           </div>
 
-          {/* Qualification Photos / Certificates */}
-          <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-2.5">
-            <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+          {/* 3. Qualification Photos / Certificates */}
+          <div className="p-3.5 sm:p-4 bg-gray-50 rounded-2xl border border-gray-200/90 space-y-2.5">
+            <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5 whitespace-nowrap">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               商户营业执照与现场照片资质
             </h4>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
               {store.licenseImageUrl && (
-                <div className="space-y-1 text-center">
-                  <img
-                    src={store.licenseImageUrl}
-                    alt="营业执照"
-                    onClick={() => setPreviewImage(store.licenseImageUrl!)}
-                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
-                  />
-                  <span className="text-[10px] text-gray-600 font-semibold block">营业执照</span>
+                <div className="space-y-1 text-center group cursor-pointer" onClick={() => setPreviewImage(store.licenseImageUrl!)}>
+                  <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-white aspect-4/3">
+                    <img
+                      src={store.licenseImageUrl}
+                      alt="营业执照"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                  <span className="text-[10px] text-gray-600 font-semibold block whitespace-nowrap">营业执照</span>
                 </div>
               )}
 
               {store.storeFrontImageUrl && (
-                <div className="space-y-1 text-center">
-                  <img
-                    src={store.storeFrontImageUrl}
-                    alt="门头照片"
-                    onClick={() => setPreviewImage(store.storeFrontImageUrl!)}
-                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
-                  />
-                  <span className="text-[10px] text-gray-600 font-semibold block">门头全景</span>
+                <div className="space-y-1 text-center group cursor-pointer" onClick={() => setPreviewImage(store.storeFrontImageUrl!)}>
+                  <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-white aspect-4/3">
+                    <img
+                      src={store.storeFrontImageUrl}
+                      alt="门头照片"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                  <span className="text-[10px] text-gray-600 font-semibold block whitespace-nowrap">门头全景</span>
                 </div>
               )}
 
               {store.indoorImageUrl && (
-                <div className="space-y-1 text-center">
-                  <img
-                    src={store.indoorImageUrl}
-                    alt="店内环境"
-                    onClick={() => setPreviewImage(store.indoorImageUrl!)}
-                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
-                  />
-                  <span className="text-[10px] text-gray-600 font-semibold block">店内环境</span>
+                <div className="space-y-1 text-center group cursor-pointer" onClick={() => setPreviewImage(store.indoorImageUrl!)}>
+                  <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-white aspect-4/3">
+                    <img
+                      src={store.indoorImageUrl}
+                      alt="店内环境"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                  <span className="text-[10px] text-gray-600 font-semibold block whitespace-nowrap">店内环境</span>
                 </div>
               )}
 
               {store.cashierImageUrl && (
-                <div className="space-y-1 text-center">
-                  <img
-                    src={store.cashierImageUrl}
-                    alt="收银台"
-                    onClick={() => setPreviewImage(store.cashierImageUrl!)}
-                    className="h-16 sm:h-20 w-full object-cover rounded-lg border border-gray-300 cursor-pointer hover:opacity-90"
-                  />
-                  <span className="text-[10px] text-gray-600 font-semibold block">收银台与台卡</span>
+                <div className="space-y-1 text-center group cursor-pointer" onClick={() => setPreviewImage(store.cashierImageUrl!)}>
+                  <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-white aspect-4/3">
+                    <img
+                      src={store.cashierImageUrl}
+                      alt="收银台"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                  <span className="text-[10px] text-gray-600 font-semibold block whitespace-nowrap">收银台与台卡</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Multi-tier agent binding chain */}
-          <div className="p-3 sm:p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-            <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+          {/* 4. Multi-tier Agent Binding Chain */}
+          <div className="p-3.5 sm:p-4 bg-gray-50 rounded-2xl border border-gray-200/90 space-y-2">
+            <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5 whitespace-nowrap">
               <Layers className="w-4 h-4 text-orange-600" />
               渠道归属及代理商链路
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-              <div className="bg-white p-2.5 rounded-xl border border-gray-200">
-                <span className="text-[10px] text-gray-400 block">一级城市代理</span>
-                <span className="font-bold text-gray-900 text-xs block mt-0.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+              <div className="bg-white p-2.5 rounded-xl border border-gray-200 flex items-center justify-between">
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">一级城市代理:</span>
+                <span className="font-bold text-gray-900 text-xs truncate max-w-[160px]">
                   {store.level1AgentName}
                 </span>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-gray-200">
-                <span className="text-[10px] text-gray-400 block">二级区域服务商</span>
-                <span className="font-bold text-gray-900 text-xs block mt-0.5">
+              <div className="bg-white p-2.5 rounded-xl border border-gray-200 flex items-center justify-between">
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">二级区域服务商:</span>
+                <span className="font-bold text-gray-900 text-xs truncate max-w-[160px]">
                   {store.level2AgentName || '(直辖无二级)'}
                 </span>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-gray-200">
-                <span className="text-[10px] text-gray-400 block">招商代理/合作伙伴</span>
-                <span className="font-bold text-gray-900 text-xs block mt-0.5">
+              <div className="bg-white p-2.5 rounded-xl border border-gray-200 flex items-center justify-between">
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">招商代理/伙伴:</span>
+                <span className="font-bold text-gray-900 text-xs truncate max-w-[160px]">
                   {store.partnerName || '(无招商BD)'}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Hardware & Settlement Info */}
+          {/* 5. Hardware & Settlement Information */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-            <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-              <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+            <div className="p-3 sm:p-3.5 bg-gray-50 rounded-2xl border border-gray-200/90 space-y-2">
+              <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5 whitespace-nowrap">
                 <Speaker className="w-4 h-4 text-blue-600" />
                 硬件设备配置
               </h4>
-              <div className="space-y-1 text-[11px] text-gray-600">
-                <div className="flex justify-between">
-                  <span>主控音箱SN号:</span>
-                  <span className="font-mono font-bold text-gray-900">{store.speakerSn}</span>
+              <div className="space-y-1.5 text-[11px] text-gray-600">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">主控音箱SN号:</span>
+                  <span className="font-mono font-bold text-gray-900 whitespace-nowrap">{store.speakerSn}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>桌牌音箱发放:</span>
-                  <span className="font-bold text-orange-600">{store.deviceCount} 套</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">桌牌音箱发放:</span>
+                  <span className="font-bold text-orange-600 whitespace-nowrap">{store.deviceCount} 套</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>扫码点餐台卡:</span>
-                  <span>{store.qrCodeStands} 张</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">扫码点餐台卡:</span>
+                  <span className="font-medium text-gray-800 whitespace-nowrap">{store.qrCodeStands} 张</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>云打印机:</span>
-                  <span>{store.printerCount} 台</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">云打印机:</span>
+                  <span className="font-medium text-gray-800 whitespace-nowrap">{store.printerCount} 台</span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-              <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
+            <div className="p-3 sm:p-3.5 bg-gray-50 rounded-2xl border border-gray-200/90 space-y-2">
+              <h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5 whitespace-nowrap">
                 <CreditCard className="w-4 h-4 text-purple-600" />
                 资质与打款结算
               </h4>
-              <div className="space-y-1 text-[11px] text-gray-600">
-                <div className="flex justify-between">
-                  <span>统一信用代码:</span>
-                  <span className="font-mono text-gray-800">{store.licenseNumber}</span>
+              <div className="space-y-1.5 text-[11px] text-gray-600">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">统一信用代码:</span>
+                  <span className="font-mono text-gray-800 text-[10px] truncate max-w-[150px] whitespace-nowrap">{store.licenseNumber}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>结算通道:</span>
-                  <span className="font-bold text-gray-900">{store.settlementType}</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">结算通道:</span>
+                  <span className="font-bold text-gray-900 whitespace-nowrap">{store.settlementType}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>结算账号:</span>
-                  <span className="font-mono text-gray-800">{store.settlementAccount}</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">结算账号:</span>
+                  <span className="font-mono text-gray-800 break-all text-[10px]">{store.settlementAccount}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>店长联系:</span>
-                  <span>{store.contactName} ({store.phone})</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500 whitespace-nowrap">店长联系:</span>
+                  <span className="font-medium text-gray-800 whitespace-nowrap">{store.contactName} ({store.phone})</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Footer actions */}
-        <div className="flex items-center justify-between pt-3 mt-2 border-t border-gray-100">
+        {/* Pinned Footer Actions */}
+        <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-gray-100 bg-white flex items-center justify-between gap-2 shrink-0">
           <div>
             {onOpenDelete && (
               <button
@@ -392,36 +434,51 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                   onClose();
                   onOpenDelete(store);
                 }}
-                className="px-3.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                className="px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
-                解绑/注销门店 (需平台审批)
+                解绑门店
               </button>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
-          >
-            关闭详情
-          </button>
+          <div className="flex items-center gap-2">
+            {onOpenSplitConfig && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenSplitConfig(store);
+                }}
+                className="px-3.5 py-2 text-xs font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+              >
+                分润设置
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            >
+              关闭
+            </button>
+          </div>
         </div>
 
         {/* Image Preview Modal */}
         {previewImage && (
           <div
-            className="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4"
+            className="fixed inset-0 z-60 bg-black/85 flex items-center justify-center p-4 animate-in fade-in"
             onClick={() => setPreviewImage(null)}
           >
-            <div className="relative max-w-2xl max-h-[85vh]">
+            <div className="relative max-w-xl max-h-[85vh] w-full" onClick={e => e.stopPropagation()}>
               <img
                 src={previewImage}
-                alt="预览"
-                className="max-w-full max-h-[85vh] object-contain rounded-xl"
+                alt="资质照片预览"
+                className="max-w-full max-h-[80vh] mx-auto object-contain rounded-2xl shadow-2xl border border-white/20"
               />
               <button
+                type="button"
                 onClick={() => setPreviewImage(null)}
-                className="absolute top-2 right-2 bg-black/60 text-white p-2 rounded-full hover:bg-black"
+                className="absolute top-2 right-2 bg-black/70 hover:bg-black text-white p-2 rounded-full cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>

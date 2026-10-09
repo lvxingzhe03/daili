@@ -526,9 +526,18 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900 text-sm sm:text-base">开设下级代理 / 招商合伙人</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-bold text-gray-900 text-sm sm:text-base">开设下级代理 / 招商合伙人</h3>
+                <span className={`text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                  activeStep === 1
+                    ? 'bg-orange-50 text-orange-700 border-orange-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                }`}>
+                  {activeStep === 1 ? '第 1 步/共 2 步：代理主体与层级' : '第 2 步/共 2 步：登录账号与权限'}
+                </span>
+              </div>
               <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5 line-clamp-1">
-                支持向下开设各级代理商并统一分配登录账号及负责区域
+                必须依次完整完成两步：先填写主体层级，再配置登录账号与权限，方可开设成功
               </p>
             </div>
           </div>
@@ -1413,15 +1422,20 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
           )}
 
           {/* Modal Footer Controls */}
-          <div className="flex items-center justify-between pt-3 border-t border-gray-200 shrink-0">
-            <div>
-              {activeStep > 1 && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-gray-200 shrink-0">
+            <div className="flex items-center gap-2">
+              {activeStep === 1 ? (
+                <div className="text-[11px] text-gray-500 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0 animate-pulse" />
+                  <span>第1步填写后需点击下一步配置账号，必须完成第2步才算成功添加</span>
+                </div>
+              ) : (
                 <button
                   type="button"
                   onClick={() => setActiveStep(1)}
                   className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-300 transition-colors cursor-pointer"
                 >
-                  上一步
+                  上一步 (修改主体与层级)
                 </button>
               )}
             </div>
@@ -1441,7 +1455,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   onClick={handleNextStep}
                   className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>下一步：登录账号与权限</span>
+                  <span>下一步：登录账号与权限 (2/2)</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               ) : (
@@ -1450,7 +1464,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   className="px-4 sm:px-6 py-1.5 sm:py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>确认开设下级代理</span>
+                  <span>确认开设下级代理 (完成创建)</span>
                 </button>
               )}
             </div>
