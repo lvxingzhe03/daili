@@ -19,6 +19,7 @@ import {
   LevelRuleConfig,
   FeePaymentStatus,
   DeficitSplitPolicy,
+  SubAccountPermissionPreset,
 } from '../types';
 import {
   initialAccounts,
@@ -31,7 +32,14 @@ import {
 } from '../data/mockData';
 import { INITIAL_MENU_TREE } from '../data/defaultMenuTree';
 import { INITIAL_LEVEL_RULE_CONFIGS, getDefaultAgentPolicy } from '../data/agentPolicyData';
-import { getAccessibleSubAccounts, getAccessibleStores, hasUserPermission, generatePCodeId, generateStoreMCodeId } from '../utils/permissionUtils';
+import {
+  getAccessibleSubAccounts,
+  getAccessibleStores,
+  hasUserPermission,
+  generatePCodeId,
+  generateStoreMCodeId,
+  DEFAULT_SUB_ACCOUNT_PRESETS,
+} from '../utils/permissionUtils';
 
 interface AppContextType {
   currentUser: UserAccount;
@@ -154,6 +162,14 @@ interface AppContextType {
     paymentStatus?: FeePaymentStatus
   ) => AgentPolicyConfig;
 
+  // Sub-Account Permission Presets (系统设置 - 子账号权限预设管理)
+  subAccountPresets: SubAccountPermissionPreset[];
+  setSubAccountPresets: React.Dispatch<React.SetStateAction<SubAccountPermissionPreset[]>>;
+  addPermissionPreset: (preset: Omit<SubAccountPermissionPreset, 'id'>) => void;
+  updatePermissionPreset: (id: string, updates: Partial<SubAccountPermissionPreset>) => void;
+  deletePermissionPreset: (id: string) => void;
+  resetPermissionPresets: () => void;
+
   // Filtered lists for current user view
   accessibleSubAccounts: UserAccount[];
   accessibleStores: StoreMerchant[];
@@ -245,6 +261,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resetLevelConfigs = () => {
     setLevelConfigs(INITIAL_LEVEL_RULE_CONFIGS);
+  };
+
+  // Sub-Account Permission Presets (系统设置 - 子账号权限预设管理)
+  const [subAccountPresets, setSubAccountPresets] = useState<SubAccountPermissionPreset[]>(() => {
+    try {
+      const saved = localStorage.getItem('pjl_sub_account_presets_v1');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to parse cached sub account presets:', e);
+    }
+    return DEFAULT_SUB_ACCOUNT_PRESETS;
+  });
+
+  // Sync sub-account presets to local storage
+  useEffect(() => {
+    try {
+      localStorage.setItem('pjl_sub_account_presets_v1', JSON.stringify(subAccountPresets));
+    } catch (e) {
+      console.error('Failed to save sub account presets:', e);
+    }
+  }, [subAccountPresets]);
+
+  const addPermissionPreset = (preset: Omit<SubAccountPermissionPreset, 'id'>) => {
+    const newId = `preset_custom_${Date.now()}`;
+    const newPreset: SubAccountPermissionPreset = {
+      ...preset,
+      id: newId,
+      isBuiltin: false,
+    };
+    setSubAccountPresets(prev => [...prev, newPreset]);
+  };
+
+  const updatePermissionPreset = (id: string, updates: Partial<SubAccountPermissionPreset>) => {
+    setSubAccountPresets(prev =>
+      prev.map(p => (p.id === id ? { ...p, ...updates } : p))
+    );
+  };
+
+  const deletePermissionPreset = (id: string) => {
+    setSubAccountPresets(prev => prev.filter(p => p.id !== id));
+  };
+
+  const resetPermissionPresets = () => {
+    setSubAccountPresets(DEFAULT_SUB_ACCOUNT_PRESETS);
   };
 
   const getAgentPolicyDefault = (
@@ -1331,6 +1393,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addLevelRuleConfig,
         removeLevelRuleConfig,
         resetLevelConfigs,
+        subAccountPresets,
+        setSubAccountPresets,
+        addPermissionPreset,
+        updatePermissionPreset,
+        deletePermissionPreset,
+        resetPermissionPresets,
         getAgentPolicyDefault,
         accessibleSubAccounts,
         accessibleStores,

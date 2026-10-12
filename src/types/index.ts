@@ -156,6 +156,15 @@ export interface PermissionDefinition {
   category: 'store' | 'agent' | 'finance' | 'hardware' | 'security';
 }
 
+// 子账号权限预设模板 (系统设置 - 子账号权限预设管理)
+export interface SubAccountPermissionPreset {
+  id: string;
+  name: string;
+  desc: string;
+  permissions: PermissionKey[];
+  isBuiltin?: boolean;
+}
+
 // 费用缴纳状态: 待交 / 已交
 export type FeePaymentStatus = 'PENDING' | 'PAID';
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant, StoreBeneficiarySplit, UserRole, OrderScopeType, DeficitSplitPolicy } from '../../types';
 import { defaultStoreBeneficiaries } from '../../data/mockData';
+import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
 import {
   X,
   Sliders,
@@ -1516,7 +1517,15 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
             <div className="p-4 sm:p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
               <div className="flex items-center gap-2 p-2.5 bg-purple-50/70 border border-purple-200/80 rounded-xl text-purple-900">
                 <AlertCircle className="w-4 h-4 text-purple-600 shrink-0" />
-                <span className="text-xs font-bold whitespace-nowrap">当平台毛收入低于分账总额时：</span>
+                <span className="text-xs font-bold whitespace-nowrap">
+                  当
+                  <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_GROSS_REVENUE}>
+                    <span className="text-purple-950">
+                      平台毛收入
+                    </span>
+                  </UiTooltip>
+                  低于分账总额时：
+                </span>
               </div>
 
               <div className="space-y-2">

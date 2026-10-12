@@ -51,7 +51,8 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
     addOperatorAccount,
     deleteOperatorAccount,
     toggleAccountStatus,
-    switchUser
+    switchUser,
+    subAccountPresets,
   } = useApp();
 
   // Tab View: 'LIST' (账号列表), 'ADD_NEW' (新加账号), 'EDIT_ACCOUNT' (编辑账号)
@@ -104,13 +105,13 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
       setNewRoleName('业务运营专员');
       // Default permissions for new sub-operator
       const assignable = getAssignablePermissionsForUser(currentUser);
-      const defaultPerms = PERMISSION_PRESETS.find(p => p.id === 'preset_operation')?.permissions || [];
+      const defaultPerms = subAccountPresets[0]?.permissions || [];
       const validPerms = defaultPerms.filter(k =>
         currentUser.role === 'HEADQUARTERS' || assignable.some(a => a.key === k)
       );
       setNewPermissions(validPerms);
     }
-  }, [targetAccount, isOpen, currentUser]);
+  }, [targetAccount, isOpen, currentUser, subAccountPresets]);
 
   // Load editing account data
   const startEditAccount = (acc: UserAccount) => {
@@ -161,7 +162,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
 
   // Apply preset to edit
   const handleApplyPresetEdit = (presetId: string) => {
-    const preset = PERMISSION_PRESETS.find(p => p.id === presetId);
+    const preset = subAccountPresets.find(p => p.id === presetId);
     if (!preset) return;
     if (currentUser.role === 'HEADQUARTERS') {
       setEditPermissions([...preset.permissions]);
@@ -172,7 +173,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
 
   // Apply preset to new
   const handleApplyPresetNew = (presetId: string) => {
-    const preset = PERMISSION_PRESETS.find(p => p.id === presetId);
+    const preset = subAccountPresets.find(p => p.id === presetId);
     if (!preset) return;
     if (currentUser.role === 'HEADQUARTERS') {
       setNewPermissions([...preset.permissions]);
@@ -679,7 +680,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {PERMISSION_PRESETS.map(preset => (
+                  {subAccountPresets.map(preset => (
                     <button
                       key={preset.id}
                       type="button"
@@ -971,7 +972,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {PERMISSION_PRESETS.map(preset => (
+                  {subAccountPresets.map(preset => (
                     <button
                       key={preset.id}
                       type="button"

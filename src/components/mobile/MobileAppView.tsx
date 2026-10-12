@@ -11,6 +11,7 @@ import { AddOperatorModal } from '../modals/AddOperatorModal';
 import { AccountPermissionModal } from '../modals/AccountPermissionModal';
 import { HolographicSplitRouteDrawer } from '../pc/HolographicSplitRouteDrawer';
 import { ExportSettlementModal } from '../modals/ExportSettlementModal';
+import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
 import { MobileSystemSettingsView } from './MobileSystemSettingsView';
 import { MobilePlatformAuditView } from './MobilePlatformAuditView';
 import { MobileStoresView } from './MobileStoresView';
@@ -816,9 +817,11 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                                 const platformGrossRevenue = Math.max(0, +(order.orderAmount - order.storePayoutAmount - totalAgentSplit - entryFee).toFixed(2));
                                 return (
                                   <>
-                                    <span className="text-[10px] text-orange-600 font-bold block whitespace-nowrap">
-                                      平台毛收入
-                                    </span>
+                                    <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_GROSS_REVENUE}>
+                                      <span className="text-[10px] text-orange-600 font-bold block whitespace-nowrap">
+                                        平台毛收入
+                                      </span>
+                                    </UiTooltip>
                                     <div className="font-mono font-black text-sm text-orange-600 whitespace-nowrap">
                                       ¥{platformGrossRevenue.toFixed(2)}
                                     </div>

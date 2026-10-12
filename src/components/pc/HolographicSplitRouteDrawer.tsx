@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { SplitOrderRecord } from '../../types';
 import { formatAgentId } from '../../utils/permissionUtils';
+import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
 import {
   X,
   RotateCcw,
@@ -561,17 +562,21 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
               <div className="rounded-2xl border border-blue-300 bg-white p-4 space-y-2 shadow-2xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-xs sm:text-sm font-bold text-orange-600">
-                    平台毛收入
-                  </span>
+                  <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_GROSS_REVENUE}>
+                    <span className="text-xs sm:text-sm font-bold text-orange-600">
+                      平台毛收入
+                    </span>
+                  </UiTooltip>
                   <span className="text-base sm:text-lg font-bold text-orange-600 font-mono tracking-tight">
                     ¥ {platformGrossRevenue.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between pt-0.5">
-                  <span className="text-xs sm:text-sm font-bold text-emerald-600">
-                    平台实际净存入
-                  </span>
+                  <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_NET_DEPOSIT}>
+                    <span className="text-xs sm:text-sm font-bold text-emerald-600">
+                      平台实际净存入
+                    </span>
+                  </UiTooltip>
                   <span className="text-base sm:text-lg font-bold text-emerald-600 font-mono tracking-tight">
                     + ¥ {platformNetDeposit.toFixed(2)}
                   </span>

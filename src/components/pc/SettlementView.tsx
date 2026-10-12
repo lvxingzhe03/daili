@@ -4,6 +4,7 @@ import { HolographicSplitRouteDrawer } from './HolographicSplitRouteDrawer';
 import { ExportSettlementModal } from '../modals/ExportSettlementModal';
 import { exportSplitOrdersToExcel } from '../../utils/exportExcel';
 import { getAccessibleStores } from '../../utils/permissionUtils';
+import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
 import {
   Wallet,
   DollarSign,
@@ -462,9 +463,17 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                 </span>
               </h3>
               <p className="text-[11px] text-gray-400 mt-0.5">
-                {isHQ
-                  ? '包含平台毛收入及下属一级代理商、二级代理商、普通代理、个人创业者的全链路拆账 · 点击行可查看资金分账全息路由'
-                  : `展示当前【${currentUser.levelName}】分账所得及所辖下级代理与终端门店的分账金额明细`}
+                {isHQ ? (
+                  <span>
+                    包含
+                    <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_GROSS_REVENUE}>
+                      <span className="font-semibold text-gray-700">平台毛收入</span>
+                    </UiTooltip>
+                    及下属一级代理商、二级代理商、普通代理、个人创业者的全链路拆账 · 点击行可查看资金分账全息路由
+                  </span>
+                ) : (
+                  `展示当前【${currentUser.levelName}】分账所得及所辖下级代理与终端门店的分账金额明细`
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -657,7 +666,9 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                     <th className="py-3 px-3 whitespace-nowrap">就餐门店</th>
                     <th className="py-3 px-3 whitespace-nowrap">订单总额 (GMV)</th>
                     <th className="py-3 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap">
-                      平台毛收入
+                      <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_GROSS_REVENUE} position="bottom">
+                        <span>平台毛收入</span>
+                      </UiTooltip>
                     </th>
                     <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">一级代理 (城市代理商)</th>
                     <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">二级代理 (区域代理商)</th>

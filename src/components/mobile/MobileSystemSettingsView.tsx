@@ -11,6 +11,7 @@ import {
   INITIAL_LEVEL_RULE_CONFIGS,
   PLATFORM_REFERRAL_INCENTIVES,
 } from '../../data/agentPolicyData';
+import { SubAccountPresetManager } from '../pc/SubAccountPresetManager';
 import {
   Shield,
   Building,
@@ -91,8 +92,8 @@ export const MobileSystemSettingsView: React.FC = () => {
 
   const isPlatformAdmin = currentUser.role === 'HEADQUARTERS';
 
-  // Sub tab: RULES vs CUSTOM_MENU
-  const [subTab, setSubTab] = useState<'RULES' | 'CUSTOM_MENU'>('RULES');
+  // Sub tab: RULES vs CUSTOM_MENU vs SUB_ACCOUNT_PRESETS
+  const [subTab, setSubTab] = useState<'RULES' | 'CUSTOM_MENU' | 'SUB_ACCOUNT_PRESETS'>('RULES');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -381,27 +382,37 @@ export const MobileSystemSettingsView: React.FC = () => {
         </div>
       )}
 
-      {/* Segmented Controller: RULES vs CUSTOM_MENU */}
-      <div className="w-full grid grid-cols-2 gap-1 bg-gray-200/90 p-1 rounded-xl text-xs font-bold">
+      {/* Segmented Controller: RULES vs CUSTOM_MENU vs SUB_ACCOUNT_PRESETS */}
+      <div className="w-full grid grid-cols-3 gap-1 bg-gray-200/90 p-1 rounded-xl text-xs font-bold">
         <button
           type="button"
           onClick={() => setSubTab('RULES')}
-          className={`py-1.5 rounded-lg text-center transition-all flex items-center justify-center gap-1.5 ${
+          className={`py-1.5 rounded-lg text-center transition-all flex items-center justify-center gap-1 ${
             subTab === 'RULES' ? 'bg-white text-orange-600 shadow-2xs' : 'text-gray-600'
           }`}
         >
-          <Sliders className="w-3.5 h-3.5" />
-          <span>代理商层级与规则</span>
+          <Sliders className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">代理商层级</span>
         </button>
         <button
           type="button"
           onClick={() => setSubTab('CUSTOM_MENU')}
-          className={`py-1.5 rounded-lg text-center transition-all flex items-center justify-center gap-1.5 ${
+          className={`py-1.5 rounded-lg text-center transition-all flex items-center justify-center gap-1 ${
             subTab === 'CUSTOM_MENU' ? 'bg-white text-orange-600 shadow-2xs' : 'text-gray-600'
           }`}
         >
-          <FolderTree className="w-3.5 h-3.5" />
-          <span>后台树形自定义菜单</span>
+          <FolderTree className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">自定义菜单</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('SUB_ACCOUNT_PRESETS')}
+          className={`py-1.5 rounded-lg text-center transition-all flex items-center justify-center gap-1 ${
+            subTab === 'SUB_ACCOUNT_PRESETS' ? 'bg-white text-orange-600 shadow-2xs' : 'text-gray-600'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">子账号预设</span>
         </button>
       </div>
 
@@ -971,6 +982,13 @@ export const MobileSystemSettingsView: React.FC = () => {
             })}
           </div>
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECTION 3: 子账号权限预设管理 */}
+      {/* ========================================================================= */}
+      {subTab === 'SUB_ACCOUNT_PRESETS' && (
+        <SubAccountPresetManager />
       )}
 
       {/* ========================================================================= */}

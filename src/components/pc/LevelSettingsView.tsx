@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomMenuTreeView } from './CustomMenuTreeView';
+import { SubAccountPresetManager } from './SubAccountPresetManager';
 import {
   LevelRuleConfig,
   CityTier,
@@ -41,7 +42,7 @@ export const LevelSettingsView: React.FC = () => {
   } = useApp();
 
   const isPlatformAdmin = currentUser.role === 'HEADQUARTERS';
-  const [activeTab, setActiveTab] = useState<'RULES' | 'CUSTOM_MENU'>('RULES');
+  const [activeTab, setActiveTab] = useState<'RULES' | 'CUSTOM_MENU' | 'SUB_ACCOUNT_PRESETS'>('RULES');
 
   const [savedMessage, setSavedMessage] = useState(false);
   const [toastText, setToastText] = useState('层级与政策规则已成功保存并实时同步生效！');
@@ -317,6 +318,17 @@ export const LevelSettingsView: React.FC = () => {
           >
             后台树形自定义菜单
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('SUB_ACCOUNT_PRESETS')}
+            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === 'SUB_ACCOUNT_PRESETS'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900'
+            }`}
+          >
+            子账号权限预设管理
+          </button>
         </div>
       </div>
 
@@ -332,6 +344,9 @@ export const LevelSettingsView: React.FC = () => {
           </span>
         </div>
       )}
+
+      {/* Tab Content: SUB ACCOUNT PRESETS */}
+      {activeTab === 'SUB_ACCOUNT_PRESETS' && <SubAccountPresetManager />}
 
       {/* Tab Content: CUSTOM MENU */}
       {activeTab === 'CUSTOM_MENU' && <CustomMenuTreeView />}

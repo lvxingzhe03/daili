@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { PCNavTab } from './Sidebar';
+import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
 import {
   Wallet,
   TrendingUp,
@@ -14,7 +15,8 @@ import {
   ShieldCheck,
   Percent,
   Clock,
-  ArrowDownRight
+  ArrowDownRight,
+  HelpCircle
 } from 'lucide-react';
 import {
   AreaChart,
@@ -111,7 +113,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Card 1: Balance */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500">可提现账户余额</span>
+            <UiTooltip content={TOOLTIP_TEXTS.BALANCE}>
+              <span className="text-xs font-semibold text-gray-500">可提现账户余额</span>
+            </UiTooltip>
             <div className="p-2 bg-orange-50 text-orange-600 rounded-xl">
               <Wallet className="w-4 h-4" />
             </div>
@@ -132,7 +136,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Card 2: Monthly GMV */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500">本月团队流水 (GMV)</span>
+            <UiTooltip content={TOOLTIP_TEXTS.MONTH_GMV}>
+              <span className="text-xs font-semibold text-gray-500">本月团队流水 (GMV)</span>
+            </UiTooltip>
             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -153,7 +159,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Card 3: Stores & Devices */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500">入驻商户与智能音箱</span>
+            <UiTooltip content={TOOLTIP_TEXTS.STORES_DEVICES}>
+              <span className="text-xs font-semibold text-gray-500">入驻商户与智能音箱</span>
+            </UiTooltip>
             <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
               <Speaker className="w-4 h-4" />
             </div>
@@ -180,7 +188,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Card 4: Sub Agents */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500">下级渠道与招商网络</span>
+            <UiTooltip content={TOOLTIP_TEXTS.SUB_AGENTS}>
+              <span className="text-xs font-semibold text-gray-500">下级渠道与招商网络</span>
+            </UiTooltip>
             <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
               <Users className="w-4 h-4" />
             </div>
@@ -335,11 +345,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <th className="py-2.5 px-3 rounded-l-lg">支付号/分账时间</th>
                   <th className="py-2.5 px-3">就餐门店</th>
                   <th className="py-2.5 px-3">订单金额 (GMV)</th>
-                  <th
-                    className="py-2.5 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap"
-                    title="平台毛收入 = 订单金额 - 拨付：终端门店应结货款 - 代理分账总额"
-                  >
-                    平台毛收入
+                  <th className="py-2.5 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap">
+                    <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_GROSS_REVENUE} position="bottom">
+                      <span>平台毛收入</span>
+                    </UiTooltip>
                   </th>
                   <th className="py-2.5 px-3 text-gray-500 font-semibold">一级代理 (城市代理商)</th>
                   <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理 (区域代理商)</th>

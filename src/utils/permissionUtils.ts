@@ -1,4 +1,4 @@
-import { UserAccount, StoreMerchant, UserRole, PermissionKey, PermissionDefinition } from '../types';
+import { UserAccount, StoreMerchant, UserRole, PermissionKey, PermissionDefinition, SubAccountPermissionPreset } from '../types';
 
 export const ALL_PERMISSIONS: PermissionDefinition[] = [
   // 门店管理权限
@@ -217,16 +217,12 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
 };
 
 // Preset templates for quick selection
-export const PERMISSION_PRESETS: {
-  id: string;
-  name: string;
-  desc: string;
-  permissions: PermissionKey[];
-}[] = [
+export const PERMISSION_PRESETS: SubAccountPermissionPreset[] = [
   {
     id: 'full_admin',
     name: '全功能总控管理员',
     desc: '拥有辖区内所有业务线、下级开拓、分润管理及账号分配完全权限',
+    isBuiltin: true,
     permissions: [
       'store:create',
       'store:edit',
@@ -248,6 +244,7 @@ export const PERMISSION_PRESETS: {
     id: 'bd_specialist',
     name: '招商拓店专员模板',
     desc: '专注于商户拓客入驻、资料录入、现场设备查看与拓店提成对账',
+    isBuiltin: true,
     permissions: [
       'store:create',
       'store:edit',
@@ -260,6 +257,7 @@ export const PERMISSION_PRESETS: {
     id: 'finance_officer',
     name: '财务与流水对账模板',
     desc: '专注于订单分账流水、提现核验、报表导出，无权更改下级与硬件',
+    isBuiltin: true,
     permissions: [
       'finance:view_orders',
       'finance:export_data',
@@ -271,6 +269,7 @@ export const PERMISSION_PRESETS: {
     id: 'hardware_ops',
     name: '门店运维与硬件调配模板',
     desc: '专注于智能桌牌音箱发放、云打印机调试与商户基本信息维护',
+    isBuiltin: true,
     permissions: [
       'store:edit',
       'device:allocate',
@@ -279,6 +278,8 @@ export const PERMISSION_PRESETS: {
     ],
   },
 ];
+
+export const DEFAULT_SUB_ACCOUNT_PRESETS = PERMISSION_PRESETS;
 
 // Helper: Check if account has a specific permission
 export function hasUserPermission(account: UserAccount, key: PermissionKey): boolean {
