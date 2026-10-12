@@ -43,7 +43,9 @@ const MainLayout: React.FC = () => {
   };
 
   const handleOpenAddAgent = (parent?: UserAccount) => {
-    setPresetParentForAgent(parent);
+    // 若未显式传入指定上级，且当前视角为非总部代理（如二级代理/一级代理），自动将当前代理商作为直属上级
+    const effectiveParent = parent || (currentUser.role !== 'HEADQUARTERS' ? currentUser : undefined);
+    setPresetParentForAgent(effectiveParent);
     setIsAddAgentOpen(true);
   };
 

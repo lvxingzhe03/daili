@@ -463,7 +463,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
               </h3>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {isHQ
-                  ? '包含平台毛收入及下属一级代理商、二级代理商、招商代理、合作伙伴的全链路拆账 · 点击行可查看资金分账全息路由'
+                  ? '包含平台毛收入及下属一级代理商、二级代理商、普通代理、个人创业者的全链路拆账 · 点击行可查看资金分账全息路由'
                   : `展示当前【${currentUser.levelName}】分账所得及所辖下级代理与终端门店的分账金额明细`}
               </p>
             </div>
@@ -659,10 +659,10 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                     <th className="py-3 px-3 text-orange-600 font-bold bg-orange-50/70 border-x border-orange-100 whitespace-nowrap">
                       平台毛收入
                     </th>
-                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">一级代理商 (城市合伙人)</th>
-                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">二级代理商 (区域服务商)</th>
-                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">招商代理 (专业拓店合伙人)</th>
-                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">合作伙伴 (渠道BD/转介绍)</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">一级代理 (城市代理商)</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">二级代理 (区域代理商)</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">普通代理 (专业拓店合伙人)</th>
+                    <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">个人创业者 (BD)</th>
                     <th className="py-3 px-4 text-gray-500 font-semibold whitespace-nowrap">终端门店</th>
                     <th className="py-3 px-3 whitespace-nowrap">结算状态</th>
                     <th className="py-3 px-3 text-center whitespace-nowrap">操作</th>
@@ -680,17 +680,17 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                     {/* 下级各层级代理分账金额 (统一为灰色) */}
                     {currentUser.role === 'LEVEL_1' && (
                       <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">
-                        二级代理商 (区域服务商)
+                        二级代理 (区域代理商)
                       </th>
                     )}
                     {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
                       <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">
-                        招商代理 (专业拓店合伙人)
+                        普通代理 (专业拓店合伙人)
                       </th>
                     )}
                     {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2' || currentUser.role === 'INVESTMENT_AGENT') && (
                       <th className="py-3 px-3 text-gray-500 font-semibold whitespace-nowrap">
-                        合作伙伴 (渠道BD/转介绍)
+                        个人创业者 (BD)
                       </th>
                     )}
 
@@ -773,19 +773,19 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                                 </td>
                               );
                             })()}
-                            {/* 一级代理商 (城市合伙人) - 灰色 */}
+                            {/* 一级代理 (城市代理商) - 灰色 */}
                             <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                               ¥{order.level1Amount.toFixed(2)}
                             </td>
-                            {/* 二级代理商 (区域服务商) - 灰色 */}
+                            {/* 二级代理 (区域代理商) - 灰色 */}
                             <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                               ¥{order.level2Amount.toFixed(2)}
                             </td>
-                            {/* 招商代理 (专业拓店合伙人) - 灰色 */}
+                            {/* 普通代理 (专业拓店合伙人) - 灰色 */}
                             <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                               ¥{order.partnerAmount.toFixed(2)}
                             </td>
-                            {/* 合作伙伴 (渠道BD/转介绍) - 灰色 */}
+                            {/* 个人创业者 (BD) - 灰色 */}
                             <td className="py-3.5 px-3 font-mono text-gray-500 font-medium whitespace-nowrap">
                               ¥{(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
                             </td>

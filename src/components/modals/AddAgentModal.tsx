@@ -338,13 +338,13 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     const defaults = ROLE_DEFAULT_PERMISSIONS[role] || [];
     setSelectedPermissions(defaults);
     if (role === 'LEVEL_1') {
-      setOperatorRoleName('城市合伙人总法人');
+      setOperatorRoleName('一级代理主要负责人');
     } else if (role === 'LEVEL_2') {
-      setOperatorRoleName('区域服务商负责人');
+      setOperatorRoleName('二级代理主要负责人');
     } else if (role === 'INVESTMENT_AGENT') {
-      setOperatorRoleName('招商拓店专员');
+      setOperatorRoleName('普通代理拓店负责人');
     } else if (role === 'PARTNER') {
-      setOperatorRoleName('渠道合作合伙人');
+      setOperatorRoleName('个人创业者 (BD)');
     }
   }, [role]);
 
@@ -365,30 +365,49 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     setDepositAmount(nextPolicy.depositAmount);
 
     if (isHQ) {
-      if (presetParent && (
-        (newRole === 'LEVEL_1' && presetParent.role === 'HEADQUARTERS') ||
-        (newRole === 'LEVEL_2' && presetParent.role === 'LEVEL_1') ||
-        (newRole === 'INVESTMENT_AGENT' && presetParent.role === 'LEVEL_2') ||
-        (newRole === 'PARTNER' && (presetParent.role === 'INVESTMENT_AGENT' || presetParent.role === 'LEVEL_2'))
-      )) {
-        setParentId(presetParent.id);
+      if (presetParent) {
+        // 如果是从某一层级卡片上点击开设下级（如二级代理商）：
+        // 当新角色为普通代理或个人创业者时，必须直接隶属该二级代理商！
+        if (presetParent.role === 'LEVEL_2' && (newRole === 'INVESTMENT_AGENT' || newRole === 'PARTNER')) {
+          setParentId(presetParent.id);
+        } else if (presetParent.role === 'LEVEL_1' && (newRole === 'LEVEL_2' || newRole === 'INVESTMENT_AGENT' || newRole === 'PARTNER')) {
+          setParentId(presetParent.id);
+        } else {
+          setParentId(presetParent.id);
+        }
       } else {
-        // 用户需求 1：平台总部的账号下，平台在“开设下级”时，隶属上一级这里，默认还是“拼就乐平台总部”，在选择层级类型里面“二级/招商/合伙”时，下面隶属上一级默认还是“拼就乐平台总部”，当然也可以选择其他层级
-        setParentId('usr_hq_admin');
+        // 未指定预设上级（如点击顶部快捷开设下级）：
+        const currentParent = accounts.find(a => a.id === parentId);
+        // 若当前选定的上级是二级代理，且新开设为普通代理或个人创业者，继续保留该二级代理为直属上级！
+        if (currentParent && currentParent.role === 'LEVEL_2' && (newRole === 'INVESTMENT_AGENT' || newRole === 'PARTNER')) {
+          // 保持当前选定的二级代理商不变
+        } else if (newRole === 'INVESTMENT_AGENT' || newRole === 'PARTNER') {
+          // 普通代理/个人创业者默认直接隶属于二级代理商
+          const firstL2 = accounts.find(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR');
+          setParentId(firstL2 ? firstL2.id : 'usr_hq_admin');
+        } else if (newRole === 'LEVEL_2') {
+          const firstL1 = accounts.find(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR');
+          setParentId(firstL1 ? firstL1.id : 'usr_hq_admin');
+        } else {
+          setParentId('usr_hq_admin');
+        }
       }
+    } else {
+      // 非总部代理商角色（如二级代理视角）：开设下级一律直接隶属当前二级代理商
+      setParentId(currentUser.id);
     }
   };
 
   const getLevelName = (r: UserRole): string => {
     switch (r) {
       case 'LEVEL_1':
-        return '一级城市合伙人';
+        return '一级代理 (城市代理商)';
       case 'LEVEL_2':
-        return '二级区域服务商';
+        return '二级代理 (区域代理商)';
       case 'INVESTMENT_AGENT':
-        return '招商拓店合伙人';
+        return '普通代理 (专业拓店合伙人)';
       case 'PARTNER':
-        return '渠道合作伙伴';
+        return '个人创业者 (BD)';
       default:
         return '代理商';
     }
@@ -418,6 +437,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     }
   };
 
+  // 第一步检查并切换到第二步（绝不在此关闭弹窗或创建账号）
   const handleNextStep = () => {
     if (!name.trim()) {
       setErrorMessage('请填写代理商名称 / 合作主体全称');
@@ -434,10 +454,13 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     setActiveStep(2);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // 用户需求 1：填写完第一步的“代理主体与层级”以后，一定要弹出填写第二步的“登录账号与权限”，一定要填写完整才算结束
-    if (activeStep === 1) {
+  // 第二步最终确认并创建账号（必须完成第2步才算添加完成）
+  const handleFinalSubmit = (e?: React.FormEvent) => {
+    if (e) {
+      e.preventDefault();
+    }
+    // 强制防误触：必须处于第2步才能创建，若在第1步则切换至第2步
+    if (activeStep !== 2) {
       handleNextStep();
       return;
     }
@@ -461,13 +484,22 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       return;
     }
 
+    // 确定直属上级ID与名称：
+    // 用户需求 2：选择“二级代理”身份开设下级（普通代理/个人创业者），加入的层级必须直接隶属“二级代理商”！
     let finalParentId: string = parentId;
     if (!isHQ) {
+      // 当前视角为二级代理等非总部身份，强制直接隶属于当前代理商
       finalParentId = currentUser.id;
     } else {
-      // 平台总部权限：如果没有选择特定上级，默认归属拼就乐平台总部；若选了特定上级则采用选定上级
-      if (!finalParentId) {
-        finalParentId = 'usr_hq_admin';
+      if (presetParent) {
+        finalParentId = presetParent.id;
+      } else if (!finalParentId) {
+        if (role === 'INVESTMENT_AGENT' || role === 'PARTNER') {
+          const l2Agent = accounts.find(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR');
+          finalParentId = l2Agent ? l2Agent.id : 'usr_hq_admin';
+        } else {
+          finalParentId = 'usr_hq_admin';
+        }
       }
     }
     const parentAcc = accounts.find(a => a.id === finalParentId);
@@ -488,7 +520,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       password: password.trim(),
       permissions: selectedPermissions,
       accountType: 'MAIN_AGENT',
-      operatorRoleName: operatorRoleName.trim() || '主要负责人',
+      operatorRoleName: operatorRoleName.trim() || (role === 'INVESTMENT_AGENT' ? '招商拓店专员' : role === 'PARTNER' ? '渠道合作专员' : '服务商负责人'),
       parentId: finalParentId,
       parentName: finalParentName,
       balance: 0,
@@ -503,8 +535,6 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       serviceFeeShareRate: 0.50,
       status: 'active',
       joinDate: new Date().toISOString().split('T')[0],
-      // Since Step 3 (Yinsheng onboarding) is removed from modal, status is NOT_SUBMITTED
-      // Requirement 3: Service provider status will show "不可分账" in red
       yinshengStatus: 'NOT_SUBMITTED',
     };
 
@@ -617,7 +647,18 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
         )}
 
         {/* Modal Form Content */}
-        <form ref={formContentRef} onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
+        <form
+          ref={formContentRef}
+          onSubmit={e => {
+            e.preventDefault();
+            if (activeStep === 1) {
+              handleNextStep();
+            } else {
+              handleFinalSubmit();
+            }
+          }}
+          className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs"
+        >
           {/* STEP 1: Basic Info & Hierarchy Role */}
           {activeStep === 1 && (
             <div className="space-y-4">
@@ -639,7 +680,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   )}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {/* 一级城市合伙人 */}
+                  {/* 一级城市代理商 */}
                   <button
                     type="button"
                     onClick={() => handleRoleChange('LEVEL_1')}
@@ -655,7 +696,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5">
                         <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('LEVEL_1') ? 'bg-gray-300 text-gray-600' : 'bg-orange-600 text-white'}`}>一级</span>
-                        <div className="text-xs font-bold text-gray-900">城市合伙人</div>
+                        <div className="text-xs font-bold text-gray-900">城市代理商</div>
                       </div>
                       {!allowedRoles.includes('LEVEL_1') ? (
                         <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
@@ -666,7 +707,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     <div className="text-[10px] mt-1 text-gray-500">地级市独家 · 可向下招商</div>
                   </button>
 
-                  {/* 二级区域服务商 */}
+                  {/* 二级区域代理商 */}
                   <button
                     type="button"
                     onClick={() => handleRoleChange('LEVEL_2')}
@@ -682,7 +723,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5">
                         <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('LEVEL_2') ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'}`}>二级</span>
-                        <div className="text-xs font-bold text-gray-900">区域服务商</div>
+                        <div className="text-xs font-bold text-gray-900">区域代理商</div>
                       </div>
                       {allowedRoles.includes('LEVEL_2') ? (
                         <span className="text-[9px] text-blue-700 bg-blue-100 px-1 rounded font-bold">可开设</span>
@@ -693,7 +734,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     <div className="text-[10px] mt-1 text-gray-500">区县级运营 · 硬件维护拓店</div>
                   </button>
 
-                  {/* 招商拓店专员 */}
+                  {/* 普通代理 (专业拓店合伙人) */}
                   <button
                     type="button"
                     onClick={() => handleRoleChange('INVESTMENT_AGENT')}
@@ -708,8 +749,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   >
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5">
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('INVESTMENT_AGENT') ? 'bg-gray-300 text-gray-600' : 'bg-rose-600 text-white'}`}>招商</span>
-                        <div className="text-xs font-bold text-gray-900">拓店专员</div>
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('INVESTMENT_AGENT') ? 'bg-gray-300 text-gray-600' : 'bg-rose-600 text-white'}`}>普通</span>
+                        <div className="text-xs font-bold text-gray-900">普通代理</div>
                       </div>
                       {allowedRoles.includes('INVESTMENT_AGENT') ? (
                         <span className="text-[9px] text-rose-700 bg-rose-100 px-1 rounded font-bold">可开设</span>
@@ -720,7 +761,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     <div className="text-[10px] mt-1 text-gray-500">专业拓店合伙人 · 流水提成</div>
                   </button>
 
-                  {/* 渠道合作伙伴 */}
+                  {/* 个人创业者 (BD) */}
                   <button
                     type="button"
                     onClick={() => handleRoleChange('PARTNER')}
@@ -735,8 +776,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   >
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5">
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('PARTNER') ? 'bg-gray-300 text-gray-600' : 'bg-purple-600 text-white'}`}>合伙</span>
-                        <div className="text-xs font-bold text-gray-900">渠道合作伙伴</div>
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('PARTNER') ? 'bg-gray-300 text-gray-600' : 'bg-purple-600 text-white'}`}>创客</span>
+                        <div className="text-xs font-bold text-gray-900">个人创业者 (BD)</div>
                       </div>
                       {allowedRoles.includes('PARTNER') ? (
                         <span className="text-[9px] text-purple-700 bg-purple-100 px-1 rounded font-bold">可开设</span>
@@ -744,7 +785,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
                       )}
                     </div>
-                    <div className="text-[10px] mt-1 text-gray-500">渠道BD/推荐人 · 持续分润</div>
+                    <div className="text-[10px] mt-1 text-gray-500">个人创业者(BD) · 持续分润</div>
                   </button>
                 </div>
               </div>
@@ -963,9 +1004,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           [平台总部] 拼就乐平台总部 (全国总控中心) - 默认直属
                         </option>
 
-                        {/* 如果开设二级代理商：除平台总部外，还可以选择归属现有一级代理商 */}
+                        {/* 如果开设二级代理：除平台总部外，还可以选择归属现有一级代理 */}
                         {role === 'LEVEL_2' && (
-                          <optgroup label="—— 或选择归属现有【一级代理商】 ——">
+                          <optgroup label="—— 归属现有【一级代理 (城市代理商)】 ——">
                             {accounts
                               .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
                               .map(a => (
@@ -976,10 +1017,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           </optgroup>
                         )}
 
-                        {/* 如果开设招商代理：除平台总部外，还可以选择归属现有一级或二级服务商 */}
+                        {/* 如果开设普通代理：除平台总部外，优先归属现有二级代理 */}
                         {role === 'INVESTMENT_AGENT' && (
                           <>
-                            <optgroup label="—— 或选择归属现有【二级服务商】 ——">
+                            <optgroup label="—— 推荐归属【二级代理 (区域代理商)】 ——">
                               {accounts
                                 .filter(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR')
                                 .map(a => (
@@ -988,7 +1029,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                                   </option>
                                 ))}
                             </optgroup>
-                            <optgroup label="—— 或选择归属现有【一级代理商】 ——">
+                            <optgroup label="—— 或选择归属现有【一级代理 (城市代理商)】 ——">
                               {accounts
                                 .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
                                 .map(a => (
@@ -1000,19 +1041,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           </>
                         )}
 
-                        {/* 如果开设合作伙伴：除平台总部外，还可以选择归属招商代理、二级或一级代理商 */}
+                        {/* 如果开设个人创业者：优先推荐直接隶属二级代理商 */}
                         {role === 'PARTNER' && (
                           <>
-                            <optgroup label="—— 或选择归属现有【招商代理】 ——">
-                              {accounts
-                                .filter(a => a.role === 'INVESTMENT_AGENT' && a.accountType !== 'SUB_OPERATOR')
-                                .map(a => (
-                                  <option key={a.id} value={a.id}>
-                                    [{a.levelName}] {a.name} ({a.region || '招商合伙人'})
-                                  </option>
-                                ))}
-                            </optgroup>
-                            <optgroup label="—— 或选择归属现有【二级服务商】 ——">
+                            <optgroup label="—— 推荐直接隶属【二级代理 (区域代理商)】 ——">
                               {accounts
                                 .filter(a => a.role === 'LEVEL_2' && a.accountType !== 'SUB_OPERATOR')
                                 .map(a => (
@@ -1021,7 +1053,16 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                                   </option>
                                 ))}
                             </optgroup>
-                            <optgroup label="—— 或选择归属现有【一级代理商】 ——">
+                            <optgroup label="—— 或选择归属现有【普通代理 (专业拓店合伙人)】 ——">
+                              {accounts
+                                .filter(a => a.role === 'INVESTMENT_AGENT' && a.accountType !== 'SUB_OPERATOR')
+                                .map(a => (
+                                  <option key={a.id} value={a.id}>
+                                    [{a.levelName}] {a.name} ({a.region || '招商合伙人'})
+                                  </option>
+                                ))}
+                            </optgroup>
+                            <optgroup label="—— 或选择归属现有【一级代理 (城市代理商)】 ——">
                               {accounts
                                 .filter(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR')
                                 .map(a => (
@@ -1130,7 +1171,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                             <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-                                  二级代理商
+                                  二级代理
                                 </span>
                                 <span className="font-bold text-gray-800">
                                   {accounts.find(a => a.role === 'LEVEL_2')?.name || '南山智联餐饮服务商 (现有二级代理)'}
@@ -1143,15 +1184,15 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                             </div>
                           </div>
 
-                          {/* 本次添加的二级代理商 (保持与现有二级代理商完全一样的左侧长短 pl-12 sm:pl-16 和蓝色主题，右侧平齐) */}
+                          {/* 本次添加的二级代理 (保持与现有二级代理完全一样的左侧长短 pl-12 sm:pl-16 和蓝色主题，右侧平齐) */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
                             <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-blue-500 bg-blue-50/40 ring-1 ring-blue-300 text-xs flex items-center justify-between shadow-xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-                                  二级代理商
+                                  二级代理
                                 </span>
-                                <span className="font-bold text-gray-900">{name || '新二级代理商名称'}</span>
+                                <span className="font-bold text-gray-900">{name || '新二级代理名称'}</span>
                                 <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
                                   本次添加新节点
                                 </span>
@@ -1162,13 +1203,13 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         </>
                       ) : role === 'INVESTMENT_AGENT' ? (
                         <>
-                          {/* 直属二级代理商 (上级) */}
+                          {/* 直属二级代理 (上级) */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
                             <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-                                  二级代理商
+                                  二级代理
                                 </span>
                                 <span className="font-bold text-gray-800">
                                   {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商 (直属二级)'}
@@ -1178,51 +1219,51 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                             </div>
                           </div>
 
-                          {/* 现有招商代理示例节点 (左侧缩进3级 pl-18 sm:pl-24，玫瑰红左边框，右侧平齐) */}
+                          {/* 现有普通代理示例节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
                             <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-rose-500 text-xs flex items-center justify-between shadow-2xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
-                                  招商代理
+                                  普通代理
                                 </span>
                                 <span className="font-bold text-gray-800">
-                                  {accounts.find(a => a.role === 'INVESTMENT_AGENT')?.name || '陈智勇 (现有招商代理)'}
+                                  {accounts.find(a => a.role === 'INVESTMENT_AGENT')?.name || '陈智勇 (现有普通代理)'}
                                 </span>
                                 <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
                                   现有同级节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400 font-mono">招商长短对齐</span>
+                              <span className="text-[10px] text-gray-400 font-mono">拓店长短对齐</span>
                             </div>
                           </div>
 
-                          {/* 本次添加的招商代理节点 (保持与现有招商代理完全一样的左侧长短 pl-18 sm:pl-24 和玫瑰红主题，右侧平齐) */}
+                          {/* 本次添加的普通代理节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
                             <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-rose-500 bg-rose-50/40 ring-1 ring-rose-300 text-xs flex items-center justify-between shadow-xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
-                                  招商代理
+                                  普通代理
                                 </span>
-                                <span className="font-bold text-gray-900">{name || '新招商合伙人主体'}</span>
+                                <span className="font-bold text-gray-900">{name || '新普通代理主体'}</span>
                                 <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
                                   本次添加新节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-rose-700 font-medium">保持现有三级同等树形 · 玫瑰红边框 · 右侧平齐</span>
+                              <span className="text-[10px] text-rose-700 font-medium">直属二级代理 · 玫瑰红边框 · 右侧平齐</span>
                             </div>
                           </div>
                         </>
                       ) : (
                         <>
-                          {/* 直属二级代理商 (上级) */}
+                          {/* 直属二级代理 (上级) */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
                             <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-                                  二级代理商
+                                  二级代理
                                 </span>
                                 <span className="font-bold text-gray-800">
                                   {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商 (直属二级)'}
@@ -1232,32 +1273,32 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                             </div>
                           </div>
 
-                          {/* 现有渠道伙伴示例节点 (左侧缩进3级 pl-18 sm:pl-24，紫色左边框，右侧平齐) */}
+                          {/* 现有个人创业者示例节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
                             <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-purple-500 text-xs flex items-center justify-between shadow-2xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
-                                  渠道伙伴
+                                  个人创业者
                                 </span>
                                 <span className="font-bold text-gray-800">
-                                  {accounts.find(a => a.role === 'PARTNER')?.name || '林联盟 (现有渠道伙伴)'}
+                                  {accounts.find(a => a.role === 'PARTNER')?.name || '林联盟 (现有个人创业者)'}
                                 </span>
                                 <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
                                   现有同级节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400 font-mono">伙伴长短对齐</span>
+                              <span className="text-[10px] text-gray-400 font-mono">创客长短对齐</span>
                             </div>
                           </div>
 
-                          {/* 本次添加的渠道伙伴节点 (保持与现有渠道伙伴完全一样的左侧长短 pl-18 sm:pl-24 和紫色主题，右侧平齐) */}
+                          {/* 本次添加的个人创业者节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
                             <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-purple-500 bg-purple-50/40 ring-1 ring-purple-300 text-xs flex items-center justify-between shadow-xs">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
-                                  渠道伙伴
+                                  个人创业者
                                 </span>
                                 <span className="font-bold text-gray-900">{name || '新渠道伙伴主体'}</span>
                                 <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
@@ -1326,6 +1367,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       required
                       value={username}
                       onChange={e => setUsername(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleFinalSubmit();
+                        }
+                      }}
                       placeholder="默认使用手机号后四位"
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none font-mono"
                     />
@@ -1350,6 +1397,12 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       required
                       value={password}
                       onChange={e => setPassword(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleFinalSubmit();
+                        }
+                      }}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none font-mono font-bold"
                     />
                   </div>
@@ -1452,6 +1505,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               {activeStep === 1 ? (
                 <button
                   type="button"
+                  key="step-1-next-btn"
                   onClick={handleNextStep}
                   className="px-4 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
@@ -1460,7 +1514,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                 </button>
               ) : (
                 <button
-                  type="submit"
+                  type="button"
+                  key="step-2-submit-btn"
+                  onClick={() => handleFinalSubmit()}
                   className="px-4 sm:px-6 py-1.5 sm:py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />

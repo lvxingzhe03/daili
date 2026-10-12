@@ -55,7 +55,7 @@ interface RoleDefaultPolicy {
 // 统一按照【代理与层级架构】中的标准业务套件与分润规则预设
 const ROLE_POLICIES: Record<RoleType, RoleDefaultPolicy> = {
   LEVEL_1: {
-    label: '一级代理商 (城市合伙人)',
+    label: '一级代理 (城市代理商)',
     shortLabel: '一级城市总代',
     badge: '独家城市运营',
     desc: '拥有地市全域招商拓店与分润特权，享高额保底分润及直购点位',
@@ -76,8 +76,8 @@ const ROLE_POLICIES: Record<RoleType, RoleDefaultPolicy> = {
     },
   },
   LEVEL_2: {
-    label: '二级代理商 (区域服务商)',
-    shortLabel: '二级区域服务商',
+    label: '二级代理 (区域代理商)',
+    shortLabel: '二级区域代理商',
     badge: '区县精细运营',
     desc: '深耕区县商圈落地服务，享有区域商户专属保底分润',
     dineIn: {
@@ -97,8 +97,8 @@ const ROLE_POLICIES: Record<RoleType, RoleDefaultPolicy> = {
     },
   },
   INVESTMENT_AGENT: {
-    label: '招商代理 (专业拓店合伙人)',
-    shortLabel: '金牌拓店合伙人',
+    label: '普通代理 (专业拓店合伙人)',
+    shortLabel: '专业拓店代理',
     badge: '新商户开拓',
     desc: '专注优质餐饮商户入驻签约，享持续稳定的单店点位收益',
     dineIn: {
@@ -118,8 +118,8 @@ const ROLE_POLICIES: Record<RoleType, RoleDefaultPolicy> = {
     },
   },
   PARTNER: {
-    label: '合作伙伴 (渠道BD/转介绍)',
-    shortLabel: '渠道合作伙伴',
+    label: '个人创业者 (BD)',
+    shortLabel: '个人创业者',
     badge: '转介协同合作',
     desc: '发挥行业人脉与异业资源转介绍商户，长期享轻量化被动分成',
     dineIn: {

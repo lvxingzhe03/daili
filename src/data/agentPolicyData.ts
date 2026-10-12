@@ -136,7 +136,7 @@ export const ROLE_DEFAULT_POLICIES: Record<
   }
 > = {
   LEVEL_2: {
-    roleName: '二级代理商 (区域服务商)',
+    roleName: '二级代理 (区域代理商)',
     cooperationFee: 100000,
     cooperationFeeWan: 10,
     depositAmount: 30000,
@@ -151,7 +151,7 @@ export const ROLE_DEFAULT_POLICIES: Record<
     ],
   },
   INVESTMENT_AGENT: {
-    roleName: '招商代理 (普通代理)',
+    roleName: '普通代理 (专业拓店合伙人)',
     cooperationFee: 30000,
     cooperationFeeWan: 3,
     depositAmount: 10000,
@@ -165,7 +165,7 @@ export const ROLE_DEFAULT_POLICIES: Record<
     ],
   },
   PARTNER: {
-    roleName: '渠道合作伙伴',
+    roleName: '个人创业者 (BD)',
     cooperationFee: 10000,
     cooperationFeeWan: 1,
     depositAmount: 10000,
@@ -183,8 +183,8 @@ export const ROLE_DEFAULT_POLICIES: Record<
 export const INITIAL_LEVEL_RULE_CONFIGS: LevelRuleConfig[] = [
   {
     role: 'LEVEL_1',
-    title: '一级代理商 (城市合伙人)',
-    desc: '享有地级市独家授权，可开设二级服务商、招商代理及直辖签约门店',
+    title: '一级代理 (城市代理商)',
+    desc: '享有地级市独家授权，可开设二级代理、普通代理及直辖签约门店',
     dineInVal: 1.5,
     dineInDesc: '到店保底抽奖分润 (元/单)',
     takeawayVal: 1.5,
@@ -279,8 +279,8 @@ export const INITIAL_LEVEL_RULE_CONFIGS: LevelRuleConfig[] = [
   },
   {
     role: 'LEVEL_2',
-    title: '二级代理商 (区域服务商)',
-    desc: '负责区县级/商圈的门店运维与硬件部署，可招募招商代理及渠道合作伙伴',
+    title: '二级代理 (区域代理商)',
+    desc: '负责区县级/商圈的门店运维与硬件部署，可招募普通代理及个人创业者',
     dineInVal: 0.8,
     dineInDesc: '到店保底抽奖分润 (元/单)',
     takeawayVal: 0.8,
@@ -310,7 +310,7 @@ export const INITIAL_LEVEL_RULE_CONFIGS: LevelRuleConfig[] = [
   },
   {
     role: 'INVESTMENT_AGENT',
-    title: '招商代理 (专业拓店合伙人)',
+    title: '普通代理 (专业拓店合伙人)',
     desc: '聚焦线下餐饮门店开发与签约入驻，获得直拓门店持续交易流水提成',
     dineInVal: 0.5,
     dineInDesc: '到店保底抽奖分润 (元/单)',
@@ -340,7 +340,7 @@ export const INITIAL_LEVEL_RULE_CONFIGS: LevelRuleConfig[] = [
   },
   {
     role: 'PARTNER',
-    title: '合作伙伴 (渠道BD/转介绍)',
+    title: '个人创业者 (BD)',
     desc: '通过社会化资源转介绍餐饮商家入驻，获得长期被动分润',
     dineInVal: 0.3,
     dineInDesc: '到店保底抽奖分润 (元/单)',

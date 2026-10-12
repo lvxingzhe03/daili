@@ -57,11 +57,11 @@ const ROLE_CONFIG: Record<
     themeRing: 'ring-slate-700',
   },
   LEVEL_1: {
-    name: '一级代理商',
-    defaultLevelName: '一级代理商 (城市合伙人)',
+    name: '一级代理',
+    defaultLevelName: '一级代理 (城市代理商)',
     recommendedDeposit: 50000,
     badgeColor: 'bg-orange-600 text-white border-orange-600',
-    description: '城市级核心合伙人，直接归属总部直管，可下设二级服务商与合伙人，享全城分润',
+    description: '城市级核心合伙人，直接归属总部直管，可下设二级代理与普通代理，享全城分润',
     borderColor: 'border-orange-500',
     activeBg: 'bg-orange-500/10',
     activeText: 'text-orange-950',
@@ -69,11 +69,11 @@ const ROLE_CONFIG: Record<
     themeRing: 'ring-orange-400',
   },
   LEVEL_2: {
-    name: '二级代理商',
-    defaultLevelName: '二级代理商 (区域服务商)',
+    name: '二级代理',
+    defaultLevelName: '二级代理 (区域代理商)',
     recommendedDeposit: 30000,
     badgeColor: 'bg-blue-600 text-white border-blue-600',
-    description: '区县级落地服务商，隶属一级代理商管辖，负责核心商圈商户拓店与设备维护',
+    description: '区县级落地服务商，隶属一级代理管辖，负责核心商圈商户拓店与设备维护',
     borderColor: 'border-blue-500',
     activeBg: 'bg-blue-500/10',
     activeText: 'text-blue-950',
@@ -81,8 +81,8 @@ const ROLE_CONFIG: Record<
     themeRing: 'ring-blue-400',
   },
   INVESTMENT_AGENT: {
-    name: '招商代理 (拓店专员)',
-    defaultLevelName: '招商代理 (专业拓店合伙人)',
+    name: '普通代理 (拓店专员)',
+    defaultLevelName: '普通代理 (专业拓店合伙人)',
     recommendedDeposit: 10000,
     badgeColor: 'bg-rose-600 text-white border-rose-600',
     description: '专业商务拓客主体，专注实体门店签约录入与智能桌牌铺设，享直属商户流水分成',
@@ -93,8 +93,8 @@ const ROLE_CONFIG: Record<
     themeRing: 'ring-rose-400',
   },
   PARTNER: {
-    name: '渠道合作伙伴',
-    defaultLevelName: '渠道合伙人 (渠道BD/转介绍人)',
+    name: '个人创业者 (BD)',
+    defaultLevelName: '个人创业者 (BD)',
     recommendedDeposit: 10000,
     badgeColor: 'bg-purple-600 text-white border-purple-600',
     description: '轻量级渠道拓展方，无固定拓店考核指标，通过转介绍与资源协同获取稳定分润',
@@ -644,17 +644,17 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                   onChange={handleParentSelect}
                   className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-800 font-medium focus:ring-1 focus:ring-slate-800 focus:border-slate-800 outline-hidden cursor-pointer"
                 >
-                  <optgroup label="一级代理商 (城市合伙人)">
+                  <optgroup label="一级代理 (城市代理商)">
                     {level1Agents.map(l1 => (
                       <option key={l1.id} value={l1.id}>
-                        {l1.name} (一级代理商 · {l1.region})
+                        {l1.name} (一级代理 · {l1.region})
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="二级代理商 (区域服务商)">
+                  <optgroup label="二级代理 (区域代理商)">
                     {level2Agents.map(l2 => (
                       <option key={l2.id} value={l2.id}>
-                        {l2.name} (二级代理商 · {l2.region})
+                        {l2.name} (二级代理 · {l2.region})
                       </option>
                     ))}
                   </optgroup>
@@ -916,7 +916,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
               onChange={e => setLevelName(e.target.value)}
               required
               className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-1 focus:ring-slate-800 focus:border-slate-800 outline-hidden"
-              placeholder="如: 一级代理商 (城市合伙人)"
+              placeholder="如: 一级代理 (城市代理商)"
             />
           </div>
 

@@ -445,12 +445,12 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
                 {/* Agent Hierarchy Tree Structure */}
                 <div className="p-4 sm:p-5 space-y-3">
-                  {/* Root Node: 一级代理商 (城市合伙人) */}
+                  {/* Root Node: 一级代理 (城市代理商) */}
                   <div className="bg-orange-50/50 rounded-xl border border-orange-200/80 p-3.5 flex items-center justify-between shadow-2xs">
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5">
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
-                          一级代理商 (城市合伙人)
+                          一级代理 (城市代理商)
                         </span>
                         <span className="text-[10px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/60">
                           {level1Id}
@@ -469,7 +469,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
                   {/* Sub-tree Branches with Visual Tree Connecting Lines */}
                   <div className="relative pl-5 sm:pl-6 border-l-2 border-dashed border-blue-200 ml-4 space-y-3 pt-1">
-                    {/* Branch 1: 二级代理商 (区域服务商) */}
+                    {/* Branch 1: 二级代理 (区域代理商) */}
                     <div className="relative">
                       {/* Tree Branch Elbow Line */}
                       <div className="absolute -left-[22px] sm:-left-[26px] top-4 w-4 border-t-2 border-dashed border-blue-200" />
@@ -478,7 +478,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                              二级代理商 (区域服务商)
+                              二级代理 (区域代理商)
                             </span>
                             <span className="text-[10px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/60">
                               {level2Id}
@@ -496,7 +496,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                       </div>
                     </div>
 
-                    {/* Branch 2: 招商代理 (专业拓店合伙人) */}
+                    {/* Branch 2: 普通代理 (专业拓店合伙人) */}
                     <div className="relative">
                       {/* Tree Branch Elbow Line */}
                       <div className="absolute -left-[22px] sm:-left-[26px] top-4 w-4 border-t-2 border-dashed border-blue-200" />
@@ -505,7 +505,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                              招商代理 (专业拓店合伙人)
+                              普通代理 (专业拓店合伙人)
                             </span>
                             <span className="text-[10px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/60">
                               {partnerId}
@@ -523,7 +523,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                       </div>
                     </div>
 
-                    {/* Branch 3: 合作伙伴 (渠道BD/转介绍) */}
+                    {/* Branch 3: 个人创业者 (BD) */}
                     <div className="relative">
                       {/* Tree Branch Elbow Line */}
                       <div className="absolute -left-[22px] sm:-left-[26px] top-4 w-4 border-t-2 border-dashed border-blue-200" />
@@ -532,7 +532,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200">
-                              合作伙伴 (渠道BD/转介绍)
+                              个人创业者 (BD)
                             </span>
                             <span className="text-[10px] text-slate-500 font-mono font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/60">
                               P40092

@@ -43,12 +43,12 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
     targetType === 'STORE'
       ? '商户门店'
       : targetType === 'LEVEL_1'
-      ? '一级代理商 (城市合伙人)'
+      ? '一级代理 (城市代理商)'
       : targetType === 'LEVEL_2'
-      ? '二级代理商 (区域服务商)'
+      ? '二级代理 (区域代理商)'
       : targetType === 'INVESTMENT_AGENT'
-      ? '招商代理 (拓店专员)'
-      : '合作伙伴 (渠道BD)';
+      ? '普通代理 (专业拓店合伙人)'
+      : '个人创业者 (BD)';
 
   const isHQ = currentUser.role === 'HEADQUARTERS';
 

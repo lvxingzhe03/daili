@@ -202,9 +202,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Level & Policy Rule Configuration (系统设置 - 代理商层级与权限规则配置)
   const [levelConfigs, setLevelConfigs] = useState<LevelRuleConfig[]>(() => {
     try {
-      const saved = localStorage.getItem('pjl_level_configs_v2');
+      const saved = localStorage.getItem('pjl_level_configs_v5');
       if (saved) {
-        return JSON.parse(saved);
+        const parsed: LevelRuleConfig[] = JSON.parse(saved);
+        // Ensure titles match latest standardized requirements
+        return parsed.map(item => {
+          if (item.role === 'LEVEL_1') return { ...item, title: '一级代理 (城市代理商)' };
+          if (item.role === 'LEVEL_2') return { ...item, title: '二级代理 (区域代理商)' };
+          if (item.role === 'INVESTMENT_AGENT') return { ...item, title: '普通代理 (专业拓店合伙人)' };
+          if (item.role === 'PARTNER') return { ...item, title: '个人创业者 (BD)' };
+          return item;
+        });
       }
     } catch (e) {
       console.error('Failed to parse cached level configs:', e);
@@ -215,7 +223,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Sync level configs to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('pjl_level_configs_v2', JSON.stringify(levelConfigs));
+      localStorage.setItem('pjl_level_configs_v5', JSON.stringify(levelConfigs));
     } catch (e) {
       console.error('Failed to save level configs:', e);
     }

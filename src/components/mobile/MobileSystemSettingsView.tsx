@@ -65,10 +65,10 @@ const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
 
 const ALL_ROLES: { role: UserRole; label: string }[] = [
   { role: 'HEADQUARTERS', label: '平台总部 (超管)' },
-  { role: 'LEVEL_1', label: '一级代理 (城市总代)' },
-  { role: 'LEVEL_2', label: '二级代理 (服务商)' },
-  { role: 'INVESTMENT_AGENT', label: '招商代理 (合伙人)' },
-  { role: 'PARTNER', label: '渠道合伙人 (BD)' },
+  { role: 'LEVEL_1', label: '一级代理 (城市代理商)' },
+  { role: 'LEVEL_2', label: '二级代理 (区域代理商)' },
+  { role: 'INVESTMENT_AGENT', label: '普通代理 (专业拓店合伙人)' },
+  { role: 'PARTNER', label: '个人创业者 (BD)' },
 ];
 
 export const MobileSystemSettingsView: React.FC = () => {

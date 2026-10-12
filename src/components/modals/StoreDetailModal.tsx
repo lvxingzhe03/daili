@@ -350,19 +350,19 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
               <div className="bg-white p-2.5 rounded-xl border border-gray-200 flex items-center justify-between">
-                <span className="text-[10px] text-gray-400 whitespace-nowrap">一级城市代理:</span>
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">一级城市代理商:</span>
                 <span className="font-bold text-gray-900 text-xs truncate max-w-[160px]">
                   {store.level1AgentName}
                 </span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-gray-200 flex items-center justify-between">
-                <span className="text-[10px] text-gray-400 whitespace-nowrap">二级区域服务商:</span>
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">二级区域代理商:</span>
                 <span className="font-bold text-gray-900 text-xs truncate max-w-[160px]">
                   {store.level2AgentName || '(直辖无二级)'}
                 </span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-gray-200 flex items-center justify-between">
-                <span className="text-[10px] text-gray-400 whitespace-nowrap">招商代理/伙伴:</span>
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">普通代理/创业者:</span>
                 <span className="font-bold text-gray-900 text-xs truncate max-w-[160px]">
                   {store.partnerName || '(无招商BD)'}
                 </span>

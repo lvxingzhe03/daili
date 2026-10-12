@@ -138,7 +138,7 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
       {isLevel1 && (
         <div className="space-y-1.5">
           <label className="block text-xs font-medium text-gray-700">
-            城市合伙人级别梯次：
+            城市代理商级别梯次：
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(['TIER_1', 'TIER_2', 'TIER_3', 'TIER_OTHER'] as CityTier[]).map(tierKey => {
@@ -429,7 +429,7 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
                 <TableProperties className="w-5 h-5 text-gray-300" />
                 <div>
                   <h3 className="text-base font-bold">拼就乐代理招商政策一览表</h3>
-                  <p className="text-xs text-gray-400">城市合伙人梯次标准与权益全景矩阵</p>
+                  <p className="text-xs text-gray-400">城市代理商梯次标准与权益全景矩阵</p>
                 </div>
               </div>
               <button

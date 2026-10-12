@@ -788,7 +788,7 @@ export const LevelSettingsView: React.FC = () => {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="font-bold text-gray-800">
-                        一级城市合伙人梯次配置 (选择不同梯次分别修改)：
+                        一级城市代理商梯次配置 (选择不同梯次分别修改)：
                       </label>
                       <span className="text-[11px] text-orange-700 bg-orange-100/80 px-2 py-0.5 rounded-full font-medium">
                         按城市能级智能匹配

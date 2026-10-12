@@ -81,7 +81,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {currentUser.name}
             </h2>
             <p className="text-xs text-orange-100 max-w-xl leading-relaxed">
-              拼就乐本地生活餐饮数字化中枢 · 智能桌牌音箱收款播报与多级分账体系，支持一级城市合伙人、二级服务商、招商代理及合作伙伴无缝协同。
+              拼就乐本地生活餐饮数字化中枢 · 智能桌牌音箱收款播报与多级分账体系，支持一级代理 (城市代理商)、二级代理 (区域代理商)、普通代理及个人创业者无缝协同。
             </p>
           </div>
 
@@ -341,10 +341,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   >
                     平台毛收入
                   </th>
-                  <th className="py-2.5 px-3 text-gray-500 font-semibold">一级代理商 (城市合伙人)</th>
-                  <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理商 (区域服务商)</th>
-                  <th className="py-2.5 px-3 text-gray-500 font-semibold">招商代理 (专业拓店合伙人)</th>
-                  <th className="py-2.5 px-3 text-gray-500 font-semibold">合作伙伴 (渠道BD/转介绍)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">一级代理 (城市代理商)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理 (区域代理商)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">普通代理 (专业拓店合伙人)</th>
+                  <th className="py-2.5 px-3 text-gray-500 font-semibold">个人创业者 (BD)</th>
                   <th className="py-2.5 px-3 text-gray-500 font-semibold">终端门店</th>
                   <th className="py-2.5 px-3 rounded-r-lg">结算状态</th>
                 </tr>
@@ -358,13 +358,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     当前层级{currentUser.levelName}
                   </th>
                   {currentUser.role === 'LEVEL_1' && (
-                    <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理商 (区域服务商)</th>
+                    <th className="py-2.5 px-3 text-gray-500 font-semibold">二级代理 (区域代理商)</th>
                   )}
                   {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
-                    <th className="py-2.5 px-3 text-gray-500 font-semibold">招商代理 (专业拓店合伙人)</th>
+                    <th className="py-2.5 px-3 text-gray-500 font-semibold">普通代理 (专业拓店合伙人)</th>
                   )}
                   {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2' || currentUser.role === 'INVESTMENT_AGENT') && (
-                    <th className="py-2.5 px-3 text-gray-500 font-semibold">合作伙伴 (渠道BD/转介绍)</th>
+                    <th className="py-2.5 px-3 text-gray-500 font-semibold">个人创业者 (BD)</th>
                   )}
                   <th className="py-2.5 px-3 text-gray-500 font-semibold">终端门店</th>
                   <th className="py-2.5 px-3 rounded-r-lg">结算状态</th>

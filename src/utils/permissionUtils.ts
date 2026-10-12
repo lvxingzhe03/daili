@@ -349,13 +349,13 @@ export function formatRoleBadge(role: UserRole): { text: string; bg: string; col
     case 'HEADQUARTERS':
       return { text: '拼就乐总部', bg: 'bg-slate-900 border-slate-900', color: 'text-white' };
     case 'LEVEL_1':
-      return { text: '一级城市合伙人', bg: 'bg-orange-600 border-orange-600', color: 'text-white' };
+      return { text: '一级代理 (城市代理商)', bg: 'bg-orange-600 border-orange-600', color: 'text-white' };
     case 'LEVEL_2':
-      return { text: '二级服务商', bg: 'bg-blue-600 border-blue-600', color: 'text-white' };
+      return { text: '二级代理 (区域代理商)', bg: 'bg-blue-600 border-blue-600', color: 'text-white' };
     case 'INVESTMENT_AGENT':
-      return { text: '招商代理 (拓店专员)', bg: 'bg-rose-600 border-rose-600', color: 'text-white' };
+      return { text: '普通代理 (专业拓店合伙人)', bg: 'bg-rose-600 border-rose-600', color: 'text-white' };
     case 'PARTNER':
-      return { text: '合作伙伴 (BD渠道)', bg: 'bg-purple-600 border-purple-600', color: 'text-white' };
+      return { text: '个人创业者 (BD)', bg: 'bg-purple-600 border-purple-600', color: 'text-white' };
     default:
       return { text: '代理商', bg: 'bg-gray-700 border-gray-700', color: 'text-white' };
   }

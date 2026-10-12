@@ -507,7 +507,10 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     const viewRootRole = currentUser.role === 'HEADQUARTERS' ? 'HEADQUARTERS' : currentUser.role;
     const viewRootTier = getAgentRoleTier(viewRootRole);
     const targetTierDepth = isRootNode ? 0 : Math.max(1, getAgentRoleTier(agent.role) - viewRootTier);
-    const extraIndentSteps = isRootNode ? 0 : Math.max(0, targetTierDepth - depth);
+    // extraIndentSteps 仅在当前节点为跳级直属平台总部的特设节点时（例如直属总部的二级代理）才进行补齐梯次；
+    // 若当前节点直属其真实的上一级（如普通代理/个人创业者隶属二级代理，或二级代理隶属一级代理），则遵循真实树形层级，无需多余空缩进！
+    const isDirectChildOfHQSkippingLevel = (agent.parentId === 'usr_hq_admin' || !agent.parentId) && agent.role !== 'HEADQUARTERS' && agent.role !== 'LEVEL_1';
+    const extraIndentSteps = isRootNode ? 0 : (isDirectChildOfHQSkippingLevel ? Math.max(0, targetTierDepth - depth) : 0);
     const effectiveDepth = depth + extraIndentSteps;
 
     // Requirement 1: Restore dark executive background when switching to any agent level (depth === 0)
@@ -662,7 +665,16 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                       <span>
                         隶属上级:{' '}
                         <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>
-                          {agent.parentName || (agent.parentId === 'usr_hq_admin' || !agent.parentId ? '拼就乐平台总部' : accounts.find(a => a.id === agent.parentId)?.name || '拼就乐平台总部')}
+                          {(() => {
+                            const parentAcc = accounts.find(a => a.id === agent.parentId);
+                            if (parentAcc) {
+                              return `[${parentAcc.levelName}] ${parentAcc.name}`;
+                            }
+                            if (agent.parentId === 'usr_hq_admin' || !agent.parentId) {
+                              return '[平台总部] 拼就乐平台总部';
+                            }
+                            return agent.parentName || '拼就乐平台总部';
+                          })()}
                         </strong>
                       </span>
                       <span>·</span>

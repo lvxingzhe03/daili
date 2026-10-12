@@ -87,8 +87,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }
                     : acc.role === 'LEVEL_2'
                     ? '🥈 二代: '
                     : acc.role === 'INVESTMENT_AGENT'
-                    ? '🤝 招商: '
-                    : '👥 伙伴: '}
+                    ? '🤝 普通: '
+                    : '👥 创客: '}
                   {acc.name}
                 </option>
               ))}

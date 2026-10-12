@@ -994,10 +994,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           </label>
                           <div className="grid grid-cols-2 gap-1.5">
                             {[
-                              { key: 'LEVEL_1', label: '一级城市总代' },
-                              { key: 'LEVEL_2', label: '二级区域服务商' },
-                              { key: 'INVESTMENT_AGENT', label: '金牌拓店代理' },
-                              { key: 'PARTNER', label: '渠道合作伙伴' },
+                              { key: 'LEVEL_1', label: '一级代理 (城市代理商)' },
+                              { key: 'LEVEL_2', label: '二级代理 (区域代理商)' },
+                              { key: 'INVESTMENT_AGENT', label: '普通代理 (专业拓店)' },
+                              { key: 'PARTNER', label: '个人创业者 (BD)' },
                             ].map(r => (
                               <button
                                 key={r.key}
@@ -1206,7 +1206,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                             <span>2026 招商合伙人政策指导</span>
                           </div>
                           <p className="text-[11px] text-gray-600 leading-relaxed">
-                            一级城市合伙人享有地级市全域代理权，享GMV提成1.8%~2.5%；二级区域服务商深耕区县，享GMV提成0.6%~1.0%；专业拓店合伙人享受高额一次性开店分润。
+                            一级代理 (城市代理商) 享有地级市全域代理权，享GMV提成1.8%~2.5%；二级代理 (区域代理商) 深耕区县，享GMV提成0.6%~1.0%；普通代理 (专业拓店合伙人) 享受高额一次性开店分润；个人创业者 (BD) 享持续稳健分润。
                           </p>
                         </div>
 
@@ -1214,16 +1214,20 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           <div className="font-bold text-gray-900">免押硬件调配政策标准</div>
                           <div className="text-[11px] text-gray-600 space-y-1.5 pt-1">
                             <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-                              <span>城市合伙人 (一级代理)</span>
+                              <span>城市代理商 (一级代理)</span>
                               <strong className="text-orange-600 font-mono">首期免押调配 500 套</strong>
                             </div>
                             <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-                              <span>区域服务商 (二级代理)</span>
+                              <span>区域代理商 (二级代理)</span>
                               <strong className="text-blue-600 font-mono">首期免押调配 200 套</strong>
                             </div>
                             <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-                              <span>招商代理 (专业拓店)</span>
+                              <span>普通代理 (专业拓店)</span>
                               <strong className="text-rose-600 font-mono">首期免押调配 50 套</strong>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
+                              <span>个人创业者 (BD)</span>
+                              <strong className="text-purple-600 font-mono">按需免押调配 20 套</strong>
                             </div>
                           </div>
                         </div>

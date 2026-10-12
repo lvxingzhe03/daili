@@ -1,10 +1,10 @@
 // User role definitions in Pinjiule Multi-Level Agent Ecosystem
 export type UserRole =
   | 'HEADQUARTERS'      // 拼就乐平台总部超级管理员
-  | 'LEVEL_1'           // 一级代理商 (城市合伙人)
-  | 'LEVEL_2'           // 二级代理商 (区域服务商)
-  | 'INVESTMENT_AGENT'  // 招商代理 (专业拓店合伙人)
-  | 'PARTNER';          // 合作伙伴 (渠道BD/转介绍人)
+  | 'LEVEL_1'           // 一级代理 (城市代理商)
+  | 'LEVEL_2'           // 二级代理 (区域代理商)
+  | 'INVESTMENT_AGENT'  // 普通代理 (专业拓店合伙人)
+  | 'PARTNER';          // 个人创业者 (BD)
 
 // Yinsheng Pay Onboarding & Split Settlement Status
 export type YinshengStatus = 'NOT_SUBMITTED' | 'AUDITING' | 'PASSED' | 'REJECTED';
@@ -384,10 +384,10 @@ export interface SplitOrderRecord {
   orderAmount: number; // 订单总金额 (GMV)
   serviceFee: number; // 门店扣点服务费 (例如 3% -> 3.00)
   platformAmount: number; // 平台抽成
-  level1Amount: number; // 一级代理商 (城市合伙人)
-  level2Amount: number; // 二级代理商 (区域服务商)
-  partnerAmount: number; // 招商代理 (专业拓店合伙人)
-  channelPartnerAmount?: number; // 合作伙伴 (渠道BD/转介绍)
+  level1Amount: number; // 一级代理 (城市代理商)
+  level2Amount: number; // 二级代理 (区域代理商)
+  partnerAmount: number; // 普通代理 (专业拓店合伙人)
+  channelPartnerAmount?: number; // 个人创业者 (BD)
   merchantEntryFee?: number; // 商家平台入驻费 (从平台毛收入中剔除的独立核销项)
   storePayoutAmount: number; // 终端门店应结款
   createdAt: string;
