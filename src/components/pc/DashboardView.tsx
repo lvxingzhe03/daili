@@ -148,7 +148,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ¥{userMetrics.monthGMV.toLocaleString()}
             </div>
             <div className="flex items-center justify-between text-[11px] text-gray-500">
-              <span>今日预估流水: ¥{userMetrics.todayGMV.toLocaleString()}</span>
+              <span>昨日门店流水: ¥{userMetrics.todayGMV.toLocaleString()}</span>
               <span className="text-emerald-600 font-semibold flex items-center">
                 +8.6% <ArrowUpRight className="w-3 h-3" />
               </span>
@@ -178,9 +178,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </span>
               <span className="text-xs text-gray-500 font-medium">台硬件</span>
             </div>
-            <div className="text-[11px] text-gray-500 flex items-center justify-between">
-              <span>免押智能硬件调配</span>
-              <span className="text-emerald-600 font-semibold">100% 在线</span>
+            <div className="text-[11px] text-gray-500">
+              <span>成功入驻商户及智能硬件</span>
             </div>
           </div>
         </div>
@@ -200,12 +199,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {userMetrics.subAgentsCount}
               <span className="text-xs font-normal text-gray-500 ml-1">家代理商</span>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-gray-500">
-              <span>提成费率: {(currentUser.commissionRate * 100).toFixed(2)}%</span>
+            <div className="flex items-center justify-between text-[11px] text-gray-500 gap-1">
+              <span className="truncate" title="所有层级的代理数量，包含BD">所有层级的代理数量，包含BD</span>
               <button
                 type="button"
                 onClick={() => onNavigate('hierarchy')}
-                className="text-orange-600 font-semibold hover:underline flex items-center"
+                className="text-orange-600 font-semibold hover:underline flex items-center shrink-0"
               >
                 查看架构 <ChevronRight className="w-3 h-3" />
               </button>
