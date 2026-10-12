@@ -10,7 +10,9 @@ import {
   ROLE_DEFAULT_PERMISSIONS,
   getAssignablePermissionsForUser,
   generatePCodeId,
-  formatRoleBadge
+  formatRoleBadge,
+  calculateExpiryDate,
+  getTodayDateStr
 } from '../../utils/permissionUtils';
 import {
   X,
@@ -25,7 +27,9 @@ import {
   Speaker,
   ShieldCheck,
   Hash,
-  GitBranch
+  GitBranch,
+  Calendar,
+  Clock
 } from 'lucide-react';
 
 // Generate guaranteed unique Agent ID in P+5-digit format (e.g. P10789)
@@ -168,6 +172,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   const [role, setRole] = useState<UserRole>('LEVEL_2');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [durationPreset, setDurationPreset] = useState<'1年' | '2年' | '3年' | '5年' | '长期' | 'CUSTOM'>('1年');
+  const [customExpiryDate, setCustomExpiryDate] = useState(() => calculateExpiryDate(1));
+  const [agencyDuration, setAgencyDuration] = useState(() => `1年 (至 ${calculateExpiryDate(1)})`);
   const [agentUniqueId, setAgentUniqueId] = useState('');
 
   // Scroll to top when activeStep changes
@@ -184,6 +191,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       setErrorMessage('');
       setName('');
       setPhone('');
+      setDurationPreset('1年');
+      const defaultExp = calculateExpiryDate(1);
+      setCustomExpiryDate(defaultExp);
+      setAgencyDuration(`1年 (至 ${defaultExp})`);
       setUsername('');
       setPassword('Pjl#888888');
       const freshAllowed = getAllowedRoles();
@@ -418,6 +429,38 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     setPassword(newPass);
   };
 
+  const handleSelectDurationPreset = (preset: '1年' | '2年' | '3年' | '5年' | '长期' | 'CUSTOM') => {
+    setDurationPreset(preset);
+    if (preset === '1年') {
+      const exp = calculateExpiryDate(1);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`1年 (至 ${exp})`);
+    } else if (preset === '2年') {
+      const exp = calculateExpiryDate(2);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`2年 (至 ${exp})`);
+    } else if (preset === '3年') {
+      const exp = calculateExpiryDate(3);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`3年 (至 ${exp})`);
+    } else if (preset === '5年') {
+      const exp = calculateExpiryDate(5);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`5年 (至 ${exp})`);
+    } else if (preset === '长期') {
+      setCustomExpiryDate('2099-12-31');
+      setAgencyDuration('长期有效');
+    } else if (preset === 'CUSTOM') {
+      setAgencyDuration(`至 ${customExpiryDate}`);
+    }
+  };
+
+  const handleCustomDateChange = (newDateStr: string) => {
+    setCustomExpiryDate(newDateStr);
+    setDurationPreset('CUSTOM');
+    setAgencyDuration(`至 ${newDateStr}`);
+  };
+
   const handleTogglePermission = (key: string) => {
     if (currentUser.role !== 'HEADQUARTERS' && !assignableKeys.has(key as PermissionKey)) {
       return;
@@ -535,6 +578,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       serviceFeeShareRate: 0.50,
       status: 'active',
       joinDate: new Date().toISOString().split('T')[0],
+      agencyDuration: agencyDuration.trim() || '1年',
       yinshengStatus: 'NOT_SUBMITTED',
     };
 
@@ -787,6 +831,73 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     </div>
                     <div className="text-[10px] mt-1 text-gray-500">个人创业者(BD) · 持续分润</div>
                   </button>
+                </div>
+              </div>
+
+              {/* 代理期限 (默认为一年时长，支持快捷选项及自定义选择具体年月日到期时间) */}
+              <div className="bg-orange-50/60 p-3.5 rounded-xl border border-orange-200/90 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-gray-900 flex items-center gap-1.5 text-xs">
+                    <Calendar className="w-4 h-4 text-orange-600" />
+                    <span>代理期限 (合约合作周期)</span>
+                    <span className="text-[10px] text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full font-bold border border-orange-200">
+                      默认一年时长
+                    </span>
+                  </h4>
+                  <span className="text-[10px] text-gray-400">
+                    可在列表中第三行查看 · 编辑层级中可随时修改
+                  </span>
+                </div>
+
+                {/* 快捷时长按钮 */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[
+                    { key: '1年', label: '1年 (默认)' },
+                    { key: '2年', label: '2年' },
+                    { key: '3年', label: '3年' },
+                    { key: '5年', label: '5年' },
+                    { key: '长期', label: '长期有效' },
+                  ].map(opt => {
+                    const isSelected = durationPreset === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => handleSelectDurationPreset(opt.key as any)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
+                          isSelected
+                            ? 'bg-orange-500 text-white border-orange-500 shadow-xs ring-2 ring-orange-200'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 自定义年月日到期时间选择器 (满足用户需求1: 自定义时长要能选择具体的年月日做到期时间) */}
+                <div className="pt-2 border-t border-orange-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-gray-700 flex items-center gap-1 shrink-0">
+                      <Clock className="w-3.5 h-3.5 text-orange-500" />
+                      <span>具体到期时间 (年月日)：</span>
+                    </span>
+                    <input
+                      type="date"
+                      value={customExpiryDate}
+                      min={getTodayDateStr()}
+                      onChange={e => handleCustomDateChange(e.target.value)}
+                      className="px-2.5 py-1 text-xs border border-orange-300 rounded-lg bg-white font-mono font-bold text-gray-800 shadow-2xs focus:ring-1 focus:ring-orange-500 focus:outline-hidden cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="text-[11px] text-orange-800 font-medium bg-white/80 px-2.5 py-1 rounded-lg border border-orange-200/80 flex items-center gap-1.5 self-start sm:self-auto">
+                    <span>当前代理有效期：</span>
+                    <strong className="text-orange-600 font-bold font-mono">
+                      {agencyDuration}
+                    </strong>
+                  </div>
                 </div>
               </div>
 

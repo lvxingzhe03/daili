@@ -347,33 +347,35 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
         {/* 3 Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
           <div className="p-3.5 bg-gray-50/70 rounded-xl border border-gray-200">
-            <span className="text-xs text-gray-500 font-medium">累计历史分润收益总额</span>
+            <UiTooltip content="自代理合作生效起，旗下所有门店订单交易分账累计已结算到账的历史分润收益总金额">
+              <span className="text-xs text-gray-500 font-medium">累计历史分润收益总额</span>
+            </UiTooltip>
             <div className="text-xl font-bold font-mono text-gray-900 mt-0.5">
               ¥{currentUser.totalIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <span className="text-[10px] text-gray-400 mt-0.5 block">银盛特约商户结算已打款</span>
           </div>
           <div className="p-3.5 bg-blue-50/50 rounded-xl border border-blue-100">
-            <span className="text-xs text-blue-900 font-medium">
-              {isHQ ? '本月全网餐饮有效GMV流水' : '本月所辖门店有效交易流水 (GMV)'}
-            </span>
+            <UiTooltip content="旗下所有入驻门店在当前自然月内产生的到店、外卖及收银机业务加权分润收益总额">
+              <span className="text-xs text-blue-900 font-medium">本月分润收益</span>
+            </UiTooltip>
             <div className="text-xl font-bold font-mono text-blue-700 mt-0.5">
-              ¥{currentUser.monthGMV.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ¥{(isHQ ? currentUser.monthGMV * 0.05 : currentUser.monthGMV * (currentUser.commissionRate || 0.018)).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <span className="text-[10px] text-blue-500 mt-0.5 block">堂食桌贴抽奖 + 外卖抽奖 + 收银</span>
+            <span className="text-[10px] text-gray-400 mt-0.5 block">堂食桌贴抽奖 + 外卖抽奖 + 收银机业务综合分润</span>
           </div>
 
           {/* Metric Card 3: Dynamic Split Rules Range / Platform Execution Rules */}
           <div className="p-3.5 bg-orange-50/60 rounded-xl border border-orange-200/80 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-orange-950 font-bold flex items-center gap-1">
-                  <span>
+                <UiTooltip content="当前代理商身份所享有的到店抽奖保底结算、外卖抽奖份数保底结算及收银机扣点溢价分成比例规则">
+                  <span className="text-xs text-orange-950 font-bold">
                     {isHQ
-                      ? '到店保底价结算 外卖保底价结算 收银机扣点溢价'
+                      ? '平台统筹分润与费率规则'
                       : '当前执行分润与费率规则'}
                   </span>
-                </span>
+                </UiTooltip>
                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
                   {isHQ ? '平台统一机制' : '动态区间'}
                 </span>

@@ -137,7 +137,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <UiTooltip content={TOOLTIP_TEXTS.MONTH_GMV}>
-              <span className="text-xs font-semibold text-gray-500">本月团队流水 (GMV)</span>
+              <span className="text-xs font-semibold text-gray-500">本月门店流水 (GMV)</span>
             </UiTooltip>
             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
               <TrendingUp className="w-4 h-4" />
@@ -160,7 +160,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <UiTooltip content={TOOLTIP_TEXTS.STORES_DEVICES}>
-              <span className="text-xs font-semibold text-gray-500">入驻商户与智能音箱</span>
+              <span className="text-xs font-semibold text-gray-500">入驻门店与硬件</span>
             </UiTooltip>
             <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
               <Speaker className="w-4 h-4" />
@@ -176,10 +176,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span className="text-lg font-bold text-orange-600 font-mono">
                 {userMetrics.devicesCount}
               </span>
-              <span className="text-xs text-gray-500">套音箱</span>
+              <span className="text-xs text-gray-500 font-medium">台硬件</span>
             </div>
             <div className="text-[11px] text-gray-500 flex items-center justify-between">
-              <span>0元免押全量铺设</span>
+              <span>免押智能硬件调配</span>
               <span className="text-emerald-600 font-semibold">100% 在线</span>
             </div>
           </div>
@@ -189,7 +189,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <UiTooltip content={TOOLTIP_TEXTS.SUB_AGENTS}>
-              <span className="text-xs font-semibold text-gray-500">下级渠道与招商网络</span>
+              <span className="text-xs font-semibold text-gray-500">旗下代理数量</span>
             </UiTooltip>
             <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
               <Users className="w-4 h-4" />
@@ -198,7 +198,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="space-y-1">
             <div className="text-2xl font-black text-gray-900 font-mono tracking-tight">
               {userMetrics.subAgentsCount}
-              <span className="text-xs font-normal text-gray-500 ml-1">人/主体</span>
+              <span className="text-xs font-normal text-gray-500 ml-1">家代理商</span>
             </div>
             <div className="flex items-center justify-between text-[11px] text-gray-500">
               <span>提成费率: {(currentUser.commissionRate * 100).toFixed(2)}%</span>

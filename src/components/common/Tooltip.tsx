@@ -25,7 +25,7 @@ interface TooltipProps {
 export const Tooltip: React.FC<TooltipProps> = ({
   content,
   children,
-  position = 'top',
+  position,
   className = '',
   iconClassName = 'w-3.5 h-3.5 text-gray-400 hover:text-gray-600 transition-colors',
 }) => {
@@ -43,27 +43,43 @@ export const Tooltip: React.FC<TooltipProps> = ({
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     const tooltipEl = tooltipRef.current;
-    const tooltipWidth = tooltipEl ? tooltipEl.offsetWidth : 270;
-    const tooltipHeight = tooltipEl ? tooltipEl.offsetHeight : 34;
+    const tooltipWidth = tooltipEl ? tooltipEl.offsetWidth : 280;
+    const tooltipHeight = tooltipEl ? tooltipEl.offsetHeight : 38;
 
-    // Check available space above
-    const spaceAbove = rect.top;
-    const isBelow = position === 'bottom' || spaceAbove < tooltipHeight + 14;
+    // Header bar offset (TopBar is 56px sticky at top)
+    const topSafeOffset = 62;
+    const spaceAbove = rect.top - topSafeOffset;
+    const spaceBelow = window.innerHeight - rect.bottom - 16;
 
-    // Calculate Y
-    const top = isBelow ? rect.bottom + 8 : rect.top - tooltipHeight - 8;
+    // Decide whether to show below or above
+    let isBelow = false;
+    if (position === 'bottom') {
+      isBelow = true;
+    } else if (position === 'top') {
+      // If forced top but space above is cramped by TopBar/screen top, flip to below
+      isBelow = spaceAbove < tooltipHeight + 12 && spaceBelow > spaceAbove;
+    } else {
+      // Auto mode: show below if space above is too tight or near top edge
+      isBelow = spaceAbove < tooltipHeight + 14;
+    }
+
+    // Calculate Y coordinate
+    let top = isBelow ? rect.bottom + 8 : rect.top - tooltipHeight - 8;
+
+    // Viewport vertical clamping to guarantee visibility
+    const minTop = topSafeOffset + 4;
+    const maxTop = Math.max(minTop, window.innerHeight - tooltipHeight - 12);
+    top = Math.max(minTop, Math.min(top, maxTop));
 
     // Calculate X and clamp to viewport
     const iconCenterX = rect.left + rect.width / 2;
     const rawLeft = iconCenterX - tooltipWidth / 2;
     const padding = 12;
-    const clampedLeft = Math.max(
-      padding,
-      Math.min(rawLeft, window.innerWidth - tooltipWidth - padding)
-    );
+    const maxLeft = Math.max(padding, window.innerWidth - tooltipWidth - padding);
+    const clampedLeft = Math.max(padding, Math.min(rawLeft, maxLeft));
 
     // Arrow relative to tooltip container
-    const arrowLeft = Math.max(10, Math.min(iconCenterX - clampedLeft, tooltipWidth - 10));
+    const arrowLeft = Math.max(14, Math.min(iconCenterX - clampedLeft, tooltipWidth - 14));
 
     setCoords({
       top,
@@ -124,7 +140,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
               left: `${coords.left}px`,
               zIndex: 999999,
             }}
-            className="pointer-events-none px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200/90 rounded-lg shadow-lg whitespace-nowrap animate-in fade-in duration-150 select-none"
+            className="pointer-events-none px-3 py-2 text-xs font-medium text-gray-600 bg-white border border-gray-200/90 rounded-lg shadow-xl max-w-[320px] sm:max-w-[420px] whitespace-normal leading-relaxed text-left sm:text-center animate-in fade-in duration-150 select-none"
           >
             {content}
             {/* 白底小箭头与灰色边框，指示圆圈问号图标 */}

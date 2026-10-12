@@ -92,6 +92,9 @@ interface AppContextType {
   updateAgentHierarchy: (
     agentId: string,
     updates: {
+      newName?: string;
+      newPhone?: string;
+      newAgencyDuration?: string;
       newRole: UserRole;
       newLevelName: string;
       newParentId?: string;
@@ -523,6 +526,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateAgentHierarchy = (
     agentId: string,
     updates: {
+      newName?: string;
+      newPhone?: string;
+      newAgencyDuration?: string;
       newRole: UserRole;
       newLevelName: string;
       newParentId?: string;
@@ -538,6 +544,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!targetAgent) return;
 
     const oldLevelName = targetAgent.levelName;
+    const finalName = updates.newName !== undefined && updates.newName.trim() ? updates.newName.trim() : targetAgent.name;
 
     // 1. Update the agent account and its sub-operators
     setAccounts(prev =>
@@ -545,6 +552,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (a.id === agentId) {
           return {
             ...a,
+            name: finalName,
+            phone: updates.newPhone !== undefined && updates.newPhone.trim() ? updates.newPhone.trim() : a.phone,
+            agencyDuration: updates.newAgencyDuration !== undefined ? updates.newAgencyDuration : a.agencyDuration,
             role: updates.newRole,
             levelName: updates.newLevelName,
             parentId: updates.newParentId !== undefined ? updates.newParentId : a.parentId,
@@ -564,7 +574,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...a,
             role: updates.newRole,
             levelName: `${updates.newLevelName} · 机构子账号`,
-            parentName: targetAgent.name,
+            parentName: finalName,
+          };
+        }
+        // If other accounts list this as parentName
+        if (a.parentId === agentId && finalName !== targetAgent.name) {
+          return {
+            ...a,
+            parentName: finalName,
           };
         }
         return a;

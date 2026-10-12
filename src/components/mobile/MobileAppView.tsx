@@ -675,7 +675,9 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 {/* Dynamic Split Rules Range Card (从小到大的区间值) */}
                 <div className="w-full bg-orange-50/70 p-3 rounded-2xl border border-orange-200/80 space-y-1.5 shadow-2xs">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-orange-950 flex items-center gap-1">当前执行分润与费率规则</span>
+                    <UiTooltip content="当前代理商身份所享有的到店抽奖保底结算、外卖抽奖份数保底结算及收银机扣点溢价分成比例规则">
+                      <span className="font-bold text-orange-950 flex items-center gap-1">当前执行分润与费率规则</span>
+                    </UiTooltip>
                     <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
                       动态区间
                     </span>

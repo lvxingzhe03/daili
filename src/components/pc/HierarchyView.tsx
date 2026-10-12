@@ -46,7 +46,8 @@ import {
   X,
   MapPin,
   Filter,
-  Hash
+  Hash,
+  Calendar
 } from 'lucide-react';
 
 // High-visibility Text Highlighting Component for search matching
@@ -746,6 +747,37 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     </span>
                   )}
                 </div>
+
+                {/* Row 3: 代理期限时长 (用户需求：在列表中第三行上加上代理期限的时长) */}
+                {agent.role !== 'HEADQUARTERS' && (
+                  <div
+                    className={`flex items-center gap-2.5 text-xs flex-wrap pt-0.5 ${
+                      depth === 0 ? 'text-slate-400' : 'text-gray-500'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Calendar className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                      <span>代理期限:</span>
+                      <strong
+                        className={`px-2 py-0.5 rounded text-[11px] font-bold border tracking-wide ${
+                          depth === 0
+                            ? 'bg-slate-800 text-orange-400 border-slate-700'
+                            : 'bg-orange-50 text-orange-700 border-orange-200'
+                        }`}
+                      >
+                        {agent.agencyDuration || '1年'}
+                      </strong>
+                    </span>
+                    <span>·</span>
+                    <span className="text-[11px] text-gray-400">
+                      签约入驻日: <strong className={depth === 0 ? 'text-slate-300' : 'text-gray-600'}>{agent.joinDate || '2026-01-01'}</strong>
+                    </span>
+                    <span>·</span>
+                    <span className="text-[11px] text-emerald-600 font-medium">
+                      ● 履约授权生效中
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

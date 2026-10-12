@@ -457,5 +457,37 @@ export function generateStoreMCodeId(existingIds: string[] = []): string {
   return `M${Math.floor(10000 + Math.random() * 90000)}`;
 }
 
+/**
+ * Calculate expiry date (YYYY-MM-DD) based on number of years from a base date
+ */
+export function calculateExpiryDate(years: number, fromDateStr?: string): string {
+  const base = fromDateStr ? new Date(fromDateStr) : new Date();
+  const d = new Date(base.getFullYear() + years, base.getMonth(), base.getDate());
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Format today's date in YYYY-MM-DD
+ */
+export function getTodayDateStr(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Extract YYYY-MM-DD from an agency duration string if present
+ */
+export function extractDateFromDuration(durationStr?: string): string | null {
+  if (!durationStr) return null;
+  const match = durationStr.match(/\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : null;
+}
+
 
 

@@ -35,7 +35,8 @@ import {
   Filter,
   UserCheck,
   Eye,
-  FileText
+  FileText,
+  Calendar
 } from 'lucide-react';
 
 // 高亮关键词组件
@@ -597,6 +598,21 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 </span>
               )}
             </div>
+
+            {agent.role !== 'HEADQUARTERS' && (
+              <div className="flex items-center justify-between text-[10px] pt-0.5">
+                <span className="flex items-center gap-1 font-medium">
+                  <Calendar className="w-3 h-3 text-orange-500 shrink-0" />
+                  <span>代理期限:</span>
+                  <span className={`px-1.5 py-0.2 rounded font-bold ${depth === 0 ? 'bg-slate-800 text-orange-300' : 'bg-orange-50 text-orange-700 border border-orange-200'}`}>
+                    {agent.agencyDuration || '1年'}
+                  </span>
+                </span>
+                <span className="text-[9px] text-gray-400">
+                  签约: {agent.joinDate || '2026-01-01'}
+                </span>
+              </div>
+            )}
 
             {hasChildren && (
               <div className="flex items-center justify-between text-[9px] pt-0.5">

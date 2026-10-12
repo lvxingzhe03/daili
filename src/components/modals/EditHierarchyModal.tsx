@@ -5,6 +5,11 @@ import { CHINA_PROVINCES } from '../../data/chinaRegions';
 import { AgentPolicyEditor } from '../common/AgentPolicyEditor';
 import { getDefaultAgentPolicy } from '../../data/agentPolicyData';
 import {
+  calculateExpiryDate,
+  getTodayDateStr,
+  extractDateFromDuration
+} from '../../utils/permissionUtils';
+import {
   X,
   Layers,
   Check,
@@ -12,6 +17,9 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Building2,
+  Building,
+  Calendar,
+  Clock,
   GitFork,
   CheckCircle2,
   Sparkles,
@@ -185,6 +193,11 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   const isMobile = viewMode === 'MOBILE';
 
   const [targetRole, setTargetRole] = useState<UserRole>('LEVEL_1');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [durationPreset, setDurationPreset] = useState<'1年' | '2年' | '3年' | '5年' | '长期' | 'CUSTOM'>('1年');
+  const [customExpiryDate, setCustomExpiryDate] = useState(() => calculateExpiryDate(1));
+  const [agencyDuration, setAgencyDuration] = useState('1年');
   const [levelName, setLevelName] = useState('');
   const [parentId, setParentId] = useState('');
   const [parentName, setParentName] = useState('');
@@ -224,6 +237,25 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   useEffect(() => {
     if (agent && isOpen) {
       setTargetRole(agent.role);
+      setName(agent.name || '');
+      setPhone(agent.phone || '');
+      const existingDuration = agent.agencyDuration || '1年';
+      const existingDate = extractDateFromDuration(existingDuration);
+      if (existingDate) {
+        setCustomExpiryDate(existingDate);
+        if (existingDuration.startsWith('1年')) setDurationPreset('1年');
+        else if (existingDuration.startsWith('2年')) setDurationPreset('2年');
+        else if (existingDuration.startsWith('3年')) setDurationPreset('3年');
+        else if (existingDuration.startsWith('5年')) setDurationPreset('5年');
+        else if (existingDuration.includes('长期')) setDurationPreset('长期');
+        else setDurationPreset('CUSTOM');
+        setAgencyDuration(existingDuration);
+      } else {
+        const defaultExp = calculateExpiryDate(1, agent.joinDate);
+        setCustomExpiryDate(defaultExp);
+        setDurationPreset('1年');
+        setAgencyDuration(existingDuration.includes('年') ? `${existingDuration} (至 ${defaultExp})` : existingDuration);
+      }
       setLevelName(agent.levelName);
       setParentId(agent.parentId || hqAccount.id);
       setParentName(agent.parentName || hqAccount.name);
@@ -369,6 +401,38 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
     }
   };
 
+  const handleSelectDurationPreset = (preset: '1年' | '2年' | '3年' | '5年' | '长期' | 'CUSTOM') => {
+    setDurationPreset(preset);
+    if (preset === '1年') {
+      const exp = calculateExpiryDate(1, agent?.joinDate);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`1年 (至 ${exp})`);
+    } else if (preset === '2年') {
+      const exp = calculateExpiryDate(2, agent?.joinDate);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`2年 (至 ${exp})`);
+    } else if (preset === '3年') {
+      const exp = calculateExpiryDate(3, agent?.joinDate);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`3年 (至 ${exp})`);
+    } else if (preset === '5年') {
+      const exp = calculateExpiryDate(5, agent?.joinDate);
+      setCustomExpiryDate(exp);
+      setAgencyDuration(`5年 (至 ${exp})`);
+    } else if (preset === '长期') {
+      setCustomExpiryDate('2099-12-31');
+      setAgencyDuration('长期有效');
+    } else if (preset === 'CUSTOM') {
+      setAgencyDuration(`至 ${customExpiryDate}`);
+    }
+  };
+
+  const handleCustomDateChange = (newDateStr: string) => {
+    setCustomExpiryDate(newDateStr);
+    setDurationPreset('CUSTOM');
+    setAgencyDuration(`至 ${newDateStr}`);
+  };
+
   const handleParentSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedId = e.target.value;
     const selectedAccount = accounts.find(a => a.id === selectedId);
@@ -420,7 +484,11 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
     setIsSubmitting(true);
 
     try {
+      const finalUpdatedName = name.trim() || agent.name;
       updateAgentHierarchy(agent.id, {
+        newName: finalUpdatedName,
+        newPhone: phone.trim() || agent.phone,
+        newAgencyDuration: agencyDuration.trim() || '1年',
         newRole: targetRole,
         newLevelName: levelName.trim() || ROLE_CONFIG[targetRole].defaultLevelName,
         newParentId: parentId,
@@ -431,7 +499,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
         reason: reason.trim(),
       });
 
-      setSuccessMessage(`代理商【${agent.name}】层级已成功变更为【${levelName}】！`);
+      setSuccessMessage(`代理商【${finalUpdatedName}】基本资料、代理期限及层级已成功更新生效！`);
       setTimeout(() => {
         setIsSubmitting(false);
         onClose();
@@ -495,13 +563,115 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
             </div>
           )}
 
-          {/* Current Agent Info Card */}
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
+          {/* Current Agent Info & Editable Core Profile */}
+          <div className="bg-gray-50/90 border border-gray-200 rounded-xl p-3.5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 font-medium">当前主体机构</span>
-              <span className="font-bold text-gray-900 text-sm">{agent.name}</span>
+              <span className="font-bold text-gray-800 text-xs flex items-center gap-1.5">
+                <Building className="w-4 h-4 text-gray-600" />
+                <span>代理机构基本资料与代理期限</span>
+              </span>
+              <span className="text-[10px] text-gray-500 font-mono">
+                ID: {agent.id}
+              </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-gray-200 text-[11px]">
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="block text-gray-600 font-semibold mb-1 text-[11px]">
+                  代理商名称 / 合作主体 <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden"
+                  placeholder="如: 深圳市智享汇餐饮服务有限公司"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 font-semibold mb-1 text-[11px]">
+                  联系电话 / 负责人手机 <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-hidden"
+                  placeholder="请输入负责人联系手机"
+                />
+              </div>
+
+              {/* 代理期限时长 (用户需求1与3: 编辑层级中修改代理期限时长，自定义时长要能选择具体的年月日做到期时间) */}
+              <div className="md:col-span-2 bg-orange-50/60 p-3.5 rounded-xl border border-orange-200/90 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-gray-800 font-semibold text-[11px] flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-orange-600" />
+                    <span>代理期限 (合约合作周期)</span>
+                    <span className="text-[10px] text-orange-700 bg-orange-100 px-1.5 py-0.2 rounded border border-orange-200 font-bold">
+                      当前设置: {agencyDuration || '1年'}
+                    </span>
+                  </label>
+                  <span className="text-[10px] text-gray-400">
+                    签约入驻日: {agent.joinDate || '2026-01-01'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[
+                    { key: '1年', label: '1年 (默认)' },
+                    { key: '2年', label: '2年' },
+                    { key: '3年', label: '3年' },
+                    { key: '5年', label: '5年' },
+                    { key: '长期', label: '长期有效' },
+                  ].map(opt => {
+                    const isSelected = durationPreset === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => handleSelectDurationPreset(opt.key as any)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
+                          isSelected
+                            ? 'bg-orange-500 text-white border-orange-500 shadow-xs ring-2 ring-orange-200'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 自定义年月日到期时间选择器 (满足用户需求1: 自定义时长要能选择具体的年月日做到期时间) */}
+                <div className="pt-2 border-t border-orange-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-gray-700 flex items-center gap-1 shrink-0">
+                      <Clock className="w-3.5 h-3.5 text-orange-500" />
+                      <span>具体到期时间 (年月日)：</span>
+                    </span>
+                    <input
+                      type="date"
+                      value={customExpiryDate}
+                      min={getTodayDateStr()}
+                      onChange={e => handleCustomDateChange(e.target.value)}
+                      className="px-2.5 py-1 text-xs border border-orange-300 rounded-lg bg-white font-mono font-bold text-gray-800 shadow-2xs focus:ring-1 focus:ring-orange-500 focus:outline-hidden cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="text-[11px] text-orange-800 font-medium bg-white/80 px-2.5 py-1 rounded-lg border border-orange-200/80 flex items-center gap-1.5 self-start sm:self-auto">
+                    <span>生效代理有效期：</span>
+                    <strong className="text-orange-600 font-bold font-mono">
+                      {agencyDuration}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-gray-200 text-[11px]">
               <div>
                 <span className="text-gray-400 block">当前层级</span>
                 <span className="font-bold text-gray-900">{agent.levelName}</span>
@@ -512,7 +682,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
               </div>
               <div>
                 <span className="text-gray-400 block">当前业务区域</span>
-                <span className="font-semibold text-gray-800 truncate block" title={agent.region}>{agent.region}</span>
+                <span className="font-semibold text-gray-800 truncate block" title={region}>{region}</span>
               </div>
               <div>
                 <span className="text-gray-400 block">名下门店</span>

@@ -268,6 +268,7 @@ export interface UserAccount {
   agentPolicy?: AgentPolicyConfig; // 代理政策 (合作费用/产品配货/年度达标福利/合作权益)
   businessSplitRules?: BusinessSplitRules; // 分业务设置分润 (到店、外卖、收银机)
   joinDate: string;
+  agencyDuration?: string; // 代理期限时长 (如 "1年", "2年", "3年", "长期有效" 等，默认 "1年")
   status: 'active' | 'disabled' | 'pending_deletion';
   deletionRequestId?: string;
   // Yinsheng Pay Onboarding (银盛支付进件与分账协议状态)
