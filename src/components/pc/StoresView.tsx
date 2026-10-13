@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant } from '../../types';
 import { formatStoreId } from '../../utils/permissionUtils';
@@ -25,6 +25,7 @@ import {
   CreditCard,
   AlertCircle,
   ChevronDown,
+  ChevronUp,
   Building2,
   UploadCloud,
   ShieldCheck,
@@ -36,7 +37,7 @@ interface StoresViewProps {
 }
 
 export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
-  const { accessibleStores, currentUser } = useApp();
+  const { accessibleStores, currentUser, storeSortOrder, setStoreSortOrder } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -117,6 +118,16 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
       getStoreBusinessStatus(store) === selectedStatus;
     return matchSearch && matchCategory && matchStatus;
   });
+
+  const sortedAndFilteredStores = useMemo(() => {
+    const list = [...filteredStores];
+    if (storeSortOrder === 'desc') {
+      list.sort((a, b) => (b.monthlyGMV || 0) - (a.monthlyGMV || 0));
+    } else if (storeSortOrder === 'asc') {
+      list.sort((a, b) => (a.monthlyGMV || 0) - (b.monthlyGMV || 0));
+    }
+    return list;
+  }, [filteredStores, storeSortOrder]);
 
   const totalDevices = filteredStores.reduce((sum, s) => sum + (s.deviceCount || 0), 0);
   const totalMonthlyGMV = filteredStores.reduce((sum, s) => sum + (s.monthlyGMV || 0), 0);
@@ -306,7 +317,38 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
               <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
                 <th className="py-3 px-4">门店招牌 / 唯一ID / 经营地址</th>
                 <th className="py-3 px-3">主营品类</th>
-                <th className="py-3 px-3">本月流水</th>
+                <th className="py-3 px-3">
+                  <div
+                    onClick={() => {
+                      setStoreSortOrder(prev => (prev === 'desc' ? 'asc' : 'desc'));
+                    }}
+                    className="inline-flex items-center gap-1.5 cursor-pointer select-none group hover:text-orange-600 transition-colors py-0.5 rounded"
+                    title={`本月流水排行：点击切换 (${storeSortOrder === 'desc' ? '当前：降序，从高到低' : storeSortOrder === 'asc' ? '当前：升序，从低到高' : '点击按流水排序'})`}
+                  >
+                    <span>本月流水</span>
+                    <span className="inline-flex flex-col items-center justify-center -space-y-1">
+                      <ChevronUp
+                        className={`w-3 h-3 transition-colors ${
+                          storeSortOrder === 'asc'
+                            ? 'text-orange-600 stroke-[3]'
+                            : 'text-gray-400 group-hover:text-gray-600'
+                        }`}
+                      />
+                      <ChevronDown
+                        className={`w-3 h-3 transition-colors ${
+                          storeSortOrder === 'desc'
+                            ? 'text-orange-600 stroke-[3]'
+                            : 'text-gray-400 group-hover:text-gray-600'
+                        }`}
+                      />
+                    </span>
+                    {storeSortOrder && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-orange-50 text-orange-700 border border-orange-200/60">
+                        {storeSortOrder === 'desc' ? '高→低' : '低→高'}
+                      </span>
+                    )}
+                  </div>
+                </th>
                 <th className="py-3 px-3">代理分润方</th>
                 <th className="py-3 px-3">代理归属链路</th>
                 <th className="py-3 px-3">状态</th>
@@ -314,7 +356,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredStores.map(store => {
+              {sortedAndFilteredStores.map(store => {
                 const isPendingDel = store.status === 'pending_deletion' || store.status === '店铺关闭';
                 return (
                   <tr key={store.id} className="hover:bg-gray-50/80 transition-colors">

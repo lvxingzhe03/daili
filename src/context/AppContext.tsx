@@ -179,6 +179,8 @@ interface AppContextType {
   // Filtered lists for current user view
   accessibleSubAccounts: UserAccount[];
   accessibleStores: StoreMerchant[];
+  storeSortOrder: 'desc' | 'asc' | null;
+  setStoreSortOrder: React.Dispatch<React.SetStateAction<'desc' | 'asc' | null>>;
   userMetrics: {
     balance: number;
     monthGMV: number;
@@ -195,6 +197,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [accounts, setAccounts] = useState<UserAccount[]>(initialAccounts);
   const [stores, setStores] = useState<StoreMerchant[]>(initialStores);
+  const [storeSortOrder, setStoreSortOrder] = useState<'desc' | 'asc' | null>('desc');
   const [splitOrders, setSplitOrders] = useState<SplitOrderRecord[]>(initialSplitOrders);
   const [deletionRequests, setDeletionRequests] = useState<DeletionAuditRequest[]>(initialDeletionRequests);
   const [unifiedAudits, setUnifiedAudits] = useState<UnifiedAuditItem[]>(initialUnifiedAudits);
@@ -1426,6 +1429,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getAgentPolicyDefault,
         accessibleSubAccounts,
         accessibleStores,
+        storeSortOrder,
+        setStoreSortOrder,
         userMetrics,
         isAuthenticated,
         login,

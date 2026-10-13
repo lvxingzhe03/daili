@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { PCNavTab } from './Sidebar';
 import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
@@ -10,7 +10,7 @@ import {
   Users,
   ArrowUpRight,
   Plus,
-  Zap,
+  Trophy,
   ChevronRight,
   ShieldCheck,
   Percent,
@@ -46,11 +46,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const {
     currentUser,
     userMetrics,
+    stores,
     accessibleStores,
     accessibleSubAccounts,
     splitOrders,
-    simulateOrder
+    setStoreSortOrder
   } = useApp();
+
+  // Top 6 stores by monthly revenue (本月流水)
+  const top6Stores = useMemo(() => {
+    const sourceList = accessibleStores.length >= 6 ? accessibleStores : (stores.length >= 6 ? stores : accessibleStores);
+    return [...sourceList]
+      .sort((a, b) => (b.monthlyGMV || 0) - (a.monthlyGMV || 0))
+      .slice(0, 6);
+  }, [accessibleStores, stores]);
+
+  const maxRevenue = useMemo(() => {
+    return Math.max(...top6Stores.map(s => s.monthlyGMV || 0), 1);
+  }, [top6Stores]);
 
   // Mock trend data
   const trendData = [
@@ -264,52 +277,90 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Right Side: Store Category & Split Breakdown */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between space-y-4">
-          <div>
-            <h3 className="font-bold text-gray-900 text-sm">
-              门店品类结构与出单热度
-            </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              各餐饮业态桌牌音箱平均客单与翻台率
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {[
-              { category: '饮品甜品', ratio: 38, avgGmv: '¥22/单', color: 'bg-amber-500' },
-              { category: '特色烧烤', ratio: 26, avgGmv: '¥88/单', color: 'bg-orange-500' },
-              { category: '火锅餐饮', ratio: 20, avgGmv: '¥125/单', color: 'bg-red-500' },
-              { category: '生鲜水果/快餐', ratio: 16, avgGmv: '¥45/单', color: 'bg-emerald-500' },
-            ].map(item => (
-              <div key={item.category} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-gray-700">{item.category}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-gray-400 font-mono text-[11px]">{item.avgGmv}</span>
-                    <span className="font-bold text-gray-900">{item.ratio}%</span>
-                  </div>
-                </div>
-                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${item.color} rounded-full`}
-                    style={{ width: `${item.ratio}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-orange-50 p-3 rounded-xl border border-orange-200 text-[11px] text-orange-900 flex items-center justify-between">
-            <span className="font-semibold">实时扫码订单模拟</span>
+        {/* Right Side: Store Revenue Ranking (TOP6) */}
+        <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+            <div>
+              <h3 className="font-bold text-gray-900 text-sm flex items-center gap-1.5">
+                <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>门店营收排行</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 font-bold border border-amber-200/60">
+                  TOP 6
+                </span>
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                按线下门店本月流水排序
+              </p>
+            </div>
             <button
               type="button"
-              onClick={simulateOrder}
-              className="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg text-xs flex items-center gap-1"
+              onClick={() => {
+                setStoreSortOrder('desc');
+                onNavigate('stores');
+              }}
+              className="text-xs font-semibold text-orange-600 hover:text-orange-700 hover:underline flex items-center gap-0.5 cursor-pointer"
             >
-              <Zap className="w-3 h-3" />
-              点单试算
+              全部门店 <ChevronRight className="w-3.5 h-3.5" />
             </button>
+          </div>
+
+          {/* TOP 6 List - Clean compact spacing without scrollbar */}
+          <div className="space-y-1.5 flex-1 mt-2">
+            {top6Stores.map((store, index) => {
+              const rank = index + 1;
+              const gmv = store.monthlyGMV || 0;
+              const percentage = Math.min(100, Math.round((gmv / maxRevenue) * 100));
+
+              return (
+                <div
+                  key={store.id}
+                  className="p-1.5 rounded-lg hover:bg-orange-50/40 transition-colors flex items-center gap-2 text-xs"
+                >
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                      rank === 1
+                        ? 'bg-amber-500 text-white shadow-xs'
+                        : rank === 2
+                        ? 'bg-slate-400 text-white shadow-xs'
+                        : rank === 3
+                        ? 'bg-amber-700 text-white shadow-xs'
+                        : 'bg-gray-100 text-gray-600'
+                    }`}
+                  >
+                    {rank}
+                  </span>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className="font-medium text-gray-800 truncate text-[11.5px]"
+                        title={store.storeName}
+                      >
+                        {store.storeName}
+                      </span>
+                      <span className="font-bold text-gray-900 font-mono shrink-0 text-[11.5px]">
+                        ¥{gmv.toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden mt-1">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          rank === 1
+                            ? 'bg-gradient-to-r from-amber-400 to-amber-500'
+                            : rank === 2
+                            ? 'bg-gradient-to-r from-slate-400 to-slate-500'
+                            : rank === 3
+                            ? 'bg-gradient-to-r from-amber-600 to-amber-700'
+                            : 'bg-orange-400/80'
+                        }`}
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

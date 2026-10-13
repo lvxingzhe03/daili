@@ -35,7 +35,7 @@ interface MobileStoresViewProps {
 }
 
 export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddStore }) => {
-  const { accessibleStores, currentUser } = useApp();
+  const { accessibleStores, currentUser, storeSortOrder, setStoreSortOrder } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -120,8 +120,12 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
         getStoreBusinessStatus(store) === statusFilter;
 
       return matchSearch && matchCategory && matchStatus;
+    }).sort((a, b) => {
+      if (storeSortOrder === 'desc') return (b.monthlyGMV || 0) - (a.monthlyGMV || 0);
+      if (storeSortOrder === 'asc') return (a.monthlyGMV || 0) - (b.monthlyGMV || 0);
+      return 0;
     });
-  }, [accessibleStores, searchTerm, selectedCategory, statusFilter]);
+  }, [accessibleStores, searchTerm, selectedCategory, statusFilter, storeSortOrder]);
 
   const totalDevices = accessibleStores.reduce((sum, s) => sum + (s.deviceCount || 0), 0);
   const totalMonthlyGMV = accessibleStores.reduce((sum, s) => sum + (s.monthlyGMV || 0), 0);
