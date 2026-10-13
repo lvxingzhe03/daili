@@ -330,7 +330,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       businessSplitRules: defaultSplitRules,
       dailyAverageOrders: 120,
       dailyAverageGMV: 3600,
-      status: 'active',
+      status: '营业中',
     });
 
     onClose();

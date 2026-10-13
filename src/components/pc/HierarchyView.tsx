@@ -345,6 +345,27 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 <span className="px-2 py-0.5 rounded-full text-[10px] text-gray-600 bg-gray-100">
                   {store.category}
                 </span>
+                {(() => {
+                  const getStatus = (s: string) => {
+                    if (s === '营业中' || s === '待开业' || s === '暂停营业' || s === '店铺关闭') return s;
+                    if (s === 'pending_audit') return '待开业';
+                    if (s === 'suspended') return '暂停营业';
+                    if (s === 'pending_deletion') return '店铺关闭';
+                    return '营业中';
+                  };
+                  const status = getStatus(store.status);
+                  const colorMap: Record<string, string> = {
+                    '营业中': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    '待开业': 'bg-blue-50 text-blue-700 border-blue-200',
+                    '暂停营业': 'bg-amber-50 text-amber-700 border-amber-200',
+                    '店铺关闭': 'bg-gray-100 text-gray-600 border-gray-300',
+                  };
+                  return (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${colorMap[status]}`}>
+                      {status}
+                    </span>
+                  );
+                })()}
                 {isPendingDel && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1">
                     <Clock className="w-2.5 h-2.5" />

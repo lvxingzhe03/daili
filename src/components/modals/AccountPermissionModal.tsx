@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserAccount, PermissionKey } from '../../types';
+import { UserAccount, PermissionKey, DataPermissionScope, DATA_PERMISSION_SCOPES } from '../../types';
 import {
   ALL_PERMISSIONS,
   PERMISSION_GROUPS,
@@ -66,6 +66,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
   const [editPhone, setEditPhone] = useState('');
   const [editRoleName, setEditRoleName] = useState('');
   const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  const [editDataScope, setEditDataScope] = useState<DataPermissionScope>('全部');
   const [editStatus, setEditStatus] = useState<'active' | 'disabled'>('active');
 
   // New Account Form State
@@ -75,6 +76,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [newRoleName, setNewRoleName] = useState('');
   const [newPermissions, setNewPermissions] = useState<string[]>([]);
+  const [newDataScope, setNewDataScope] = useState<DataPermissionScope>('全部');
 
   // UI helpers
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -99,6 +101,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
       // Pre-seed new account default values
       setNewName('');
       setNewPhone('');
+      setNewDataScope('全部');
       const randomSuffix = Math.floor(100 + Math.random() * 900);
       setNewUsername(`pjl_${targetAccount.id.slice(-4)}_op${randomSuffix}`);
       setNewPassword(`Pjl#${Math.floor(100000 + Math.random() * 900000)}`);
@@ -122,6 +125,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
     setEditPassword(acc.password || 'Pjl#888888');
     setEditRoleName(acc.operatorRoleName || (acc.accountType === 'SUB_OPERATOR' ? '业务子账号' : '机构负责人'));
     setEditStatus(acc.status === 'disabled' ? 'disabled' : 'active');
+    setEditDataScope(acc.dataScope || '全部');
 
     if (acc.permissions && acc.permissions.length > 0) {
       setEditPermissions([...acc.permissions]);
@@ -200,6 +204,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
       username: editUsername.trim(),
       password: editPassword.trim(),
       permissions: editPermissions,
+      dataScope: editDataScope,
       operatorRoleName: editRoleName.trim(),
       status: editStatus,
     });
@@ -231,6 +236,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
       password: newPassword.trim(),
       operatorRoleName: newRoleName.trim() || '岗位操作员',
       permissions: newPermissions,
+      dataScope: newDataScope,
       parentId: targetAccount.id,
       parentName: targetAccount.name,
       region: targetAccount.region,
@@ -404,6 +410,10 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                                 acc.status === 'disabled' ? 'bg-red-500' : 'bg-emerald-500'
                               }`} />
                               {acc.status === 'disabled' ? '已冻结' : '正常'}
+                            </span>
+
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                              数据权限: {acc.dataScope || '全部'}
                             </span>
                           </div>
 
@@ -648,6 +658,55 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                       {targetAccount.name}
                     </div>
                   </div>
+                </div>
+              </div>
+
+              {/* 数据权限单选框 (必填项，默认全部) */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-slate-800 font-bold text-xs flex items-center gap-1">
+                    <span>数据权限</span>
+                    <span className="text-red-500 font-bold">*</span>
+                    <span className="text-[10px] text-slate-400 font-normal ml-1">
+                      (限制此账号能查阅的代理层级与商户交易明细范围)
+                    </span>
+                  </label>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                    当前选择: <strong className="text-orange-600 font-mono">{newDataScope}</strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {DATA_PERMISSION_SCOPES.map(opt => {
+                    const isSelected = newDataScope === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                          isSelected
+                            ? 'bg-white border-orange-500 ring-2 ring-orange-200 shadow-xs'
+                            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="newDataScope"
+                          value={opt.value}
+                          checked={isSelected}
+                          onChange={() => setNewDataScope(opt.value)}
+                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                        />
+                        <div className="min-w-0">
+                          <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
+                            {opt.label}
+                          </div>
+                          <div className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate" title={opt.desc}>
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -940,6 +999,55 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                     placeholder="如: 财务专员、机构主管理员、线下拓店经理"
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none text-xs text-slate-900"
                   />
+                </div>
+              </div>
+
+              {/* 数据权限单选框 (必填项，默认全部) */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-slate-800 font-bold text-xs flex items-center gap-1">
+                    <span>数据权限</span>
+                    <span className="text-red-500 font-bold">*</span>
+                    <span className="text-[10px] text-slate-400 font-normal ml-1">
+                      (限制此账号能查阅的代理层级与商户交易明细范围)
+                    </span>
+                  </label>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                    当前选择: <strong className="text-orange-600 font-mono">{editDataScope}</strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {DATA_PERMISSION_SCOPES.map(opt => {
+                    const isSelected = editDataScope === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                          isSelected
+                            ? 'bg-white border-orange-500 ring-2 ring-orange-200 shadow-xs'
+                            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="editDataScope"
+                          value={opt.value}
+                          checked={isSelected}
+                          onChange={() => setEditDataScope(opt.value)}
+                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                        />
+                        <div className="min-w-0">
+                          <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
+                            {opt.label}
+                          </div>
+                          <div className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate" title={opt.desc}>
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 

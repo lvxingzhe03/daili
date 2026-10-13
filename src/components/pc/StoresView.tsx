@@ -40,8 +40,34 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [selectedStatus, setSelectedStatus] = useState<'ALL' | '营业中' | '待开业' | '暂停营业' | '店铺关闭'>('ALL');
   const [isAddStoreMenuOpen, setIsAddStoreMenuOpen] = useState(false);
   const [isAddExistingStoreOpen, setIsAddExistingStoreOpen] = useState(false);
+
+  // Helper functions for business status & beneficiaries
+  const getStoreBusinessStatus = (store: StoreMerchant): '营业中' | '待开业' | '暂停营业' | '店铺关闭' => {
+    if (store.status === '营业中' || store.status === '待开业' || store.status === '暂停营业' || store.status === '店铺关闭') {
+      return store.status;
+    }
+    if (store.status === 'pending_audit') return '待开业';
+    if (store.status === 'suspended') return '暂停营业';
+    if (store.status === 'pending_deletion') return '店铺关闭';
+    return '营业中';
+  };
+
+  const getStoreBeneficiaries = (store: StoreMerchant): { name: string; role: string }[] => {
+    if (store.splitBeneficiaries && store.splitBeneficiaries.length > 0) {
+      return store.splitBeneficiaries.map(b => ({
+        name: b.accountName,
+        role: b.roleName,
+      }));
+    }
+    const list: { name: string; role: string }[] = [];
+    if (store.level1AgentName) list.push({ name: store.level1AgentName, role: '一级代理商' });
+    if (store.level2AgentName) list.push({ name: store.level2AgentName, role: '二级代理商' });
+    if (store.partnerName) list.push({ name: store.partnerName, role: '招商代理' });
+    return list;
+  };
 
   // Modals
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
@@ -86,7 +112,10 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
       selectedCategory === 'ALL' ||
       store.category === selectedCategory ||
       store.industry === selectedCategory;
-    return matchSearch && matchCategory;
+    const matchStatus =
+      selectedStatus === 'ALL' ||
+      getStoreBusinessStatus(store) === selectedStatus;
+    return matchSearch && matchCategory && matchStatus;
   });
 
   const totalDevices = filteredStores.reduce((sum, s) => sum + (s.deviceCount || 0), 0);
@@ -195,9 +224,9 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
 
         <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-center justify-between">
           <div>
-            <span className="text-xs text-blue-800 font-semibold">智能收款桌牌音箱</span>
+            <span className="text-xs text-blue-800 font-semibold">硬件设备</span>
             <div className="text-xl font-black text-blue-950 font-mono mt-0.5">
-              {totalDevices} <span className="text-xs font-normal">套 (0元免押)</span>
+              {totalDevices} <span className="text-xs font-normal">套</span>
             </div>
           </div>
           <div className="p-2.5 bg-white text-blue-600 rounded-xl shadow-2xs">
@@ -221,7 +250,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
       {/* Filters & Search */}
       <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
         {/* Search */}
-        <div className="relative w-full md:w-80">
+        <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -230,6 +259,24 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
             onChange={e => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs"
           />
+        </div>
+
+        {/* Status Filter Tabs (营业中 / 待开业 / 暂停营业 / 店铺关闭) */}
+        <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl text-xs shrink-0 overflow-x-auto">
+          {(['ALL', '营业中', '待开业', '暂停营业', '店铺关闭'] as const).map(st => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setSelectedStatus(st)}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                selectedStatus === st
+                  ? 'bg-white text-gray-900 shadow-2xs'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              {st === 'ALL' ? '全部状态' : st}
+            </button>
+          ))}
         </div>
 
         {/* Category Pills */}
@@ -259,8 +306,8 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
               <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
                 <th className="py-3 px-4">门店招牌 / 唯一ID / 经营地址</th>
                 <th className="py-3 px-3">主营品类</th>
-                <th className="py-3 px-3">预估月交易额</th>
-                <th className="py-3 px-3">分账扣点费率</th>
+                <th className="py-3 px-3">本月流水</th>
+                <th className="py-3 px-3">代理分润方</th>
                 <th className="py-3 px-3">代理归属链路</th>
                 <th className="py-3 px-3">状态</th>
                 <th className="py-3 px-4 text-right">操作</th>
@@ -268,7 +315,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filteredStores.map(store => {
-                const isPendingDel = store.status === 'pending_deletion';
+                const isPendingDel = store.status === 'pending_deletion' || store.status === '店铺关闭';
                 return (
                   <tr key={store.id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-3.5 px-4">
@@ -299,35 +346,37 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                       <div className="font-black text-gray-900 text-xs">
                         ¥{store.monthlyGMV.toLocaleString()}
                       </div>
-                      <span className="text-[10px] text-gray-500">
-                        日均 {store.dailyAverageOrders} 单
-                      </span>
                     </td>
 
                     <td className="py-3.5 px-3">
-                      {store.splitBeneficiaries && store.splitBeneficiaries.length > 0 ? (
-                        <div className="space-y-1">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200 inline-flex items-center gap-1">
-                            <Sliders className="w-2.5 h-2.5 text-orange-600" />
-                            {store.splitBeneficiaries.length} 方收益分润
-                          </span>
-                          <div className="text-[10px] text-gray-600 line-clamp-1" title={store.splitBeneficiaries.map(b => `${b.roleName}:${b.accountName}`).join(' | ')}>
-                            {store.splitBeneficiaries.map(b => b.roleName).join(' · ')}
+                      {(() => {
+                        const beneficiaries = getStoreBeneficiaries(store);
+                        if (beneficiaries.length === 0) {
+                          return (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 border border-gray-200 inline-block">
+                              无
+                            </span>
+                          );
+                        }
+                        return (
+                          <div className="space-y-1">
+                            {beneficiaries.map((b, idx) => (
+                              <div
+                                key={idx}
+                                className="flex items-center gap-1.5 text-[11px]"
+                                title={`${b.role}: ${b.name}`}
+                              >
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-orange-100 text-orange-700 border border-orange-200 shrink-0">
+                                  {b.role}
+                                </span>
+                                <span className="font-semibold text-gray-800 truncate max-w-[170px]">
+                                  {b.name}
+                                </span>
+                              </div>
+                            ))}
                           </div>
-                          <span className="text-[10px] text-slate-400 block">
-                            到店 / 外卖 / 收银机
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="font-mono">
-                          <div className="font-black text-orange-600 text-xs">
-                            {(store.commissionRate * 100).toFixed(2)}%
-                          </div>
-                          <span className="text-[10px] text-gray-500 block">
-                            平台: {(store.platformRate * 100).toFixed(1)}% | 代理: {((store.level1Rate + (store.level2Rate || 0) + (store.partnerRate || 0)) * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </td>
 
                     <td className="py-3.5 px-3 text-[11px]">
@@ -343,53 +392,39 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                     </td>
 
                     <td className="py-3.5 px-3">
-                      <div className="space-y-1">
-                        {/* 基础营业状态 */}
-                        {isPendingDel ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1 w-fit">
-                            <Clock className="w-2.5 h-2.5" />
-                            待注销审批
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit">
-                            <CheckCircle2 className="w-2.5 h-2.5" />
-                            正常在营
-                          </span>
-                        )}
-
-                        {/* 银盛进件/分账状态 */}
-                        {store.yinshengStatus === 'PASSED' ? (
-                          <button
-                            type="button"
-                            onClick={() => setOnboardStore(store)}
-                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 flex items-center gap-1 w-fit transition-colors cursor-pointer"
-                            title="银盛特约商户分账已开通，点击查看详情"
-                          >
-                            <CreditCard className="w-2.5 h-2.5 text-blue-600" />
-                            <span>银盛分账: 已开通</span>
-                          </button>
-                        ) : store.yinshengStatus === 'AUDITING' ? (
-                          <button
-                            type="button"
-                            onClick={() => setOnboardStore(store)}
-                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 flex items-center gap-1 w-fit transition-colors cursor-pointer"
-                            title="银盛进件审核中，点击查看或催审"
-                          >
-                            <Clock className="w-2.5 h-2.5 text-purple-600 animate-spin" />
-                            <span>银盛进件: 审核中</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setOnboardStore(store)}
-                            className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100 hover:border-amber-400 flex items-center gap-1 w-fit transition-all cursor-pointer shadow-2xs"
-                            title="银盛分账未开通，点击发起进件申请"
-                          >
-                            <AlertCircle className="w-2.5 h-2.5 text-amber-600" />
-                            <span>银盛分账: 未开通 (点击申请)</span>
-                          </button>
-                        )}
-                      </div>
+                      {(() => {
+                        const status = getStoreBusinessStatus(store);
+                        switch (status) {
+                          case '营业中':
+                            return (
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                营业中
+                              </span>
+                            );
+                          case '待开业':
+                            return (
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                                待开业
+                              </span>
+                            );
+                          case '暂停营业':
+                            return (
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                                暂停营业
+                              </span>
+                            );
+                          case '店铺关闭':
+                            return (
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-600 border border-gray-300 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0" />
+                                店铺关闭
+                              </span>
+                            );
+                        }
+                      })()}
                     </td>
 
                     <td className="py-3.5 px-4 text-right">

@@ -355,6 +355,27 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   <span className="px-1.5 py-0.2 rounded-full text-[9px] text-gray-600 bg-gray-100 shrink-0">
                     {store.category}
                   </span>
+                  {(() => {
+                    const getStatus = (s: string) => {
+                      if (s === '营业中' || s === '待开业' || s === '暂停营业' || s === '店铺关闭') return s;
+                      if (s === 'pending_audit') return '待开业';
+                      if (s === 'suspended') return '暂停营业';
+                      if (s === 'pending_deletion') return '店铺关闭';
+                      return '营业中';
+                    };
+                    const status = getStatus(store.status);
+                    const colorMap: Record<string, string> = {
+                      '营业中': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                      '待开业': 'bg-blue-50 text-blue-700 border-blue-200',
+                      '暂停营业': 'bg-amber-50 text-amber-700 border-amber-200',
+                      '店铺关闭': 'bg-gray-100 text-gray-600 border-gray-300',
+                    };
+                    return (
+                      <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold border shrink-0 ${colorMap[status]}`}>
+                        {status}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

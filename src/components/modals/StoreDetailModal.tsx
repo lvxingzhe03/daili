@@ -89,11 +89,27 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 whitespace-nowrap">
                   {store.industry || store.category} · {store.isChain ? '连锁' : '单店'}
                 </span>
-                {store.status === 'pending_deletion' && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 shrink-0 whitespace-nowrap">
-                    待解绑审批
-                  </span>
-                )}
+                {(() => {
+                  const getStatus = (s: string) => {
+                    if (s === '营业中' || s === '待开业' || s === '暂停营业' || s === '店铺关闭') return s;
+                    if (s === 'pending_audit') return '待开业';
+                    if (s === 'suspended') return '暂停营业';
+                    if (s === 'pending_deletion') return '店铺关闭';
+                    return '营业中';
+                  };
+                  const status = getStatus(store.status);
+                  const colorMap: Record<string, string> = {
+                    '营业中': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    '待开业': 'bg-blue-50 text-blue-700 border-blue-200',
+                    '暂停营业': 'bg-amber-50 text-amber-700 border-amber-200',
+                    '店铺关闭': 'bg-gray-100 text-gray-600 border-gray-300',
+                  };
+                  return (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 whitespace-nowrap ${colorMap[status]}`}>
+                      {status}
+                    </span>
+                  );
+                })()}
               </div>
               <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5 truncate whitespace-nowrap">
                 <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -115,7 +131,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
           {/* 1. Key Metrics 4-Grid (Completely Horizontal labels and values) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 bg-gradient-to-br from-orange-50/70 to-amber-50/40 p-3 sm:p-3.5 rounded-2xl border border-orange-100/90 shadow-2xs">
             <div className="bg-white/80 backdrop-blur-xs p-2.5 rounded-xl border border-orange-100/60">
-              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">预估月交易额</span>
+              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">本月流水</span>
               <div className="text-sm sm:text-base font-black text-gray-900 font-mono mt-0.5 truncate whitespace-nowrap">
                 ¥{store.monthlyGMV.toLocaleString()}
               </div>
@@ -127,7 +143,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
               </div>
             </div>
             <div className="bg-white/80 backdrop-blur-xs p-2.5 rounded-xl border border-orange-100/60">
-              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">智能桌牌音箱</span>
+              <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">硬件设备</span>
               <div className="text-sm sm:text-base font-black text-blue-600 font-mono mt-0.5 truncate whitespace-nowrap">
                 {store.deviceCount} 套
               </div>

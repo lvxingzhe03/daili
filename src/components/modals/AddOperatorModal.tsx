@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { DataPermissionScope, DATA_PERMISSION_SCOPES } from '../../types';
 import {
   ALL_PERMISSIONS,
   PERMISSION_GROUPS,
@@ -31,6 +32,7 @@ export const AddOperatorModal: React.FC<AddOperatorModalProps> = ({ isOpen, onCl
   const [phone, setPhone] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('Pjl#888888');
+  const [dataScope, setDataScope] = useState<DataPermissionScope>('全部');
   const [operatorRoleName, setOperatorRoleName] = useState('财务核算专员');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([
     'finance:view_orders',
@@ -82,6 +84,7 @@ export const AddOperatorModal: React.FC<AddOperatorModalProps> = ({ isOpen, onCl
       password,
       operatorRoleName,
       permissions: selectedPermissions,
+      dataScope,
       parentId: currentUser.id,
       parentName: currentUser.name,
       region: currentUser.region,
@@ -207,6 +210,55 @@ export const AddOperatorModal: React.FC<AddOperatorModalProps> = ({ isOpen, onCl
                   className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* 数据权限单选框 (必填项，默认全部) */}
+          <div className="bg-purple-50/60 p-3.5 rounded-xl border border-purple-200/90 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="block text-gray-800 font-bold text-xs flex items-center gap-1">
+                <span>数据权限</span>
+                <span className="text-red-500 font-bold">*</span>
+                <span className="text-[10px] text-gray-400 font-normal ml-1">
+                  (限制该账号能查阅的代理层级与商户交易数据范围)
+                </span>
+              </label>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-purple-200 text-purple-700 font-mono">
+                当前选择: {dataScope}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              {DATA_PERMISSION_SCOPES.map(opt => {
+                const isSelected = dataScope === opt.value;
+                return (
+                  <label
+                    key={opt.value}
+                    className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                      isSelected
+                        ? 'bg-white border-purple-500 ring-2 ring-purple-200 shadow-xs'
+                        : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50/50'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="operatorDataScope"
+                      value={opt.value}
+                      checked={isSelected}
+                      onChange={() => setDataScope(opt.value)}
+                      className="mt-0.5 w-3.5 h-3.5 text-purple-600 focus:ring-purple-500 border-gray-300 cursor-pointer"
+                    />
+                    <div className="min-w-0">
+                      <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-purple-950' : 'text-gray-800'}`}>
+                        {opt.label}
+                      </div>
+                      <div className="text-[10px] text-gray-400 leading-tight mt-0.5 truncate" title={opt.desc}>
+                        {opt.desc}
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           </div>
 

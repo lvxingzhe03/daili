@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserRole, UserAccount, PermissionKey, AgentPolicyConfig } from '../../types';
+import { UserRole, UserAccount, PermissionKey, AgentPolicyConfig, DataPermissionScope, DATA_PERMISSION_SCOPES } from '../../types';
 import { CHINA_PROVINCES } from '../../data/chinaRegions';
 import { AgentPolicyEditor } from '../common/AgentPolicyEditor';
 import { getDefaultAgentPolicy } from '../../data/agentPolicyData';
@@ -175,6 +175,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   const [durationPreset, setDurationPreset] = useState<'1年' | '2年' | '3年' | '5年' | '长期' | 'CUSTOM'>('1年');
   const [customExpiryDate, setCustomExpiryDate] = useState(() => calculateExpiryDate(1));
   const [agencyDuration, setAgencyDuration] = useState(() => `1年 (至 ${calculateExpiryDate(1)})`);
+  const [dataScope, setDataScope] = useState<DataPermissionScope>('全部');
   const [agentUniqueId, setAgentUniqueId] = useState('');
 
   // Scroll to top when activeStep changes
@@ -195,6 +196,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       const defaultExp = calculateExpiryDate(1);
       setCustomExpiryDate(defaultExp);
       setAgencyDuration(`1年 (至 ${defaultExp})`);
+      setDataScope('全部');
       setUsername('');
       setPassword('Pjl#888888');
       const freshAllowed = getAllowedRoles();
@@ -577,6 +579,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       commissionRate: role === 'LEVEL_1' ? 0.018 : role === 'LEVEL_2' ? 0.006 : role === 'INVESTMENT_AGENT' ? 0.004 : 0.003,
       serviceFeeShareRate: 0.50,
       status: 'active',
+      dataScope: dataScope,
       joinDate: new Date().toISOString().split('T')[0],
       agencyDuration: agencyDuration.trim() || '1年',
       yinshengStatus: 'NOT_SUBMITTED',
@@ -1528,6 +1531,55 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* 数据权限单选框 (必填项，默认全部) */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-slate-800 font-bold text-xs flex items-center gap-1">
+                    <span>数据权限</span>
+                    <span className="text-red-500 font-bold">*</span>
+                    <span className="text-[10px] text-slate-400 font-normal ml-1">
+                      (限制该账号能查阅的代理层级与商户交易数据范围)
+                    </span>
+                  </label>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-mono">
+                    当前选择: <strong className="text-orange-600">{dataScope}</strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {DATA_PERMISSION_SCOPES.map(opt => {
+                    const isSelected = dataScope === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                          isSelected
+                            ? 'bg-white border-orange-500 ring-2 ring-orange-200 shadow-xs'
+                            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="addAgentDataScope"
+                          value={opt.value}
+                          checked={isSelected}
+                          onChange={() => setDataScope(opt.value)}
+                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                        />
+                        <div className="min-w-0">
+                          <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
+                            {opt.label}
+                          </div>
+                          <div className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate" title={opt.desc}>
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 

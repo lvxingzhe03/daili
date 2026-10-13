@@ -245,6 +245,21 @@ export interface AgentPolicyConfig {
   cooperationRights?: string[]; // 合作权益
 }
 
+export type DataPermissionScope = '全部' | '本代理及下级' | '当前代理' | '仅个人账户';
+
+export interface DataPermissionScopeOption {
+  value: DataPermissionScope;
+  label: string;
+  desc: string;
+}
+
+export const DATA_PERMISSION_SCOPES: DataPermissionScopeOption[] = [
+  { value: '全部', label: '全部', desc: '可查看所有代理机构、门店及全量交易明细' },
+  { value: '本代理及下级', label: '本代理及下级', desc: '可查看本级代理商及所辖所有下级代理、门店数据' },
+  { value: '当前代理', label: '当前代理', desc: '仅查看当前直辖业务数据，不含下级独立代理' },
+  { value: '仅个人账户', label: '仅个人账户', desc: '仅查看该账号本人经手或认领的商户与交易数据' },
+];
+
 // Account model
 export interface UserAccount {
   id: string;
@@ -284,6 +299,7 @@ export interface UserAccount {
   username?: string; // 登录账号 (如 pjl_sz_admin, 13800138001)
   password?: string; // 登录密码 (如 Pjl#888888)
   permissions?: string[]; // 授予的功能权限列表
+  dataScope?: DataPermissionScope; // 数据权限: 全部 / 本代理及下级 / 当前代理 / 仅个人账户 (必填，默认全部)
   accountType?: 'MAIN_AGENT' | 'SUB_OPERATOR'; // 主代理机构账号 / 内部员工子账号
   operatorRoleName?: string; // 岗位名称 (如: 机构主账号, 财务专员, 拓店商务, 门店运维)
   createdById?: string; // 创建并分配该账号的上级ID
@@ -372,7 +388,7 @@ export interface StoreMerchant {
   totalOrders: number;
   totalGMV: number;
   joinedAt: string;
-  status: 'active' | 'pending_audit' | 'suspended' | 'pending_deletion';
+  status: '营业中' | '待开业' | '暂停营业' | '店铺关闭' | 'active' | 'pending_audit' | 'suspended' | 'pending_deletion';
   deletionRequestId?: string;
   // Yinsheng Pay Onboarding (银盛支付进件与分账协议状态)
   yinshengStatus?: YinshengStatus; // 'NOT_SUBMITTED' | 'AUDITING' | 'PASSED' | 'REJECTED'

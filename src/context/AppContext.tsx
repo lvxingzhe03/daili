@@ -20,6 +20,7 @@ import {
   FeePaymentStatus,
   DeficitSplitPolicy,
   SubAccountPermissionPreset,
+  DataPermissionScope,
 } from '../types';
 import {
   initialAccounts,
@@ -68,6 +69,7 @@ interface AppContextType {
       username?: string;
       password?: string;
       permissions?: string[];
+      dataScope?: DataPermissionScope;
       status?: 'active' | 'disabled' | 'pending_deletion';
       operatorRoleName?: string;
       name?: string;
@@ -81,6 +83,7 @@ interface AppContextType {
     password: string;
     operatorRoleName: string;
     permissions: string[];
+    dataScope?: DataPermissionScope;
     parentId?: string;
     parentName?: string;
     region?: string;
@@ -405,6 +408,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deviceCount: 0,
       joinDate: new Date().toISOString().split('T')[0],
       status: 'active',
+      dataScope: accountData.dataScope || '全部',
       accountType: accountData.accountType || 'MAIN_AGENT',
       operatorRoleName: accountData.operatorRoleName || (accountData.role === 'INVESTMENT_AGENT' ? '招商拓店专员' : accountData.role === 'PARTNER' ? '渠道合作专员' : '服务商负责人'),
       username: accountData.username || `pjl_${accountData.role.toLowerCase()}_${newId.slice(-4)}`,
@@ -436,6 +440,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       username?: string;
       password?: string;
       permissions?: string[];
+      dataScope?: DataPermissionScope;
       status?: 'active' | 'disabled' | 'pending_deletion';
       operatorRoleName?: string;
       name?: string;
@@ -460,6 +465,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     password: string;
     operatorRoleName: string;
     permissions: string[];
+    dataScope?: DataPermissionScope;
     parentId?: string;
     parentName?: string;
     region?: string;
@@ -482,6 +488,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       accountType: 'SUB_OPERATOR',
       operatorRoleName: operatorData.operatorRoleName,
       permissions: operatorData.permissions,
+      dataScope: operatorData.dataScope || '全部',
       balance: 0,
       totalIncome: 0,
       frozenBalance: 0,
