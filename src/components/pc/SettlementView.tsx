@@ -353,7 +353,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
             <div className="text-xl font-bold font-mono text-gray-900 mt-0.5">
               ¥{currentUser.totalIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <span className="text-[10px] text-gray-400 mt-0.5 block">银盛特约商户结算已打款</span>
+            <span className="text-[10px] text-gray-400 mt-0.5 block">综合账户和拼就乐账户一起结算</span>
           </div>
           <div className="p-3.5 bg-blue-50/50 rounded-xl border border-blue-100">
             <UiTooltip content="旗下所有入驻门店在当前自然月内产生的到店、外卖及收银机业务加权分润收益总额">
@@ -362,7 +362,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
             <div className="text-xl font-bold font-mono text-blue-700 mt-0.5">
               ¥{(isHQ ? currentUser.monthGMV * 0.05 : currentUser.monthGMV * (currentUser.commissionRate || 0.018)).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <span className="text-[10px] text-gray-400 mt-0.5 block">堂食桌贴抽奖 + 外卖抽奖 + 收银机业务综合分润</span>
+            <span className="text-[10px] text-gray-400 mt-0.5 block">仅展示本月的分润收益</span>
           </div>
 
           {/* Metric Card 3: Dynamic Split Rules Range / Platform Execution Rules */}
