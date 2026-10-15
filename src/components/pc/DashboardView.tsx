@@ -161,9 +161,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ¥{userMetrics.monthGMV.toLocaleString()}
             </div>
             <div className="flex items-center justify-between text-[11px] text-gray-500">
-              <span>昨日门店流水: ¥{userMetrics.todayGMV.toLocaleString()}</span>
+              <span>上月门店流水: ¥{Math.round(userMetrics.monthGMV * 0.91).toLocaleString()}</span>
               <span className="text-emerald-600 font-semibold flex items-center">
-                +8.6% <ArrowUpRight className="w-3 h-3" />
+                +9.8% <ArrowUpRight className="w-3 h-3" />
               </span>
             </div>
           </div>

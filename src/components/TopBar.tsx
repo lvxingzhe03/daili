@@ -132,14 +132,23 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }
           <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-gray-200 shrink-0">
             <div className="text-right text-xs">
               <div className="font-bold text-gray-900 leading-tight flex items-center justify-end gap-1.5">
-                <span className="truncate max-w-[90px] sm:max-w-[130px]">{currentUser.name}</span>
-                <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${currentBadge.bg} ${currentBadge.color}`}>
+                <span className="truncate max-w-[110px] sm:max-w-[170px]" title={currentUser.name}>
+                  {currentUser.name}
+                </span>
+                <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${currentBadge.bg} ${currentBadge.color} shrink-0`}>
                   {currentUser.levelName.slice(0, 4)}
                 </span>
               </div>
-              <div className="text-[11px] text-gray-500 font-mono mt-0.5 flex items-center justify-end gap-1">
-                <span className="text-gray-400">余额:</span>
-                <strong className="text-orange-600 font-black">¥{currentUser.balance.toLocaleString()}</strong>
+              <div className="text-[11px] text-gray-500 font-mono mt-0.5 flex items-center justify-end gap-2 whitespace-nowrap">
+                <span className="text-gray-500 flex items-center gap-1">
+                  <span className="text-gray-400 font-sans">账号:</span>
+                  <span className="font-semibold text-gray-700">{currentUser.username || currentUser.phone || currentUser.id}</span>
+                </span>
+                <span className="text-gray-300">|</span>
+                <div className="flex items-center justify-end gap-1">
+                  <span className="text-gray-400 font-sans">余额:</span>
+                  <strong className="text-orange-600 font-black">¥{currentUser.balance.toLocaleString()}</strong>
+                </div>
               </div>
             </div>
             {/* Logout Button */}

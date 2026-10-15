@@ -68,6 +68,16 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
     return list;
   };
 
+  const formatBeneficiaryRoleShort = (roleStr: string): string => {
+    if (!roleStr) return '';
+    if (roleStr.includes('一级') || roleStr === 'LEVEL_1') return '一级';
+    if (roleStr.includes('二级') || roleStr === 'LEVEL_2') return '二级';
+    if (roleStr.includes('普代') || roleStr.includes('招商') || roleStr.includes('普通') || roleStr === 'INVESTMENT_AGENT') return '普代';
+    if (roleStr.includes('BD') || roleStr.includes('创业') || roleStr.includes('合作') || roleStr === 'PARTNER') return 'BD';
+    if (roleStr.includes('总部') || roleStr === 'HEADQUARTERS') return '总部';
+    return roleStr;
+  };
+
   // Modals state
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [splitConfigStore, setSplitConfigStore] = useState<StoreMerchant | null>(null);
@@ -329,7 +339,7 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                         ID: {formatStoreId(store.id)}
                       </span>
                       {/* 品类 */}
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-normal text-gray-700 bg-gray-100 border border-gray-200 shrink-0 whitespace-nowrap">
                         {store.category || store.industry || '餐饮美食'}
                       </span>
                     </div>
@@ -347,28 +357,28 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                     switch (status) {
                       case '营业中':
                         return (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-0.5 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-normal bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                             营业中
                           </span>
                         );
                       case '待开业':
                         return (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-0.5 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-normal bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
                             待开业
                           </span>
                         );
                       case '暂停营业':
                         return (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-0.5 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-normal bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                             暂停营业
                           </span>
                         );
                       case '店铺关闭':
                         return (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-300 inline-flex items-center gap-0.5 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-normal bg-gray-100 text-gray-600 border border-gray-300 inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0" />
                             店铺关闭
                           </span>
@@ -400,10 +410,10 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                 </div>
 
                 {/* 第三行：分账费率与代理归属链路 */}
-                <div className="p-2 bg-orange-50/50 rounded-xl border border-orange-100 text-[10px] space-y-1">
+                <div className="p-2 bg-gray-50/80 rounded-xl border border-gray-200 text-[10px] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-orange-900 font-medium flex items-center gap-1">
-                      <Sliders className="w-3 h-3 text-orange-600" />
+                    <span className="text-gray-600 font-medium flex items-center gap-1">
+                      <Sliders className="w-3 h-3 text-gray-500" />
                       代理分润方:
                     </span>
                     {(() => {
@@ -413,15 +423,16 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                           {beneficiaries.map((b, idx) => (
                             <span
                               key={idx}
-                              className="px-1.5 py-0.2 rounded font-bold bg-orange-100 text-orange-800 border border-orange-200 text-[9px] truncate max-w-[120px]"
+                              className="px-1.5 py-0.5 rounded font-normal bg-gray-100 text-gray-600 border border-gray-200 text-[9px] truncate max-w-[120px] whitespace-nowrap"
                               title={`${b.role}: ${b.name}`}
                             >
+                              <span className="text-gray-500 mr-0.5">{formatBeneficiaryRoleShort(b.role)}:</span>
                               {b.name}
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <span className="px-1.5 py-0.2 rounded font-medium bg-gray-100 text-gray-500 border border-gray-200">
+                        <span className="px-1.5 py-0.2 rounded font-normal bg-gray-100 text-gray-500 border border-gray-200 whitespace-nowrap">
                           无
                         </span>
                       );
@@ -476,11 +487,11 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                   )}
 
                   {/* 操作按钮组: 详情 / 分润设置 / 解绑 */}
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => setSelectedStoreDetail(store)}
-                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors"
+                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-[11px] font-normal cursor-pointer transition-colors whitespace-nowrap shrink-0"
                     >
                       详情
                     </button>

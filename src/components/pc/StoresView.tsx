@@ -70,6 +70,16 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
     return list;
   };
 
+  const formatBeneficiaryRoleShort = (roleStr: string): string => {
+    if (!roleStr) return '';
+    if (roleStr.includes('一级') || roleStr === 'LEVEL_1') return '一级';
+    if (roleStr.includes('二级') || roleStr === 'LEVEL_2') return '二级';
+    if (roleStr.includes('普代') || roleStr.includes('招商') || roleStr.includes('普通') || roleStr === 'INVESTMENT_AGENT') return '普代';
+    if (roleStr.includes('BD') || roleStr.includes('创业') || roleStr.includes('合作') || roleStr === 'PARTNER') return 'BD';
+    if (roleStr.includes('总部') || roleStr === 'HEADQUARTERS') return '总部';
+    return roleStr;
+  };
+
   // Modals
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [splitConfigStore, setSplitConfigStore] = useState<StoreMerchant | null>(null);
@@ -312,12 +322,12 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
       {/* Stores List / Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs min-w-[960px]">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold">
-                <th className="py-3 px-4">门店招牌 / 唯一ID / 经营地址</th>
-                <th className="py-3 px-3">主营品类</th>
-                <th className="py-3 px-3">
+              <tr className="border-b border-gray-100 bg-gray-50/70 text-gray-500 font-semibold whitespace-nowrap">
+                <th className="py-3 px-4 min-w-[200px]">门店招牌 / 唯一ID / 经营地址</th>
+                <th className="py-3 px-3 whitespace-nowrap min-w-[85px]">主营品类</th>
+                <th className="py-3 px-3 whitespace-nowrap min-w-[105px]">
                   <div
                     onClick={() => {
                       setStoreSortOrder(prev => (prev === 'desc' ? 'asc' : 'desc'));
@@ -342,17 +352,12 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                         }`}
                       />
                     </span>
-                    {storeSortOrder && (
-                      <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-orange-50 text-orange-700 border border-orange-200/60">
-                        {storeSortOrder === 'desc' ? '高→低' : '低→高'}
-                      </span>
-                    )}
                   </div>
                 </th>
-                <th className="py-3 px-3">代理分润方</th>
-                <th className="py-3 px-3">代理归属链路</th>
-                <th className="py-3 px-3">状态</th>
-                <th className="py-3 px-4 text-right">操作</th>
+                <th className="py-3 px-3 whitespace-nowrap min-w-[160px]">代理分润方</th>
+                <th className="py-3 px-3 whitespace-nowrap min-w-[130px]">代理归属链路</th>
+                <th className="py-3 px-3 whitespace-nowrap min-w-[85px]">状态</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap min-w-[200px]">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -378,8 +383,8 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-3">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <td className="py-3.5 px-3 whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-normal text-gray-700 bg-gray-100 border border-gray-200 inline-block whitespace-nowrap">
                         {store.category}
                       </span>
                     </td>
@@ -390,12 +395,12 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       {(() => {
                         const beneficiaries = getStoreBeneficiaries(store);
                         if (beneficiaries.length === 0) {
                           return (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 border border-gray-200 inline-block">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-normal bg-gray-100 text-gray-500 border border-gray-200 inline-block whitespace-nowrap">
                               无
                             </span>
                           );
@@ -405,13 +410,13 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                             {beneficiaries.map((b, idx) => (
                               <div
                                 key={idx}
-                                className="flex items-center gap-1.5 text-[11px]"
+                                className="flex items-center gap-1.5 text-[11px] whitespace-nowrap"
                                 title={`${b.role}: ${b.name}`}
                               >
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-orange-100 text-orange-700 border border-orange-200 shrink-0">
-                                  {b.role}
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-normal bg-gray-100 text-gray-600 border border-gray-200 shrink-0 whitespace-nowrap">
+                                  {formatBeneficiaryRoleShort(b.role)}
                                 </span>
-                                <span className="font-semibold text-gray-800 truncate max-w-[170px]">
+                                <span className="font-normal text-gray-700 truncate max-w-[170px]">
                                   {b.name}
                                 </span>
                               </div>
@@ -433,34 +438,34 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       {(() => {
                         const status = getStoreBusinessStatus(store);
                         switch (status) {
                           case '营业中':
                             return (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-normal bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5 whitespace-nowrap shadow-2xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                                 营业中
                               </span>
                             );
                           case '待开业':
                             return (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-normal bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1.5 whitespace-nowrap shadow-2xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
                                 待开业
                               </span>
                             );
                           case '暂停营业':
                             return (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-normal bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap shadow-2xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                                 暂停营业
                               </span>
                             );
                           case '店铺关闭':
                             return (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-600 border border-gray-300 inline-flex items-center gap-1.5 w-fit shadow-2xs">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-normal bg-gray-100 text-gray-600 border border-gray-300 inline-flex items-center gap-1.5 whitespace-nowrap shadow-2xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0" />
                                 店铺关闭
                               </span>
@@ -469,13 +474,13 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                       })()}
                     </td>
 
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap flex-nowrap">
                         {/* Store Detail */}
                         <button
                           type="button"
                           onClick={() => setSelectedStoreDetail(store)}
-                          className="px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors cursor-pointer"
+                          className="px-2.5 py-1 text-xs font-normal text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           详情
                         </button>
@@ -485,7 +490,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                           <button
                             type="button"
                             onClick={() => setOnboardStore(store)}
-                            className="px-2.5 py-1 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors flex items-center gap-1 cursor-pointer shadow-2xs shrink-0"
+                            className="px-2.5 py-1 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors flex items-center gap-1 cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
                             title="查看银盛进件资质与分账申请开通凭证"
                           >
                             <CreditCard className="w-3.5 h-3.5 text-gray-500" />
@@ -495,7 +500,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                           <button
                             type="button"
                             onClick={() => setOnboardStore(store)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gray-800 bg-gray-700 border border-gray-700 rounded-lg transition-colors cursor-pointer shrink-0 shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gray-800 bg-gray-700 border border-gray-700 rounded-lg transition-colors cursor-pointer shrink-0 shadow-2xs whitespace-nowrap"
                             title="该门店银盛进件/分账未开通，点击进行进件资料提交与开通"
                           >
                             <FileText className="w-3.5 h-3.5 text-white" />
@@ -513,8 +518,8 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                               onClick={() => isYinshengActive && setSplitConfigStore(store)}
                               className={
                                 !isYinshengActive
-                                  ? 'px-2.5 py-1 text-xs font-semibold text-gray-400 bg-gray-100 rounded-lg border border-gray-200 cursor-not-allowed flex items-center gap-1 opacity-60 select-none'
-                                  : 'px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1 shadow-2xs cursor-pointer'
+                                  ? 'px-2.5 py-1 text-xs font-semibold text-gray-400 bg-gray-100 rounded-lg border border-gray-200 cursor-not-allowed flex items-center gap-1 opacity-60 select-none whitespace-nowrap shrink-0'
+                                  : 'px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1 shadow-2xs cursor-pointer whitespace-nowrap shrink-0'
                               }
                               title={
                                 !isYinshengActive
@@ -533,7 +538,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                           type="button"
                           disabled={isPendingDel}
                           onClick={() => setDeleteModalState({ isOpen: true, store })}
-                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded-lg transition-colors"
+                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded-lg transition-colors shrink-0"
                           title="解绑/注销门店（须提交平台总部审批）"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
