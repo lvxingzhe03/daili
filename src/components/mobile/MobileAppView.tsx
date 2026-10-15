@@ -815,7 +815,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                         <option value="LEVEL_2">二级代理 (区域代理)</option>
                       )}
                       <option value="INVESTMENT_AGENT">普通代理 (合伙人)</option>
-                      <option value="PARTNER">个人创业者 (BD)</option>
+                      <option value="PARTNER">BD</option>
                     </select>
 
                     <select

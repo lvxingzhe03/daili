@@ -214,13 +214,13 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
     const invList = accessibleAgents.filter(a => a.role === 'INVESTMENT_AGENT');
     const partnerList = accessibleAgents.filter(a => a.role === 'PARTNER');
 
-    if (l1List.length > 0) tiers.push({ key: 'LEVEL_1', label: isHQ ? '一级代理 (城市总代)' : '本级 (一级总代)', count: l1List.length });
-    if (l2List.length > 0) tiers.push({ key: 'LEVEL_2', label: currentUser.role === 'LEVEL_2' ? '本级 (二级代理)' : '二级代理 (区域代理)', count: l2List.length });
-    if (invList.length > 0) tiers.push({ key: 'INVESTMENT_AGENT', label: currentUser.role === 'INVESTMENT_AGENT' ? '本级 (普通代理)' : '普通代理 (合伙人)', count: invList.length });
-    if (partnerList.length > 0) tiers.push({ key: 'PARTNER', label: currentUser.role === 'PARTNER' ? '本级 (个人创业者)' : '个人创业者 (BD)', count: partnerList.length });
+    if (l1List.length > 0) tiers.push({ key: 'LEVEL_1', label: '一级代理', count: l1List.length });
+    if (l2List.length > 0) tiers.push({ key: 'LEVEL_2', label: '二级代理', count: l2List.length });
+    if (invList.length > 0) tiers.push({ key: 'INVESTMENT_AGENT', label: '普通代理', count: invList.length });
+    if (partnerList.length > 0) tiers.push({ key: 'PARTNER', label: 'BD', count: partnerList.length });
 
     return tiers;
-  }, [accessibleAgents, isHQ, currentUser.role]);
+  }, [accessibleAgents]);
 
   // Agents filtered by selected tier and dropdown search keyword
   const dropdownFilteredAgents = useMemo(() => {
@@ -660,7 +660,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                     <UiTooltip content={TOOLTIP_TEXTS.PLATFORM_GROSS_REVENUE}>
                       <span className="font-semibold text-gray-700">平台毛收入</span>
                     </UiTooltip>
-                    及下属一级代理商、二级代理商、普通代理、个人创业者的全链路拆账 · 点击行可查看资金分账全息路由
+                    及下属一级代理商、二级代理商、普通代理、BD的全链路拆账 · 点击行可查看资金分账全息路由
                   </span>
                 ) : (
                   `展示当前【${currentUser.levelName}】分账所得及所辖下级代理与终端门店的分账金额明细`
@@ -759,7 +759,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
 
                   {/* Dropdown Menu Popup */}
                   {isAgentDropdownOpen && (
-                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-gray-200 z-50 overflow-hidden animate-fadeIn text-xs">
+                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-[340px] sm:w-[380px] bg-white rounded-2xl shadow-xl border border-gray-200 z-50 overflow-hidden animate-fadeIn text-xs">
                       {/* Search box inside dropdown */}
                       <div className="p-2.5 bg-gray-50 border-b border-gray-100 space-y-2">
                         <div className="relative">
@@ -784,7 +784,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                         </div>
 
                         {/* Quick Tier Filter Pills inside dropdown */}
-                        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                           {availableTiers.map(tier => (
                             <button
                               key={tier.key}
@@ -796,14 +796,14 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                                   : 'bg-white hover:bg-gray-100 text-gray-600 border border-gray-200'
                               }`}
                             >
-                              {tier.label.split(' ')[0]} ({tier.count})
+                              {tier.label} ({tier.count})
                             </button>
                           ))}
                         </div>
                       </div>
 
                       {/* Dropdown Agent Items List */}
-                      <div className="max-h-64 sm:max-h-72 overflow-y-auto divide-y divide-gray-100">
+                      <div className="max-h-64 sm:max-h-72 overflow-y-auto overflow-x-hidden divide-y divide-gray-100">
                         {/* Option 1: All Agents in this tier */}
                         <div
                           onClick={() => {
@@ -874,7 +874,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                                         ? '二级区域'
                                         : agent.role === 'INVESTMENT_AGENT'
                                         ? '普通代理'
-                                        : '个人BD'}
+                                        : 'BD'}
                                     </span>
                                   </div>
                                   <div className="min-w-0">
@@ -1143,7 +1143,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                         ? 'text-orange-600 font-bold bg-orange-50/80 border-x border-orange-200'
                         : 'text-gray-500 font-semibold'
                     }`}>
-                      个人BD
+                      BD
                       {selectedAgent?.role === 'PARTNER' && <span className="ml-1 text-[9px] text-orange-700 bg-orange-100/90 px-1 py-0.2 rounded font-normal">已选</span>}
                     </th>
                     <th className="py-2.5 px-2.5 text-gray-500 font-semibold whitespace-nowrap">终端门店</th>
@@ -1188,7 +1188,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                           ? 'text-orange-600 font-bold bg-orange-50/80 border-x border-orange-200'
                           : 'text-gray-500 font-semibold'
                       }`}>
-                        个人BD
+                        BD
                         {selectedAgent?.role === 'PARTNER' && <span className="ml-1 text-[9px] text-orange-700 bg-orange-100/90 px-1 py-0.2 rounded font-normal">已选</span>}
                       </th>
                     )}
