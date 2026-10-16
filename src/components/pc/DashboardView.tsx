@@ -95,12 +95,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <h2 className="text-xl md:text-2xl font-black tracking-tight">
               {currentUser.name}
             </h2>
-            <p className="text-xs text-orange-100 max-w-xl leading-relaxed">
-              拼就乐本地生活餐饮数字化中枢 · 智能桌牌音箱收款播报与多级分账体系，支持一级代理 (城市代理商)、二级代理 (区域代理商)、普通代理及个人创业者无缝协同。
+            <p className="text-xs text-orange-100 whitespace-nowrap leading-relaxed">
+              覆盖城市代理、区域代理及普通合作伙伴，实现代理关系管理、业务协同、收益分账与结算明细统一管理，让合作更高效，账目更清晰。
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenWithdraw}

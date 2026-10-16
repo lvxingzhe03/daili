@@ -1032,19 +1032,22 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           )}
                         </div>
 
-                        {/* Card Footer: Detail Button to Open Holographic Route */}
+                        {/* Card Footer: Detail Button to Open Holographic Route (Only for Platform Account) */}
                         <div className="flex items-center justify-between pt-1 border-t border-gray-100">
                           <span className="text-[10px] text-gray-400">
                             银盛监管专线清分
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenHolographic(order)}
-                            className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg text-xs flex items-center gap-1 active:scale-95 transition-all whitespace-nowrap"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-gray-500" />
-                            <span>账单详情</span>
-                          </button>
+                          {isHQ && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenHolographic(order)}
+                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg text-xs flex items-center gap-1 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                              title="查看账单详情"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-gray-500" />
+                              <span>账单详情</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     );

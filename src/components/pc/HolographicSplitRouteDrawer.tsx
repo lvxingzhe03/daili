@@ -100,15 +100,6 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   // Platform Net Deposit: 平台毛收入减去截留代垫成本
   const platformNetDeposit = detail?.platformNetDeposit ?? Math.max(0, +(platformGrossRevenue - totalWithheld).toFixed(2));
 
-  // Settlement Mode text
-  const settlementModeText =
-    detail?.settlementModeText ??
-    (order.businessType === 'TAKEAWAY'
-      ? '外卖保底 扣点 6%'
-      : order.businessType === 'CASHIER'
-      ? '收银机溢价 扣点 3%'
-      : '到店抽成 扣点 5%');
-
   const handleCopyOrderNo = () => {
     navigator.clipboard?.writeText(order.orderNo);
     setCopied(true);
@@ -214,11 +205,12 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                   {order.storeName}
                 </span>
 
-                <span className="text-xs text-slate-400 font-medium block mt-3">
-                  结算模式
+                <span className="text-xs font-bold text-orange-600 block mt-3 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-orange-500" />
+                  分账时间
                 </span>
-                <span className="text-xs font-bold text-blue-600 block mt-1">
-                  {settlementModeText}
+                <span className="text-xs font-extrabold text-orange-700 font-mono block mt-1 bg-orange-50/80 px-2 py-0.5 rounded border border-orange-200 w-max">
+                  {order.splitTime || order.createdAt}
                 </span>
               </div>
 
@@ -239,14 +231,6 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                     </span>
                   )}
                 </div>
-
-                <span className="text-xs font-bold text-orange-600 block mt-3 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-orange-500" />
-                  分账时间
-                </span>
-                <span className="text-xs font-extrabold text-orange-700 font-mono block mt-1 bg-orange-50/80 px-2 py-0.5 rounded border border-orange-200 w-max">
-                  {order.splitTime || order.createdAt}
-                </span>
               </div>
             </div>
           </div>
