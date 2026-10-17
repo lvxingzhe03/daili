@@ -817,7 +817,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                   <label className="block text-xs font-bold text-gray-800">
                     <span className="text-red-500 font-bold">* </span>商家标签（店铺特色）
                   </label>
-                  <div className="grid grid-cols-4 gap-2.5">
+                  <div className={`grid ${isMobile ? 'grid-cols-2 gap-2' : 'grid-cols-4 gap-2.5'}`}>
                     {merchantTags.map((tag, idx) => (
                       <input
                         key={idx}

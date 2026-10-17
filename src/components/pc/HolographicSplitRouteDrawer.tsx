@@ -33,7 +33,8 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
   onClose,
   order,
 }) => {
-  const { stores, accounts } = useApp();
+  const { stores, accounts, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
   const [copied, setCopied] = useState(false);
   const [orderDetailNotice, setOrderDetailNotice] = useState(false);
 
@@ -121,12 +122,14 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
       {/* Slide-over Drawer Panel: Flush with top, bottom, and right (满屏无缝隙) */}
       <aside
-        className="fixed inset-y-0 right-0 top-0 bottom-0 z-50 w-full sm:w-[580px] md:w-[620px] max-w-full h-full bg-slate-50 flex flex-col shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-300 rounded-none m-0 p-0 overflow-hidden"
+        className={`fixed inset-y-0 right-0 top-0 bottom-0 z-50 ${
+          isMobile ? 'w-full' : 'w-full sm:w-[580px] md:w-[620px]'
+        } max-w-full h-full bg-slate-50 flex flex-col shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-300 rounded-none m-0 p-0 overflow-hidden`}
       >
         {/* Drawer Header (Flush with top edge) */}
-        <div className="px-5 py-4 bg-white border-b border-slate-200/90 flex items-center justify-between shrink-0 top-0 m-0 rounded-none">
+        <div className={`${isMobile ? 'px-3.5 py-3' : 'px-5 py-4'} bg-white border-b border-slate-200/90 flex items-center justify-between shrink-0 top-0 m-0 rounded-none`}>
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-extrabold text-slate-800 tracking-tight">
+            <h2 className={`${isMobile ? 'text-sm' : 'text-base'} font-extrabold text-slate-800 tracking-tight`}>
               账单详情
             </h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
@@ -145,7 +148,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
         {/* Notice Banner if triggered */}
         {orderDetailNotice && (
-          <div className="mx-5 mt-4 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between text-xs text-blue-900 animate-in fade-in duration-200 shrink-0">
+          <div className={`${isMobile ? 'mx-3.5 mt-3 p-2.5' : 'mx-5 mt-4 p-3'} bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between text-xs text-blue-900 animate-in fade-in duration-200 shrink-0`}>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
               <span>
@@ -163,10 +166,10 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
         )}
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className={`flex-1 overflow-y-auto ${isMobile ? 'p-3.5 space-y-3' : 'p-5 space-y-4'}`}>
           {/* Card 1: 关联订单与商户基础信息卡片 (Metadata) */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div className={`bg-white rounded-2xl border border-slate-200/90 ${isMobile ? 'p-3.5' : 'p-4 sm:p-5'} shadow-2xs`}>
+            <div className={`grid ${isMobile ? 'grid-cols-2 gap-3' : 'grid-cols-2 sm:grid-cols-3 gap-4'}`}>
               <div>
                 <span className="text-xs text-slate-400 font-medium block">
                   支付号 / 订单号

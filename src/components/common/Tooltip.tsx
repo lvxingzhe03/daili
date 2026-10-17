@@ -14,7 +14,7 @@ export const TOOLTIP_TEXTS = {
   PLATFORM_NET_DEPOSIT: '订单总额-门店应结货款-平台代垫成本收回-代理分账=平台实际净存入',
 
   // 结算中心 - 今日与昨日分润收益
-  TODAY_INCOME: '今日00:00起旗下入驻门店订单实时产生的到店、外卖及收银机业务分润收益总额，每笔订单银盛自动分账秒级到账',
+  TODAY_INCOME: '统计今日辖下入驻门店产生的订单分润总额。当日数据仅供实时参考，实际分润将按 T+1 规则结算入账（遇节假日顺延）。',
   YESTERDAY_INCOME: '昨日全天（00:00~24:00）旗下所有门店产生的到店、外卖及收银分润汇总收益，已全量完成银盛对账清算并结转入账',
 } as const;
 
@@ -41,29 +41,34 @@ export const Tooltip: React.FC<TooltipProps> = ({
     left: number;
     arrowLeft: number;
     isBelow: boolean;
-  }>({ top: 0, left: 0, arrowLeft: 0, isBelow: false });
+    isInsidePhone: boolean;
+  }>({ top: 0, left: 0, arrowLeft: 0, isBelow: false, isInsidePhone: false });
 
   const calculatePosition = () => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
+    const phoneScreen = triggerRef.current.closest('.mobile-phone-screen');
+    const phoneRect = phoneScreen ? phoneScreen.getBoundingClientRect() : null;
     const tooltipEl = tooltipRef.current;
-    const tooltipWidth = tooltipEl ? tooltipEl.offsetWidth : 280;
+    const tooltipWidth = tooltipEl ? tooltipEl.offsetWidth : (phoneRect ? 260 : 280);
     const tooltipHeight = tooltipEl ? tooltipEl.offsetHeight : 38;
 
-    // Header bar offset (TopBar is 56px sticky at top)
-    const topSafeOffset = 62;
-    const spaceAbove = rect.top - topSafeOffset;
-    const spaceBelow = window.innerHeight - rect.bottom - 16;
+    // Bounds (either phone screen bounds or window viewport bounds)
+    const boundTop = phoneRect ? phoneRect.top + 42 : 62;
+    const boundBottom = phoneRect ? phoneRect.bottom - 20 : window.innerHeight - 16;
+    const boundLeft = phoneRect ? phoneRect.left + 10 : 12;
+    const boundRight = phoneRect ? phoneRect.right - 10 : window.innerWidth - 12;
+
+    const spaceAbove = rect.top - boundTop;
+    const spaceBelow = boundBottom - rect.bottom;
 
     // Decide whether to show below or above
     let isBelow = false;
     if (position === 'bottom') {
       isBelow = true;
     } else if (position === 'top') {
-      // If forced top but space above is cramped by TopBar/screen top, flip to below
       isBelow = spaceAbove < tooltipHeight + 12 && spaceBelow > spaceAbove;
     } else {
-      // Auto mode: show below if space above is too tight or near top edge
       isBelow = spaceAbove < tooltipHeight + 14;
     }
 
@@ -71,16 +76,15 @@ export const Tooltip: React.FC<TooltipProps> = ({
     let top = isBelow ? rect.bottom + 8 : rect.top - tooltipHeight - 8;
 
     // Viewport vertical clamping to guarantee visibility
-    const minTop = topSafeOffset + 4;
-    const maxTop = Math.max(minTop, window.innerHeight - tooltipHeight - 12);
+    const minTop = boundTop + 4;
+    const maxTop = Math.max(minTop, boundBottom - tooltipHeight);
     top = Math.max(minTop, Math.min(top, maxTop));
 
-    // Calculate X and clamp to viewport
+    // Calculate X and clamp to bounds
     const iconCenterX = rect.left + rect.width / 2;
     const rawLeft = iconCenterX - tooltipWidth / 2;
-    const padding = 12;
-    const maxLeft = Math.max(padding, window.innerWidth - tooltipWidth - padding);
-    const clampedLeft = Math.max(padding, Math.min(rawLeft, maxLeft));
+    const maxLeft = Math.max(boundLeft, boundRight - tooltipWidth);
+    const clampedLeft = Math.max(boundLeft, Math.min(rawLeft, maxLeft));
 
     // Arrow relative to tooltip container
     const arrowLeft = Math.max(14, Math.min(iconCenterX - clampedLeft, tooltipWidth - 14));
@@ -90,6 +94,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
       left: clampedLeft,
       arrowLeft,
       isBelow,
+      isInsidePhone: Boolean(phoneRect),
     });
   };
 
@@ -144,7 +149,11 @@ export const Tooltip: React.FC<TooltipProps> = ({
               left: `${coords.left}px`,
               zIndex: 999999,
             }}
-            className="pointer-events-none px-3 py-2 text-xs font-medium text-gray-600 bg-white border border-gray-200/90 rounded-lg shadow-xl max-w-[320px] sm:max-w-[420px] whitespace-normal leading-relaxed text-left sm:text-center animate-in fade-in duration-150 select-none"
+            className={`pointer-events-none px-3 py-2 text-xs font-medium text-gray-600 bg-white border border-gray-200/90 rounded-lg shadow-xl whitespace-normal leading-relaxed animate-in fade-in duration-150 select-none ${
+              coords.isInsidePhone
+                ? 'max-w-[330px] text-left text-[11px]'
+                : 'max-w-[320px] sm:max-w-[420px] text-left sm:text-center'
+            }`}
           >
             {content}
             {/* 白底小箭头与灰色边框，指示圆圈问号图标 */}

@@ -770,7 +770,7 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
                 <label className="block text-gray-700 font-bold mb-1.5">
                   商户类型 <span className="text-red-500">*</span>
                 </label>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className={`grid ${isMobile ? 'grid-cols-1 gap-2' : 'grid-cols-3 gap-2.5'}`}>
                   {[
                     { val: '4', label: '企业商户', desc: '有营业执照，公户或法人私户结算' },
                     { val: '3', label: '个体工商户', desc: '个体字号执照，经营者结算' },

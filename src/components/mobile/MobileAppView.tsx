@@ -11,6 +11,9 @@ import { AddOperatorModal } from '../modals/AddOperatorModal';
 import { AccountPermissionModal } from '../modals/AccountPermissionModal';
 import { HolographicSplitRouteDrawer } from '../pc/HolographicSplitRouteDrawer';
 import { ExportSettlementModal } from '../modals/ExportSettlementModal';
+import { AddStoreModal } from '../modals/AddStoreModal';
+import { AddAgentModal } from '../modals/AddAgentModal';
+import { WithdrawModal } from '../modals/WithdrawModal';
 import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
 import { formatAgentId } from '../../utils/permissionUtils';
 import { MobileSystemSettingsView } from './MobileSystemSettingsView';
@@ -62,12 +65,28 @@ interface MobileAppViewProps {
   onOpenAddStore: (agent?: UserAccount) => void;
   onOpenAddAgent: (parent?: UserAccount) => void;
   onOpenWithdraw: () => void;
+  isAddStoreOpen?: boolean;
+  onCloseAddStore?: () => void;
+  presetAgentForStore?: UserAccount;
+  isAddAgentOpen?: boolean;
+  onCloseAddAgent?: () => void;
+  presetParentForAgent?: UserAccount;
+  isWithdrawOpen?: boolean;
+  onCloseWithdraw?: () => void;
 }
 
 export const MobileAppView: React.FC<MobileAppViewProps> = ({
   onOpenAddStore,
   onOpenAddAgent,
   onOpenWithdraw,
+  isAddStoreOpen = false,
+  onCloseAddStore,
+  presetAgentForStore,
+  isAddAgentOpen = false,
+  onCloseAddAgent,
+  presetParentForAgent,
+  isWithdrawOpen = false,
+  onCloseWithdraw,
 }) => {
   const {
     currentUser,
@@ -475,52 +494,65 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   }, [unifiedAudits]);
 
   return (
-    <div className="flex justify-center py-4 px-2 w-full">
-      {/* Mobile Frame Container */}
-      <div className="w-full max-w-[420px] bg-gray-900 rounded-[44px] p-3 shadow-2xl border-4 border-gray-800 relative">
-        {/* Notch / Dynamic Island */}
-        <div className="absolute top-5 left-1/2 -translate-x-1/2 w-28 h-4 bg-black rounded-full z-30" />
+    <div className="flex justify-center py-2 px-2 w-full select-none">
+      {/* Flagship Mobile Frame Container */}
+      <div className="w-[416px] h-[852px] bg-slate-900 rounded-[52px] p-3 shadow-[0_25px_70px_-15px_rgba(15,23,42,0.5)] border-[4px] border-slate-800 ring-1 ring-white/15 relative flex flex-col">
+        {/* Side Hardware Buttons */}
+        <div className="w-[3px] h-7 bg-slate-700 rounded-l-md absolute -left-[7px] top-28 pointer-events-none" />
+        <div className="w-[3px] h-12 bg-slate-700 rounded-l-md absolute -left-[7px] top-40 pointer-events-none" />
+        <div className="w-[3px] h-12 bg-slate-700 rounded-l-md absolute -left-[7px] top-56 pointer-events-none" />
+        <div className="w-[3px] h-16 bg-slate-700 rounded-r-md absolute -right-[7px] top-44 pointer-events-none" />
 
-        {/* Screen Container */}
-        <div className="bg-slate-50 rounded-[36px] overflow-hidden min-h-[740px] max-h-[800px] flex flex-col relative text-xs">
-          
-          {/* Header Bar */}
-          <div className="bg-gradient-to-r from-orange-600 to-amber-500 text-white p-4 pt-7 pb-3.5 shrink-0 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="min-w-0 pr-2 flex-1">
+        {/* Screen Container (.mobile-phone-screen traps all fixed modals strictly inside the phone border) */}
+        <div className="mobile-phone-screen w-full h-full bg-[#F4F6F9] rounded-[40px] overflow-hidden flex flex-col relative text-xs">
+          {/* iOS Top Status Bar + Dynamic Island */}
+          <div className="bg-gradient-to-r from-orange-600 to-amber-500 text-white px-6 pt-2.5 pb-1 flex items-center justify-between text-[11px] font-semibold shrink-0 relative z-30">
+            <span className="tracking-tight font-bold text-white/95 w-12">09:41</span>
+            <div className="w-24 h-5 bg-black rounded-full border border-white/15 flex items-center justify-end pr-2.5 shadow-inner">
+              <div className="w-2 h-2 rounded-full bg-indigo-950 ring-1 ring-indigo-400/40" />
+            </div>
+            <div className="flex items-center justify-end gap-1.5 w-12 text-white/95">
+              <span className="text-[9px] font-extrabold tracking-tighter">5G</span>
+              <div className="w-5 h-2.5 rounded-[3px] border border-white/90 p-0.5 flex items-center relative">
+                <div className="w-full h-full bg-white rounded-[1px]" />
+                <div className="w-0.5 h-1 bg-white/90 rounded-r-xs absolute -right-1 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+          </div>
+
+          {/* Upgraded App Header Bar */}
+          <div className="bg-gradient-to-r from-orange-600 to-amber-500 text-white px-4 pt-1.5 pb-3.5 shrink-0 shadow-sm rounded-b-[22px] relative z-20">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
+                  <span className="text-[10px] bg-white/25 backdrop-blur-xs px-2 py-0.5 rounded-full font-bold whitespace-nowrap shadow-2xs">
                     {currentUser.levelName}
                   </span>
                   <span className="text-[10px] bg-black/20 px-2 py-0.5 rounded-full font-mono text-orange-50 whitespace-nowrap">
-                    账号: {currentUser.username || currentUser.phone || currentUser.id}
-                  </span>
-                  <span className="text-[10px] text-orange-100 whitespace-nowrap">
-                    {currentUser.region || '全国'}
+                    {currentUser.username || currentUser.phone || currentUser.id}
                   </span>
                 </div>
-                <h3 className="font-black text-base mt-0.5 tracking-tight truncate">{currentUser.name}</h3>
-                <p
-                  className="text-[10px] text-orange-100/95 whitespace-nowrap overflow-hidden text-ellipsis mt-1 leading-none font-normal"
-                  title="覆盖城市代理、区域代理及普通合作伙伴，实现代理关系管理、业务协同、收益分账与结算明细统一管理，让合作更高效，账目更清晰。"
-                >
-                  覆盖城市代理、区域代理及普通合作伙伴，实现代理关系管理、业务协同、收益分账与结算明细统一管理，让合作更高效，账目更清晰。
-                </p>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <h3 className="font-black text-sm tracking-tight truncate">{currentUser.name}</h3>
+                  <span className="text-[10px] text-orange-100/90 truncate shrink-0">
+                    · {currentUser.region || '全国'}
+                  </span>
+                </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={simulateOrder}
-                  className="px-2.5 py-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all cursor-pointer whitespace-nowrap shadow-2xs border border-white/15"
                   title="模拟顾客扫码点单触发分账"
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <Zap className="w-3.5 h-3.5 text-amber-200 shrink-0" />
                   <span>点单模拟</span>
                 </button>
                 <button
                   type="button"
                   onClick={logout}
-                  className="p-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-xl text-[11px] font-bold flex items-center justify-center active:scale-95 transition-all cursor-pointer text-white"
+                  className="p-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-xl text-[11px] font-bold flex items-center justify-center active:scale-95 transition-all cursor-pointer text-white border border-white/15"
                   title="退出登录"
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -530,7 +562,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           </div>
 
           {/* Main Body with Clean Scrollable View */}
-          <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 pb-24">
+          <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2.5 pb-20">
 
             {/* ========================================================================= */}
             {/* TAB 1: 工作台 (Home / Dashboard) */}
@@ -874,7 +906,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       <span className="font-bold text-orange-950 flex items-center gap-1">今日分润收益</span>
                     </UiTooltip>
                     <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
-                      实时结算中
+                      实时统计 T+1结算
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between flex-wrap gap-1">
@@ -886,9 +918,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     </span>
                   </div>
                   <div className="pt-2 border-t border-orange-200/60 flex items-center justify-between text-xs">
-                    <UiTooltip content={TOOLTIP_TEXTS.YESTERDAY_INCOME}>
-                      <span className="text-[11px] text-orange-900/90 font-medium">昨日分润收益</span>
-                    </UiTooltip>
+                    <span className="text-[11px] text-orange-900/90 font-medium">昨日分润收益</span>
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-orange-950 text-xs">
                         ¥{yesterdaySplitIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1775,122 +1805,117 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             )}
           </div>
 
-          {/* Bottom Navigation Bar - Standard Mobile 5 Tabs */}
-          <div className="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 px-3 py-2 flex items-center justify-around z-20">
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold cursor-pointer transition-colors ${
-                activeTab === 'home' ? 'text-orange-600' : 'text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <TrendingUp className="w-4 h-4" />
-              <span>工作台</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('stores')}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold cursor-pointer transition-colors ${
-                activeTab === 'stores' ? 'text-orange-600' : 'text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <Store className="w-4 h-4" />
-              <span>门店</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('team')}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold cursor-pointer transition-colors ${
-                activeTab === 'team' ? 'text-orange-600' : 'text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <GitBranch className="w-4 h-4" />
-              <span>渠道</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('settlement')}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold cursor-pointer transition-colors ${
-                activeTab === 'settlement' ? 'text-orange-600' : 'text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <Wallet className="w-4 h-4" />
-              <span>结算</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('manage')}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold cursor-pointer transition-colors relative ${
-                activeTab === 'manage' ? 'text-orange-600' : 'text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>管理</span>
-              {pendingAuditsCount > 0 && (
-                <span className="absolute -top-0.5 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white"></span>
-              )}
-            </button>
+          {/* Bottom Navigation Bar - Upgraded Mobile 5 Tabs + Home Indicator */}
+          <div className="bg-white/95 backdrop-blur-md border-t border-slate-200/80 pt-1.5 pb-2 px-2 flex flex-col shrink-0 z-20 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.06)]">
+            <div className="flex items-center justify-around">
+              {[
+                { id: 'home', label: '工作台', icon: TrendingUp },
+                { id: 'stores', label: '门店', icon: Store },
+                { id: 'team', label: '渠道', icon: GitBranch },
+                { id: 'settlement', label: '结算', icon: Wallet },
+                { id: 'manage', label: '管理', icon: ShieldCheck, badge: pendingAuditsCount > 0 },
+              ].map(tabItem => {
+                const Icon = tabItem.icon;
+                const isActive = activeTab === tabItem.id;
+                return (
+                  <button
+                    key={tabItem.id}
+                    type="button"
+                    onClick={() => setActiveTab(tabItem.id as any)}
+                    className={`relative flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[10px] font-bold cursor-pointer transition-all ${
+                      isActive
+                        ? 'text-orange-600 bg-orange-50/90'
+                        : 'text-slate-400 hover:text-slate-600'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-orange-600 stroke-[2.5]' : ''}`} />
+                    <span>{tabItem.label}</span>
+                    {tabItem.badge && (
+                      <span className="absolute top-1 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {/* iOS Home Indicator Pill */}
+            <div className="w-32 h-1 bg-slate-300/90 rounded-full mx-auto mt-1.5" />
           </div>
+
+          {/* ========================================================================= */}
+          {/* ALL MOBILE MODALS & DRAWERS (Strictly contained inside .mobile-phone-screen) */}
+          {/* ========================================================================= */}
+          <AddStoreModal
+            isOpen={isAddStoreOpen}
+            onClose={() => onCloseAddStore && onCloseAddStore()}
+            presetAgent={presetAgentForStore}
+          />
+          <AddAgentModal
+            isOpen={isAddAgentOpen}
+            onClose={() => onCloseAddAgent && onCloseAddAgent()}
+            presetParent={presetParentForAgent}
+          />
+          <WithdrawModal
+            isOpen={isWithdrawOpen}
+            onClose={() => onCloseWithdraw && onCloseWithdraw()}
+          />
+          <AddExistingStoreModal
+            isOpen={isAddExistingStoreOpen}
+            onClose={() => setIsAddExistingStoreOpen(false)}
+          />
+          <YinshengOnboardModal
+            isOpen={!!onboardStore}
+            onClose={() => setOnboardStore(null)}
+            store={onboardStore || undefined}
+          />
+          <StoreDetailModal
+            isOpen={!!selectedStoreDetail}
+            onClose={() => setSelectedStoreDetail(null)}
+            store={selectedStoreDetail}
+          />
+          <CommissionSplitConfigModal
+            isOpen={!!splitConfigStore}
+            onClose={() => setSplitConfigStore(null)}
+            store={splitConfigStore}
+          />
+          <EditHierarchyModal
+            isOpen={!!editHierarchyTarget}
+            agent={editHierarchyTarget}
+            onClose={() => setEditHierarchyTarget(null)}
+          />
+          <AddOperatorModal
+            isOpen={isAddOperatorOpen}
+            onClose={() => setIsAddOperatorOpen(false)}
+          />
+          <AccountPermissionModal
+            isOpen={!!accountPermissionTarget}
+            targetAccount={accountPermissionTarget}
+            onClose={() => setAccountPermissionTarget(null)}
+          />
+          {/* Holographic Route Drawer (Contained inside mobile phone screen) */}
+          <HolographicSplitRouteDrawer
+            isOpen={isHolographicOpen}
+            onClose={() => setIsHolographicOpen(false)}
+            order={selectedOrderForRoute}
+          />
+          {deleteModalState.store && (
+            <DeleteConfirmModal
+              isOpen={deleteModalState.isOpen}
+              onClose={() => setDeleteModalState({ isOpen: false, store: null })}
+              targetType="STORE"
+              targetId={deleteModalState.store.id}
+              targetName={deleteModalState.store.storeName}
+              targetDetail={`所属区域: ${deleteModalState.store.region} | 智能音箱: ${deleteModalState.store.deviceCount}套`}
+            />
+          )}
+          {/* Export Settlement to Excel Modal */}
+          <ExportSettlementModal
+            isOpen={isMobileExportOpen}
+            onClose={() => setIsMobileExportOpen(false)}
+            orders={splitOrders}
+            currentUser={currentUser}
+          />
         </div>
       </div>
-
-      {/* Global Modals for Mobile View */}
-      <AddExistingStoreModal
-        isOpen={isAddExistingStoreOpen}
-        onClose={() => setIsAddExistingStoreOpen(false)}
-      />
-      <YinshengOnboardModal
-        isOpen={!!onboardStore}
-        onClose={() => setOnboardStore(null)}
-        store={onboardStore || undefined}
-      />
-      <StoreDetailModal
-        isOpen={!!selectedStoreDetail}
-        onClose={() => setSelectedStoreDetail(null)}
-        store={selectedStoreDetail}
-      />
-      <CommissionSplitConfigModal
-        isOpen={!!splitConfigStore}
-        onClose={() => setSplitConfigStore(null)}
-        store={splitConfigStore}
-      />
-      <EditHierarchyModal
-        isOpen={!!editHierarchyTarget}
-        agent={editHierarchyTarget}
-        onClose={() => setEditHierarchyTarget(null)}
-      />
-      <AddOperatorModal
-        isOpen={isAddOperatorOpen}
-        onClose={() => setIsAddOperatorOpen(false)}
-      />
-      <AccountPermissionModal
-        isOpen={!!accountPermissionTarget}
-        targetAccount={accountPermissionTarget}
-        onClose={() => setAccountPermissionTarget(null)}
-      />
-      {/* Holographic Route Drawer (Full detail view on mobile) */}
-      <HolographicSplitRouteDrawer
-        isOpen={isHolographicOpen}
-        onClose={() => setIsHolographicOpen(false)}
-        order={selectedOrderForRoute}
-      />
-      {deleteModalState.store && (
-        <DeleteConfirmModal
-          isOpen={deleteModalState.isOpen}
-          onClose={() => setDeleteModalState({ isOpen: false, store: null })}
-          targetType="STORE"
-          targetId={deleteModalState.store.id}
-          targetName={deleteModalState.store.storeName}
-          targetDetail={`所属区域: ${deleteModalState.store.region} | 智能音箱: ${deleteModalState.store.deviceCount}套`}
-        />
-      )}
-      {/* Export Settlement to Excel Modal */}
-      <ExportSettlementModal
-        isOpen={isMobileExportOpen}
-        onClose={() => setIsMobileExportOpen(false)}
-        orders={splitOrders}
-        currentUser={currentUser}
-      />
     </div>
   );
 };

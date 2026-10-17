@@ -106,33 +106,45 @@ const MainLayout: React.FC = () => {
           </>
         ) : (
           /* Mobile View Simulator */
-          <main className="flex-1 p-4 flex items-center justify-center">
+          <main className="flex-1 p-3 sm:p-4 flex items-center justify-center overflow-y-auto bg-gradient-to-b from-slate-100 to-slate-200/70">
             <MobileAppView
               onOpenAddStore={handleOpenAddStore}
               onOpenAddAgent={handleOpenAddAgent}
               onOpenWithdraw={() => setIsWithdrawOpen(true)}
+              isAddStoreOpen={isAddStoreOpen}
+              onCloseAddStore={() => setIsAddStoreOpen(false)}
+              presetAgentForStore={presetAgentForStore}
+              isAddAgentOpen={isAddAgentOpen}
+              onCloseAddAgent={() => setIsAddAgentOpen(false)}
+              presetParentForAgent={presetParentForAgent}
+              isWithdrawOpen={isWithdrawOpen}
+              onCloseWithdraw={() => setIsWithdrawOpen(false)}
             />
           </main>
         )}
       </div>
 
-      {/* Modals */}
-      <AddStoreModal
-        isOpen={isAddStoreOpen}
-        onClose={() => setIsAddStoreOpen(false)}
-        presetAgent={presetAgentForStore}
-      />
+      {/* PC Modals (Mobile modals are rendered inside MobileAppView's phone screen container) */}
+      {viewMode === 'PC' && (
+        <>
+          <AddStoreModal
+            isOpen={isAddStoreOpen}
+            onClose={() => setIsAddStoreOpen(false)}
+            presetAgent={presetAgentForStore}
+          />
 
-      <AddAgentModal
-        isOpen={isAddAgentOpen}
-        onClose={() => setIsAddAgentOpen(false)}
-        presetParent={presetParentForAgent}
-      />
+          <AddAgentModal
+            isOpen={isAddAgentOpen}
+            onClose={() => setIsAddAgentOpen(false)}
+            presetParent={presetParentForAgent}
+          />
 
-      <WithdrawModal
-        isOpen={isWithdrawOpen}
-        onClose={() => setIsWithdrawOpen(false)}
-      />
+          <WithdrawModal
+            isOpen={isWithdrawOpen}
+            onClose={() => setIsWithdrawOpen(false)}
+          />
+        </>
+      )}
     </div>
   );
 };

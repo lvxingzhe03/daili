@@ -613,7 +613,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
                   <span className="text-xs text-orange-950 font-bold">今日分润收益</span>
                 </UiTooltip>
                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
-                  实时结算中
+                  实时统计 T+1结算
                 </span>
               </div>
               <div className="text-xl font-bold font-mono text-orange-700 mt-0.5 flex items-baseline justify-between flex-wrap gap-1">
@@ -628,9 +628,7 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
 
             {/* 第二行: 昨日分润收益 */}
             <div className="pt-2 mt-1.5 border-t border-orange-200/60 flex items-center justify-between text-xs">
-              <UiTooltip content={TOOLTIP_TEXTS.YESTERDAY_INCOME}>
-                <span className="text-[11px] text-orange-900/90 font-medium">昨日分润收益</span>
-              </UiTooltip>
+              <span className="text-[11px] text-orange-900/90 font-medium">昨日分润收益</span>
               <div className="flex items-center gap-2">
                 <span className="font-mono font-bold text-orange-950 text-xs">
                   ¥{yesterdaySplitIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

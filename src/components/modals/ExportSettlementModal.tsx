@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useApp } from '../../context/AppContext';
 import { SplitOrderRecord, UserAccount } from '../../types';
 import { exportSplitOrdersToExcel } from '../../utils/exportExcel';
 import {
@@ -30,6 +31,8 @@ export const ExportSettlementModal: React.FC<ExportSettlementModalProps> = ({
   orders,
   currentUser
 }) => {
+  const { viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
   // Helpers for date strings
   const getTodayStr = () => {
     const d = new Date();
@@ -177,37 +180,41 @@ export const ExportSettlementModal: React.FC<ExportSettlementModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      <div className={`bg-white shadow-2xl border border-gray-100 overflow-hidden flex flex-col ${
+        isMobile
+          ? 'w-full max-w-full rounded-2xl max-h-[92%] text-xs'
+          : 'rounded-3xl max-w-xl w-full max-h-[90vh]'
+      }`}>
         {/* Header */}
-        <div className="p-5 sm:p-6 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 text-white shrink-0 shadow-xs">
-              <FileSpreadsheet className="w-6 h-6" />
+        <div className={`${isMobile ? 'p-3.5' : 'p-5 sm:p-6'} bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white flex items-center justify-between shrink-0`}>
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className={`${isMobile ? 'w-9 h-9 rounded-xl' : 'w-11 h-11 rounded-2xl'} bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 text-white shrink-0 shadow-xs`}>
+              <FileSpreadsheet className={isMobile ? 'w-4 h-4' : 'w-6 h-6'} />
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
+            <div className="min-w-0">
+              <h2 className={`${isMobile ? 'text-sm' : 'text-lg sm:text-xl'} font-black tracking-tight flex items-center gap-1.5 flex-wrap`}>
                 <span>导出分账与结算明细</span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 border border-white/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 border border-white/30">
                   .XLSX 表格
                 </span>
               </h2>
-              <p className="text-xs text-orange-100 font-medium mt-0.5">
-                支持自由选择日期范围与快捷时间周期，一键导出银行对账级别明细报表
+              <p className="text-[11px] text-orange-100 font-medium mt-0.5 line-clamp-1">
+                支持自由选择日期范围，一键导出对账明细报表
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <div className={`${isMobile ? 'p-3.5 space-y-3.5' : 'p-5 sm:p-6 space-y-5'} overflow-y-auto flex-1`}>
           {/* Section 1: Date Range Selection */}
           <div className="space-y-3">
             <label className="text-xs font-bold text-gray-800 flex items-center justify-between">

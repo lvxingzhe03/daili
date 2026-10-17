@@ -26,7 +26,8 @@ interface AddOperatorModalProps {
 }
 
 export const AddOperatorModal: React.FC<AddOperatorModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, addOperatorAccount } = useApp();
+  const { currentUser, addOperatorAccount, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -94,34 +95,38 @@ export const AddOperatorModal: React.FC<AddOperatorModalProps> = ({ isOpen, onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
+        isMobile
+          ? 'w-full max-w-full p-3.5 max-h-[92%] text-xs'
+          : 'max-w-3xl w-full p-6 max-h-[90vh]'
+      }`}>
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-gray-200 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center font-black">
+        <div className="flex items-center justify-between pb-3 border-b border-gray-200 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center font-black shrink-0">
               <UserCheck className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">
+            <div className="min-w-0">
+              <h3 className={`${isMobile ? 'text-sm' : 'text-lg'} font-bold text-gray-900 truncate`}>
                 新建机构员工 / 子操作员账号
               </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                为 <strong className="text-gray-800">{currentUser.name}</strong> 团队开设岗位子账号（如财务、拓店BD、运营）并分配专属权限
+              <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-1">
+                为 <strong className="text-gray-800">{currentUser.name}</strong> 团队开设岗位子账号并分配专属权限
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body Form */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto py-5 space-y-5 flex-1 pr-1">
+        <form onSubmit={handleSubmit} className={`overflow-y-auto ${isMobile ? 'py-3 space-y-3.5' : 'py-5 space-y-5'} flex-1 pr-1`}>
           {/* Basic & Credential Inputs */}
           <div className="bg-gray-50/80 border border-gray-200 rounded-xl p-4 space-y-3.5">
             <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">

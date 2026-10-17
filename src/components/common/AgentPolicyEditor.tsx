@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useApp } from '../../context/AppContext';
 import {
   AgentPolicyConfig,
   CityTier,
@@ -42,6 +43,8 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
   compact = false,
   defaultExpanded = false,
 }) => {
+  const { viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE' || compact;
   const [showFullTableModal, setShowFullTableModal] = useState(false);
   const [showReferrals, setShowReferrals] = useState(false);
   const [isPolicyExpanded, setIsPolicyExpanded] = useState(defaultExpanded);
@@ -173,7 +176,7 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
           <label className="block text-xs font-medium text-gray-700">
             城市代理商级别梯次：
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className={`grid gap-2 ${isMobile ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
             {(['TIER_1', 'TIER_2', 'TIER_3', 'TIER_OTHER'] as CityTier[]).map(tierKey => {
               const item = CITY_TIER_POLICIES[tierKey];
               const isSelected = currentTier === tierKey;
@@ -207,7 +210,7 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
       )}
 
       {/* Row: 合作费用 & 保证金 (含待交/已交状态切换 - 无彩色) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
         {/* 1. 合作费用 */}
         <div className="p-3 bg-white rounded-xl border border-gray-200 space-y-2">
           <div className="flex items-center justify-between">
@@ -338,7 +341,7 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
         </div>
 
         {isLevel1 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+          <div className={`grid gap-2 pt-0.5 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'}`}>
             {tierPolicy.productOptions.map(opt => {
               const isSelected = policy.productAllocation?.planType === opt.planType;
               return (
@@ -385,7 +388,7 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
       </div>
 
       {/* 4. 年度达标福利 & 合作权益 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
         {/* 年度达标福利 */}
         <div className="p-3 bg-white rounded-xl border border-gray-200 space-y-2">
           <div className="flex items-center gap-1.5">
@@ -456,37 +459,41 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
 
       {/* Full Policy Matrix Modal */}
       {showFullTableModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+        <div className={`fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex items-center justify-center animate-in fade-in ${
+          isMobile ? 'pt-10 pb-5 px-2.5' : 'p-3 sm:p-5'
+        }`}>
+          <div className={`bg-white rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-gray-200 ${
+            isMobile ? 'w-full max-w-full max-h-[88%]' : 'max-w-4xl w-full max-h-[90vh]'
+          }`}>
             {/* Modal Header */}
-            <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <TableProperties className="w-5 h-5 text-gray-300" />
-                <div>
-                  <h3 className="text-base font-bold">拼就乐代理招商政策一览表</h3>
-                  <p className="text-xs text-gray-400">城市代理商梯次标准与权益全景矩阵</p>
+            <div className={`${isMobile ? 'p-3' : 'p-4'} bg-slate-900 text-white flex items-center justify-between shrink-0`}>
+              <div className="flex items-center gap-2 min-w-0">
+                <TableProperties className="w-4 h-4 text-gray-300 shrink-0" />
+                <div className="min-w-0">
+                  <h3 className={`${isMobile ? 'text-xs' : 'text-base'} font-bold truncate`}>拼就乐代理招商政策一览表</h3>
+                  <p className="text-[10px] text-gray-400 truncate">城市代理商梯次标准与权益全景矩阵</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFullTableModal(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm font-bold cursor-pointer"
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs font-bold cursor-pointer shrink-0"
               >
                 ✕
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
+            <div className={`${isMobile ? 'p-3' : 'p-4 sm:p-5'} overflow-y-auto space-y-3 text-xs flex-1`}>
               <div className="overflow-x-auto border border-gray-200 rounded-xl">
-                <table className="w-full text-left border-collapse">
+                <table className={`w-full text-left border-collapse ${isMobile ? 'min-w-[460px]' : ''}`}>
                   <thead>
                     <tr className="bg-gray-100 text-gray-800 font-bold border-b border-gray-200">
-                      <th className="p-3 border-r border-gray-200 text-center w-28 bg-gray-50">权益/级别</th>
-                      <th className="p-3 border-r border-gray-200 text-center w-40">一类城市</th>
-                      <th className="p-3 border-r border-gray-200 text-center w-40">二类城市</th>
-                      <th className="p-3 border-r border-gray-200 text-center w-40">三类城市</th>
-                      <th className="p-3 text-center w-40">其他城市</th>
+                      <th className="p-2.5 border-r border-gray-200 text-center w-24 bg-gray-50">权益/级别</th>
+                      <th className="p-2.5 border-r border-gray-200 text-center w-32">一类城市</th>
+                      <th className="p-2.5 border-r border-gray-200 text-center w-32">二类城市</th>
+                      <th className="p-2.5 border-r border-gray-200 text-center w-32">三类城市</th>
+                      <th className="p-2.5 text-center w-32">其他城市</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 text-gray-700">

@@ -30,7 +30,8 @@ export const AgentSplitRuleModal: React.FC<AgentSplitRuleModalProps> = ({
   agent,
   onOpenYinshengOnboard,
 }) => {
-  const { updateAgentSplitRules, updateAccountCommission } = useApp();
+  const { updateAgentSplitRules, updateAccountCommission, viewMode } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   // Dine-in
   const [dineInMode, setDineInMode] = useState<'ORDER_FIXED' | 'PERCENTAGE'>('ORDER_FIXED');
@@ -131,29 +132,33 @@ export const AgentSplitRuleModal: React.FC<AgentSplitRuleModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
+        isMobile
+          ? 'w-full max-w-full p-3.5 max-h-[92%] text-xs'
+          : 'max-w-2xl w-full p-6 max-h-[92vh]'
+      }`}>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-orange-100 text-orange-600 rounded-xl">
-              <Sliders className="w-6 h-6" />
+        <div className="flex items-center justify-between border-b border-gray-100 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="p-2 sm:p-2.5 bg-orange-100 text-orange-600 rounded-xl shrink-0">
+              <Sliders className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-gray-900 text-base">业务套件分润规则设置</h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-200">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h3 className="font-bold text-gray-900 text-sm sm:text-base">业务套件分润规则设置</h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-200">
                   {agent.levelName}
                 </span>
               </div>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-[11px] text-gray-500 mt-0.5 truncate">
                 对象：<strong className="text-gray-900 font-semibold">{agent.name}</strong> · 所属区域：{agent.region}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100"
+            className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100 shrink-0"
           >
             <X className="w-5 h-5" />
           </button>

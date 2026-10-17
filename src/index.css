@@ -95,3 +95,131 @@
   animation: ripple-expand 3s ease-out infinite;
   transform-origin: center;
 }
+
+/* ============================================================================
+   Mobile Phone Screen Containment & Modal Boundary Enforcement
+   Ensures all fixed modals, drawers, and popups stay strictly inside the phone
+   bezel and never overflow into the outer desktop viewport.
+   ============================================================================ */
+.mobile-phone-screen {
+  transform: translateZ(0);
+  contain: layout paint;
+}
+
+/* Force all fixed full-screen modal overlays inside the phone screen to respect
+   top Dynamic Island & bottom Home Indicator safe areas */
+.mobile-phone-screen .fixed {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.mobile-phone-screen .fixed.inset-0 {
+  padding: 8px !important;
+}
+
+/* Ensure modal dialog cards inside fixed overlays never exceed phone dimensions,
+   even if they use desktop max-w-* or vh-based max-h-[90vh] classes */
+.mobile-phone-screen .fixed.inset-0 > div:not(.fixed):not(.absolute) {
+  max-width: 100% !important;
+  width: 100% !important;
+  max-height: calc(100% - 8px) !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 1.25rem !important;
+}
+
+/* Slide-over drawer inside phone screen */
+.mobile-phone-screen .fixed aside {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Override desktop sm:/md:/lg: multi-column grids inside the 381px mobile screen */
+.mobile-phone-screen .sm\:grid-cols-4,
+.mobile-phone-screen .md\:grid-cols-4,
+.mobile-phone-screen .lg\:grid-cols-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.mobile-phone-screen .grid-cols-1.sm\:grid-cols-3,
+.mobile-phone-screen .grid-cols-1.md\:grid-cols-3 {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+}
+
+.mobile-phone-screen .grid-cols-2.sm\:grid-cols-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.mobile-phone-screen .grid-cols-1.sm\:grid-cols-2,
+.mobile-phone-screen .grid-cols-1.md\:grid-cols-2 {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+}
+
+.mobile-phone-screen .md\:col-span-2,
+.mobile-phone-screen .sm\:col-span-2 {
+  grid-column: span 1 / span 1 !important;
+}
+
+/* Override desktop sm:flex-row inside modals so action bars stack cleanly on 365px width */
+.mobile-phone-screen .fixed .flex-col.sm\:flex-row {
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+/* Compact modal inner paddings inside the phone screen */
+.mobile-phone-screen .fixed .sm\:p-6,
+.mobile-phone-screen .fixed .p-6,
+.mobile-phone-screen .fixed .sm\:p-5,
+.mobile-phone-screen .fixed .p-5 {
+  padding: 0.875rem !important;
+}
+
+.mobile-phone-screen .fixed .sm\:px-6,
+.mobile-phone-screen .fixed .px-6,
+.mobile-phone-screen .fixed .sm\:px-5,
+.mobile-phone-screen .fixed .px-5 {
+  padding-left: 0.875rem !important;
+  padding-right: 0.875rem !important;
+}
+
+.mobile-phone-screen .fixed .sm\:py-5,
+.mobile-phone-screen .fixed .py-5,
+.mobile-phone-screen .fixed .sm\:py-4,
+.mobile-phone-screen .fixed .py-4 {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+}
+
+/* Keep hierarchy tree preview indentations proportional inside 365px mobile modals */
+.mobile-phone-screen .fixed .sm\:pl-8,
+.mobile-phone-screen .fixed .pl-6 {
+  padding-left: 0.875rem !important;
+}
+
+.mobile-phone-screen .fixed .sm\:pl-16,
+.mobile-phone-screen .fixed .pl-12 {
+  padding-left: 1.5rem !important;
+}
+
+.mobile-phone-screen .fixed .sm\:pl-24,
+.mobile-phone-screen .fixed .pl-18 {
+  padding-left: 2.125rem !important;
+}
+
+/* Custom thin scrollbar inside mobile phone screen */
+.mobile-phone-screen ::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+.mobile-phone-screen ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.mobile-phone-screen ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+
