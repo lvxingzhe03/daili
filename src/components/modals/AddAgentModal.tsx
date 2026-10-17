@@ -5,10 +5,7 @@ import { CHINA_PROVINCES } from '../../data/chinaRegions';
 import { AgentPolicyEditor } from '../common/AgentPolicyEditor';
 import { getDefaultAgentPolicy } from '../../data/agentPolicyData';
 import {
-  ALL_PERMISSIONS,
-  PERMISSION_PRESETS,
   ROLE_DEFAULT_PERMISSIONS,
-  getAssignablePermissionsForUser,
   generatePCodeId,
   formatRoleBadge,
   calculateExpiryDate,
@@ -23,6 +20,7 @@ import {
   Lock,
   RefreshCw,
   ChevronRight,
+  ChevronDown,
   MapPin,
   Speaker,
   ShieldCheck,
@@ -363,9 +361,6 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
   if (!isOpen) return null;
 
-  const assignablePermissions = getAssignablePermissionsForUser(currentUser);
-  const assignableKeys = new Set(assignablePermissions.map(p => p.key));
-
   const handleRoleChange = (newRole: UserRole) => {
     if (!allowedRoles.includes(newRole)) {
       return; // 切换到其他代理商角色以后，开设下级层级权限逐步递减（做限制）
@@ -461,25 +456,6 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     setCustomExpiryDate(newDateStr);
     setDurationPreset('CUSTOM');
     setAgencyDuration(`至 ${newDateStr}`);
-  };
-
-  const handleTogglePermission = (key: string) => {
-    if (currentUser.role !== 'HEADQUARTERS' && !assignableKeys.has(key as PermissionKey)) {
-      return;
-    }
-    setSelectedPermissions(prev =>
-      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
-    );
-  };
-
-  const handleApplyPreset = (presetId: string) => {
-    const preset = PERMISSION_PRESETS.find(p => p.id === presetId);
-    if (!preset) return;
-    if (currentUser.role === 'HEADQUARTERS') {
-      setSelectedPermissions([...preset.permissions]);
-    } else {
-      setSelectedPermissions(preset.permissions.filter(k => assignableKeys.has(k)));
-    }
   };
 
   // 第一步检查并切换到第二步（绝不在此关闭弹窗或创建账号）
@@ -1454,9 +1430,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     2
                   </div>
                   <div>
-                    <span className="font-bold text-blue-900">第二步：登录账号与权限配置</span>
+                    <span className="font-bold text-blue-900">第二步：登录账号与数据权限配置</span>
                     <p className="text-[11px] text-blue-700 mt-0.5">
-                      第一步代理主体及政策已就绪，请为新开设代理分配登录账号、密码及下属业务权限，全部确认无误后方可点击提交。
+                      第一步代理主体及政策已就绪，请为新开设代理分配登录账号、密码及数据权限范围，全部确认无误后方可点击提交。
                     </p>
                   </div>
                 </div>
@@ -1578,58 +1554,6 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           </div>
                         </div>
                       </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Permissions Selection */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-bold text-gray-800 text-xs">下级功能与业务操作权限分配</h4>
-                    <p className="text-[11px] text-gray-500">可分配权限受当前登录者的权限树严格向下约束</p>
-                  </div>
-
-                  <div className="flex items-center gap-1 text-[11px]">
-                    <span className="text-gray-400">快速模版:</span>
-                    {PERMISSION_PRESETS.map(p => (
-                      <button
-                        type="button"
-                        key={p.id}
-                        onClick={() => handleApplyPreset(p.id)}
-                        className="px-2 py-0.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-[11px] font-medium cursor-pointer"
-                      >
-                        {p.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto p-1">
-                  {ALL_PERMISSIONS.map(perm => {
-                    const isSelected = selectedPermissions.includes(perm.key);
-                    return (
-                      <div
-                        key={perm.key}
-                        onClick={() => handleTogglePermission(perm.key)}
-                        className={`p-2.5 rounded-lg border flex items-start gap-2.5 transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-gray-100 border-gray-400 text-gray-900 font-medium'
-                            : 'bg-white border-gray-200 hover:border-gray-300 text-gray-700'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleTogglePermission(perm.key)}
-                          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-slate-900 focus:ring-slate-800 cursor-pointer"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-gray-900">{perm.name}</div>
-                          <p className="text-[11px] text-gray-500 leading-snug">{perm.description}</p>
-                        </div>
-                      </div>
                     );
                   })}
                 </div>

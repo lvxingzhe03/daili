@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant, UserAccount, SplitOrderRecord, UnifiedAuditItem, SystemLogItem } from '../../types';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
@@ -101,6 +101,23 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const [settlementChannelFilter, setSettlementChannelFilter] = useState<'ALL' | 'YINSHENG' | 'PINJIULE'>('ALL');
   const [mobileSettlementTier, setMobileSettlementTier] = useState<string>('ALL');
   const [mobileSelectedAgentId, setMobileSelectedAgentId] = useState<string | null>(null);
+  const [isMobileAgentDropdownOpen, setIsMobileAgentDropdownOpen] = useState(false);
+  const [mobileAgentSearchKeyword, setMobileAgentSearchKeyword] = useState('');
+  const mobileAgentDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (mobileAgentDropdownRef.current && !mobileAgentDropdownRef.current.contains(event.target as Node)) {
+        setIsMobileAgentDropdownOpen(false);
+      }
+    };
+    if (isMobileAgentDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMobileAgentDropdownOpen]);
 
   // Interactive Earnings Calculator in Dashboard
   const [showCalculator, setShowCalculator] = useState(false);
@@ -266,6 +283,46 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     return accounts.find(a => a.id === mobileSelectedAgentId) || null;
   }, [mobileSelectedAgentId, accounts]);
 
+  // Available Tier tabs for mobile (aligned with PC: "全部" & "BD")
+  const mobileAvailableTiers = useMemo(() => {
+    const tiers: { key: string; label: string; count: number }[] = [
+      { key: 'ALL', label: '全部', count: mobileAccessibleAgents.length },
+    ];
+    const l1List = mobileAccessibleAgents.filter(a => a.role === 'LEVEL_1');
+    const l2List = mobileAccessibleAgents.filter(a => a.role === 'LEVEL_2');
+    const invList = mobileAccessibleAgents.filter(a => a.role === 'INVESTMENT_AGENT');
+    const partnerList = mobileAccessibleAgents.filter(a => a.role === 'PARTNER');
+
+    if (l1List.length > 0) tiers.push({ key: 'LEVEL_1', label: '一级代理', count: l1List.length });
+    if (l2List.length > 0) tiers.push({ key: 'LEVEL_2', label: '二级代理', count: l2List.length });
+    if (invList.length > 0) tiers.push({ key: 'INVESTMENT_AGENT', label: '普通代理', count: invList.length });
+    if (partnerList.length > 0) tiers.push({ key: 'PARTNER', label: 'BD', count: partnerList.length });
+
+    return tiers;
+  }, [mobileAccessibleAgents]);
+
+  // Dropdown filtered agents for mobile agent search popup
+  const mobileDropdownFilteredAgents = useMemo(() => {
+    return mobileAccessibleAgents.filter(agent => {
+      if (mobileSettlementTier !== 'ALL' && agent.role !== mobileSettlementTier) {
+        return false;
+      }
+      if (mobileAgentSearchKeyword.trim()) {
+        const q = mobileAgentSearchKeyword.trim().toLowerCase();
+        const pCode = formatAgentId(agent.id).toLowerCase();
+        const matchName = agent.name.toLowerCase().includes(q);
+        const matchPhone = (agent.phone || '').toLowerCase().includes(q);
+        const matchRegion = (agent.region || '').toLowerCase().includes(q);
+        const matchPCode = pCode.includes(q);
+        const matchLevel = (agent.levelName || '').toLowerCase().includes(q);
+        if (!matchName && !matchPhone && !matchRegion && !matchPCode && !matchLevel) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [mobileAccessibleAgents, mobileSettlementTier, mobileAgentSearchKeyword]);
+
   // Filtered split orders
   const filteredOrders = useMemo(() => {
     let result = splitOrders;
@@ -361,6 +418,57 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
     };
   }, [accessibleStores, currentUser]);
 
+  // Today and Yesterday split revenue for mobile
+  const { todaySplitIncome, yesterdaySplitIncome, growthRate } = useMemo(() => {
+    let todayOrdersSum = 0;
+    let yesterdayOrdersSum = 0;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const mockTodayStr = '2026-10-06';
+    const mockYesterdayStr = '2026-10-05';
+
+    splitOrders.forEach(o => {
+      let myAmt = 0;
+      if (currentUser.role === 'HEADQUARTERS') {
+        const channelFee = o.channelPartnerAmount ?? (o.partnerAmount > 0 ? +(o.partnerAmount * 0.5).toFixed(2) : 0);
+        const totalAgentSplit = +(o.level1Amount + o.level2Amount + o.partnerAmount + channelFee).toFixed(2);
+        const entryFee = o.merchantEntryFee ?? o.holographicDetail?.withheldCosts?.merchantEntryFee ?? +(Math.max(1, (o.orderAmount - o.storePayoutAmount) * 0.05)).toFixed(2);
+        myAmt = Math.max(0, +(o.orderAmount - o.storePayoutAmount - totalAgentSplit - entryFee).toFixed(2));
+      } else if (currentUser.role === 'LEVEL_1') {
+        myAmt = o.level1Amount;
+      } else if (currentUser.role === 'LEVEL_2') {
+        myAmt = o.level2Amount;
+      } else if (currentUser.role === 'INVESTMENT_AGENT') {
+        myAmt = o.partnerAmount;
+      } else if (currentUser.role === 'PARTNER') {
+        myAmt = o.channelPartnerAmount ?? (o.partnerAmount > 0 ? +(o.partnerAmount * 0.5).toFixed(2) : 0);
+      }
+
+      const d = o.createdAt || '';
+      if (d.startsWith(todayStr) || d.startsWith(mockTodayStr)) {
+        todayOrdersSum += myAmt;
+      } else if (d.startsWith(mockYesterdayStr)) {
+        yesterdayOrdersSum += myAmt;
+      }
+    });
+
+    const isHQ = currentUser.role === 'HEADQUARTERS';
+    const baseDailyIncome = isHQ
+      ? ((currentUser.monthGMV || 150000) * 0.05) / 30 * 1.12
+      : ((currentUser.monthGMV || 80000) * (currentUser.commissionRate || 0.018)) / 30 * 1.12;
+
+    const finalToday = todayOrdersSum > 0 ? +todayOrdersSum.toFixed(2) : +baseDailyIncome.toFixed(2);
+    const finalYesterday = yesterdayOrdersSum > 0 ? +yesterdayOrdersSum.toFixed(2) : +(finalToday * 0.92).toFixed(2);
+    const diff = finalToday - finalYesterday;
+    const rate = finalYesterday > 0 ? +((diff / finalYesterday) * 100).toFixed(1) : 8.5;
+
+    return {
+      todaySplitIncome: finalToday,
+      yesterdaySplitIncome: finalYesterday,
+      growthRate: rate,
+    };
+  }, [splitOrders, currentUser]);
+
   // Pending audits count
   const pendingAuditsCount = useMemo(() => {
     return unifiedAudits.filter(a => a.status === 'pending').length;
@@ -379,7 +487,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           {/* Header Bar */}
           <div className="bg-gradient-to-r from-orange-600 to-amber-500 text-white p-4 pt-7 pb-3.5 shrink-0 shadow-sm">
             <div className="flex items-center justify-between">
-              <div className="min-w-0 pr-2">
+              <div className="min-w-0 pr-2 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
                     {currentUser.levelName}
@@ -392,6 +500,12 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </span>
                 </div>
                 <h3 className="font-black text-base mt-0.5 tracking-tight truncate">{currentUser.name}</h3>
+                <p
+                  className="text-[10px] text-orange-100/95 whitespace-nowrap overflow-hidden text-ellipsis mt-1 leading-none font-normal"
+                  title="覆盖城市代理、区域代理及普通合作伙伴，实现代理关系管理、业务协同、收益分账与结算明细统一管理，让合作更高效，账目更清晰。"
+                >
+                  覆盖城市代理、区域代理及普通合作伙伴，实现代理关系管理、业务协同、收益分账与结算明细统一管理，让合作更高效，账目更清晰。
+                </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
@@ -423,6 +537,17 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             {/* ========================================================================= */}
             {activeTab === 'home' && (
               <div className="space-y-3 w-full">
+                {/* 数字化中枢 单行通告栏 */}
+                <div className="w-full bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200/80 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 text-orange-950 shadow-2xs">
+                  <Sparkles className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                  <span
+                    className="whitespace-nowrap overflow-hidden text-ellipsis flex-1 font-medium text-[10.5px]"
+                    title="覆盖城市代理、区域代理及普通合作伙伴，实现代理关系管理、业务协同、收益分账与结算明细统一管理，让合作更高效，账目更清晰。"
+                  >
+                    覆盖城市代理、区域代理及普通合作伙伴，实现代理关系管理、业务协同、收益分账与结算明细统一管理，让合作更高效，账目更清晰。
+                  </span>
+                </div>
+
                 {/* 4 Core Metrics Grid */}
                 <div className="grid grid-cols-2 gap-2 w-full">
                   <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-2xs">
@@ -742,96 +867,246 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </button>
                 </div>
 
-                {/* Dynamic Split Rules Range Card (从小到大的区间值) */}
-                <div className="w-full bg-orange-50/70 p-3 rounded-2xl border border-orange-200/80 space-y-1.5 shadow-2xs">
+                {/* 今日分润收益 与 昨日分润收益 卡片 */}
+                <div className="w-full bg-orange-50/70 p-3.5 rounded-2xl border border-orange-200/90 space-y-2 shadow-2xs">
                   <div className="flex items-center justify-between text-xs">
-                    <UiTooltip content="当前代理商身份所享有的到店抽奖保底结算、外卖抽奖份数保底结算及收银机扣点溢价分成比例规则">
-                      <span className="font-bold text-orange-950 flex items-center gap-1">当前执行分润与费率规则</span>
+                    <UiTooltip content={TOOLTIP_TEXTS.TODAY_INCOME}>
+                      <span className="font-bold text-orange-950 flex items-center gap-1">今日分润收益</span>
                     </UiTooltip>
                     <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
-                      动态区间
+                      实时结算中
                     </span>
                   </div>
-                  <div className="text-xs font-black text-orange-700 flex items-center gap-1.5 flex-wrap">
-                    <span>到店¥{splitRuleRange.dineInMin.toFixed(2)} ~ ¥{splitRuleRange.dineInMax.toFixed(2)}</span>
-                    <span className="text-orange-300 font-light">·</span>
-                    <span>外卖¥{splitRuleRange.takeawayMin.toFixed(2)} ~ ¥{splitRuleRange.takeawayMax.toFixed(2)}</span>
-                    <span className="text-orange-300 font-light">·</span>
-                    <span>收银{splitRuleRange.cashierMin}% ~ {splitRuleRange.cashierMax}%</span>
+                  <div className="flex items-baseline justify-between flex-wrap gap-1">
+                    <div className="text-xl font-black font-mono text-orange-700">
+                      ¥{todaySplitIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                    <span className={`text-[11px] font-bold font-sans ${growthRate >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {growthRate >= 0 ? `较昨日 +${growthRate}%` : `较昨日 ${growthRate}%`}
+                    </span>
                   </div>
-                  <div className="text-[10px] text-orange-700/80 flex items-center justify-between pt-1 border-t border-orange-200/40">
-                    <span className="truncate">所辖 {splitRuleRange.count} 家商户多维设定 · 区间聚合</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsMobileExportOpen(true)}
-                      className="text-orange-700 hover:text-orange-900 font-bold flex items-center gap-0.5 shrink-0 underline cursor-pointer"
-                    >
-                      <Download className="w-3 h-3" />
-                      <span>自选日期导出Excel</span>
-                    </button>
+                  <div className="pt-2 border-t border-orange-200/60 flex items-center justify-between text-xs">
+                    <UiTooltip content={TOOLTIP_TEXTS.YESTERDAY_INCOME}>
+                      <span className="text-[11px] text-orange-900/90 font-medium">昨日分润收益</span>
+                    </UiTooltip>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-orange-950 text-xs">
+                        ¥{yesterdaySplitIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsMobileExportOpen(true)}
+                        className="text-orange-700 hover:text-orange-900 text-[10px] font-bold flex items-center gap-0.5 underline cursor-pointer ml-1"
+                        title="自选日期导出Excel"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>导出Excel</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Filter and Search Bar for Settlement Records */}
+                {/* Filter and Search Bar for Settlement Records (Aligned with PC) */}
                 <div className="w-full space-y-2">
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="搜索支付号 / 门店名称 / 代理商姓名..."
-                      value={settlementSearch}
-                      onChange={e => setSettlementSearch(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
-                    />
-                    {settlementSearch && (
+                  {/* Row 1: Search Input & Agent Searchable Dropdown Button */}
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative flex-1 min-w-0">
+                      <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="搜索支付号 / 门店 / 代理..."
+                        value={settlementSearch}
+                        onChange={e => setSettlementSearch(e.target.value)}
+                        className="w-full pl-7.5 pr-7 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
+                      />
+                      {settlementSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setSettlementSearch('')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Searchable Agent Combobox Trigger */}
+                    <div className="relative shrink-0" ref={mobileAgentDropdownRef}>
                       <button
                         type="button"
-                        onClick={() => setSettlementSearch('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                        onClick={() => setIsMobileAgentDropdownOpen(prev => !prev)}
+                        className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1 cursor-pointer shadow-2xs whitespace-nowrap ${
+                          mobileSelectedAgent
+                            ? 'bg-orange-50/90 text-orange-950 border-orange-300 ring-2 ring-orange-400/20'
+                            : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
+                        }`}
+                        title="点击打开代理商下拉菜单，可搜索并选择代理商"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <Users className={`w-3.5 h-3.5 ${mobileSelectedAgent ? 'text-orange-600' : 'text-gray-400'}`} />
+                        <span className="truncate max-w-[110px]">
+                          {mobileSelectedAgent ? (
+                            <span className="flex items-center gap-1">
+                              <span className="px-1 py-0.2 rounded text-[9px] bg-orange-600 text-white font-medium">
+                                {mobileSelectedAgent.role === 'LEVEL_1' ? '一级' : mobileSelectedAgent.role === 'LEVEL_2' ? '二级' : mobileSelectedAgent.role === 'INVESTMENT_AGENT' ? '普通' : 'BD'}
+                              </span>
+                              <span>{mobileSelectedAgent.name}</span>
+                            </span>
+                          ) : (
+                            '选择代理商'
+                          )}
+                        </span>
+                        {mobileSelectedAgent ? (
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMobileSelectedAgentId(null);
+                            }}
+                            className="p-0.5 hover:bg-orange-200/80 rounded-full text-orange-700 cursor-pointer ml-0.5"
+                            title="取消选中代理商"
+                          >
+                            <X className="w-3 h-3" />
+                          </span>
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        )}
                       </button>
-                    )}
-                  </div>
 
-                  {/* Tier & Agent Dropdown Row */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={mobileSettlementTier}
-                      onChange={e => {
-                        const newTier = e.target.value;
-                        setMobileSettlementTier(newTier);
-                        if (mobileSelectedAgent && newTier !== 'ALL' && mobileSelectedAgent.role !== newTier) {
-                          setMobileSelectedAgentId(null);
-                        }
-                      }}
-                      className="w-full py-1.5 px-2 bg-white border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs cursor-pointer"
-                    >
-                      <option value="ALL">全部</option>
-                      {(isHQ || currentUser.role === 'LEVEL_1') && (
-                        <option value="LEVEL_1">一级代理 (城市总代)</option>
-                      )}
-                      {(isHQ || currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
-                        <option value="LEVEL_2">二级代理 (区域代理)</option>
-                      )}
-                      <option value="INVESTMENT_AGENT">普通代理 (合伙人)</option>
-                      <option value="PARTNER">BD</option>
-                    </select>
+                      {/* Dropdown Menu Popup (Strictly 0 horizontal scrolling) */}
+                      {isMobileAgentDropdownOpen && (
+                        <div className="absolute right-0 mt-1.5 w-[290px] sm:w-[320px] max-w-[calc(100vw-36px)] bg-white rounded-2xl shadow-xl border border-gray-200 z-50 overflow-hidden animate-fadeIn text-xs">
+                          {/* Search box inside dropdown */}
+                          <div className="p-2.5 bg-gray-50 border-b border-gray-100 space-y-2">
+                            <div className="relative">
+                              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="text"
+                                placeholder="搜索代理商姓名、P编号、手机号..."
+                                value={mobileAgentSearchKeyword}
+                                onChange={e => setMobileAgentSearchKeyword(e.target.value)}
+                                autoFocus
+                                className="w-full pl-8 pr-7 py-1.5 bg-white border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                              />
+                              {mobileAgentSearchKeyword && (
+                                <button
+                                  type="button"
+                                  onClick={() => setMobileAgentSearchKeyword('')}
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
 
-                    <select
-                      value={mobileSelectedAgentId || ''}
-                      onChange={e => setMobileSelectedAgentId(e.target.value || null)}
-                      className="w-full py-1.5 px-2 bg-white border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs cursor-pointer"
-                    >
-                      <option value="">全部代理商 (不限代理)</option>
-                      {mobileAccessibleAgents
-                        .filter(a => mobileSettlementTier === 'ALL' || a.role === mobileSettlementTier)
-                        .map(a => (
-                          <option key={a.id} value={a.id}>
-                            {a.name} ({formatAgentId(a.id)})
-                          </option>
-                        ))}
-                    </select>
+                            {/* Quick Tier Filter Pills inside dropdown (Wrapped, No horizontal scrollbar) */}
+                            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                              {mobileAvailableTiers.map(tier => (
+                                <button
+                                  key={tier.key}
+                                  type="button"
+                                  onClick={() => setMobileSettlementTier(tier.key)}
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                                    mobileSettlementTier === tier.key
+                                      ? 'bg-slate-800 text-white'
+                                      : 'bg-white hover:bg-gray-100 text-gray-600 border border-gray-200'
+                                  }`}
+                                >
+                                  {tier.label} ({tier.count})
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Dropdown Agent Items List */}
+                          <div className="max-h-56 overflow-y-auto overflow-x-hidden divide-y divide-gray-100">
+                            {/* Option 1: All Agents in this tier */}
+                            <div
+                              onClick={() => {
+                                setMobileSelectedAgentId(null);
+                                setIsMobileAgentDropdownOpen(false);
+                              }}
+                              className={`p-2.5 hover:bg-orange-50/60 cursor-pointer flex items-center justify-between transition-colors ${
+                                !mobileSelectedAgentId ? 'bg-orange-50/70 font-bold text-orange-900' : 'text-gray-700'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
+                                  <Users className="w-3.5 h-3.5" />
+                                </div>
+                                <div>
+                                  <div className="font-semibold text-xs">
+                                    全部代理商 (不指定具体代理)
+                                  </div>
+                                  <div className="text-[10px] text-gray-400">
+                                    查看{mobileSettlementTier === 'ALL' ? '全部' : mobileAvailableTiers.find(t => t.key === mobileSettlementTier)?.label}下所有分账明细
+                                  </div>
+                                </div>
+                              </div>
+                              {!mobileSelectedAgentId && <Check className="w-4 h-4 text-orange-600" />}
+                            </div>
+
+                            {/* List of Agents */}
+                            {mobileDropdownFilteredAgents.length === 0 ? (
+                              <div className="py-6 text-center text-gray-400 space-y-1">
+                                <Search className="w-5 h-5 mx-auto text-gray-300" />
+                                <div className="text-xs">该分类下未找到匹配的代理商</div>
+                                <div className="text-[10px] text-gray-400">可尝试更换搜索词或切换层级</div>
+                              </div>
+                            ) : (
+                              mobileDropdownFilteredAgents.map(agent => {
+                                const isSelected = mobileSelectedAgentId === agent.id;
+                                const isL1 = agent.role === 'LEVEL_1';
+                                const isL2 = agent.role === 'LEVEL_2';
+                                const isInv = agent.role === 'INVESTMENT_AGENT';
+
+                                return (
+                                  <div
+                                    key={agent.id}
+                                    onClick={() => {
+                                      setMobileSelectedAgentId(agent.id);
+                                      setIsMobileAgentDropdownOpen(false);
+                                    }}
+                                    className={`p-2.5 hover:bg-orange-50/60 cursor-pointer flex items-center justify-between transition-colors ${
+                                      isSelected ? 'bg-orange-50/80 font-bold text-orange-950' : 'text-gray-700'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0 pr-2">
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${
+                                          isL1
+                                            ? 'bg-orange-100 text-orange-800 border border-orange-200'
+                                            : isL2
+                                            ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                                            : isInv
+                                            ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                                            : 'bg-purple-100 text-purple-800 border border-purple-200'
+                                        }`}
+                                      >
+                                        {isL1
+                                          ? '一级代理'
+                                          : isL2
+                                          ? '二级代理'
+                                          : isInv
+                                          ? '普通代理'
+                                          : 'BD'}
+                                      </span>
+                                      <div className="min-w-0">
+                                        <div className="font-semibold text-xs text-gray-900 truncate">
+                                          {agent.name}
+                                        </div>
+                                        <div className="text-[10px] text-gray-400 font-mono truncate">
+                                          {formatAgentId(agent.id)} · {agent.region || '全域'}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    {isSelected && <Check className="w-4 h-4 text-orange-600 shrink-0" />}
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Selected Agent Split Highlight Card */}
@@ -921,7 +1196,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     return (
                       <div
                         key={order.id}
-                        className="w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2.5 hover:border-orange-200 transition-colors"
+                        onClick={() => isHQ && handleOpenHolographic(order)}
+                        className={`w-full bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2.5 transition-all ${
+                          isHQ ? 'cursor-pointer hover:border-orange-300 hover:shadow-xs active:scale-[0.99]' : ''
+                        }`}
                       >
                         {/* Order Header: Order No + Copy + Status Pill */}
                         <div className="flex items-center justify-between text-xs">
@@ -1001,15 +1279,25 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Subordinate Split Breakdown Chain (All Neutral Gray) */}
-                        <div className="p-2 bg-gray-50/50 rounded-lg text-[10px] text-gray-500 flex items-center justify-between overflow-x-auto whitespace-nowrap gap-2">
+                        {/* Subordinate Split Breakdown Chain (Wrapped, Zero Horizontal Scrollbar) */}
+                        <div className="p-2 bg-gray-50/70 rounded-lg text-[10px] text-gray-500 flex flex-wrap items-center justify-between gap-1">
                           {isHQ ? (
                             <>
-                              <span>一级: ¥{order.level1Amount.toFixed(2)}</span>
+                              <span className={mobileSelectedAgent?.role === 'LEVEL_1' ? 'text-orange-700 font-bold bg-orange-100/90 px-1 py-0.2 rounded' : ''}>
+                                一级: ¥{order.level1Amount.toFixed(2)}
+                              </span>
                               <span>·</span>
-                              <span>二级: ¥{order.level2Amount.toFixed(2)}</span>
+                              <span className={mobileSelectedAgent?.role === 'LEVEL_2' ? 'text-orange-700 font-bold bg-orange-100/90 px-1 py-0.2 rounded' : ''}>
+                                二级: ¥{order.level2Amount.toFixed(2)}
+                              </span>
                               <span>·</span>
-                              <span>招商: ¥{order.partnerAmount.toFixed(2)}</span>
+                              <span className={mobileSelectedAgent?.role === 'INVESTMENT_AGENT' ? 'text-orange-700 font-bold bg-orange-100/90 px-1 py-0.2 rounded' : ''}>
+                                普通: ¥{order.partnerAmount.toFixed(2)}
+                              </span>
+                              <span>·</span>
+                              <span className={mobileSelectedAgent?.role === 'PARTNER' ? 'text-orange-700 font-bold bg-orange-100/90 px-1 py-0.2 rounded' : ''}>
+                                BD: ¥{(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
+                              </span>
                               <span>·</span>
                               <span>门店: ¥{order.storePayoutAmount.toFixed(2)}</span>
                             </>
@@ -1017,13 +1305,25 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                             <>
                               {currentUser.role === 'LEVEL_1' && (
                                 <>
-                                  <span>二级: ¥{order.level2Amount.toFixed(2)}</span>
+                                  <span className={mobileSelectedAgent?.role === 'LEVEL_2' ? 'text-orange-700 font-bold bg-orange-100/90 px-1 py-0.2 rounded' : ''}>
+                                    二级: ¥{order.level2Amount.toFixed(2)}
+                                  </span>
                                   <span>·</span>
                                 </>
                               )}
                               {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
                                 <>
-                                  <span>招商: ¥{order.partnerAmount.toFixed(2)}</span>
+                                  <span className={mobileSelectedAgent?.role === 'INVESTMENT_AGENT' ? 'text-orange-700 font-bold bg-orange-100/90 px-1 py-0.2 rounded' : ''}>
+                                    普通: ¥{order.partnerAmount.toFixed(2)}
+                                  </span>
+                                  <span>·</span>
+                                </>
+                              )}
+                              {(currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2' || currentUser.role === 'INVESTMENT_AGENT') && (
+                                <>
+                                  <span className={mobileSelectedAgent?.role === 'PARTNER' ? 'text-orange-700 font-bold bg-orange-100/90 px-1 py-0.2 rounded' : ''}>
+                                    BD: ¥{(order.channelPartnerAmount ?? (order.partnerAmount > 0 ? +(order.partnerAmount * 0.5).toFixed(2) : 0)).toFixed(2)}
+                                  </span>
                                   <span>·</span>
                                 </>
                               )}
@@ -1040,11 +1340,14 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           {isHQ && (
                             <button
                               type="button"
-                              onClick={() => handleOpenHolographic(order)}
-                              className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg text-xs flex items-center gap-1 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenHolographic(order);
+                              }}
+                              className="px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-orange-700 font-medium rounded-lg text-xs flex items-center gap-1 active:scale-95 transition-all whitespace-nowrap cursor-pointer border border-orange-200 shadow-2xs"
                               title="查看账单详情"
                             >
-                              <Eye className="w-3.5 h-3.5 text-gray-500" />
+                              <Eye className="w-3.5 h-3.5 text-orange-600" />
                               <span>账单详情</span>
                             </button>
                           )}
@@ -1163,7 +1466,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                               { key: 'LEVEL_1', label: '一级代理 (城市代理商)' },
                               { key: 'LEVEL_2', label: '二级代理 (区域代理商)' },
                               { key: 'INVESTMENT_AGENT', label: '普通代理 (专业拓店)' },
-                              { key: 'PARTNER', label: '个人创业者 (BD)' },
+                              { key: 'PARTNER', label: 'BD' },
                             ].map(r => (
                               <button
                                 key={r.key}
@@ -1372,7 +1675,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                             <span>2026 招商合伙人政策指导</span>
                           </div>
                           <p className="text-[11px] text-gray-600 leading-relaxed">
-                            一级代理 (城市代理商) 享有地级市全域代理权，享GMV提成1.8%~2.5%；二级代理 (区域代理商) 深耕区县，享GMV提成0.6%~1.0%；普通代理 (专业拓店合伙人) 享受高额一次性开店分润；个人创业者 (BD) 享持续稳健分润。
+                            一级代理 (城市代理商) 享有地级市全域代理权，享GMV提成1.8%~2.5%；二级代理 (区域代理商) 深耕区县，享GMV提成0.6%~1.0%；普通代理 (专业拓店合伙人) 享受高额一次性开店分润；BD享持续稳健分润。
                           </p>
                         </div>
 
@@ -1392,7 +1695,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                               <strong className="text-rose-600 font-mono">首期免押调配 50 套</strong>
                             </div>
                             <div className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-                              <span>个人创业者 (BD)</span>
+                              <span>BD</span>
                               <strong className="text-purple-600 font-mono">按需免押调配 20 套</strong>
                             </div>
                           </div>

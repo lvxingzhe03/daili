@@ -32,6 +32,7 @@ interface AgentPolicyEditorProps {
   policy: AgentPolicyConfig;
   onChange: (updated: AgentPolicyConfig) => void;
   compact?: boolean;
+  defaultExpanded?: boolean;
 }
 
 export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
@@ -39,9 +40,11 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
   policy,
   onChange,
   compact = false,
+  defaultExpanded = false,
 }) => {
   const [showFullTableModal, setShowFullTableModal] = useState(false);
   const [showReferrals, setShowReferrals] = useState(false);
+  const [isPolicyExpanded, setIsPolicyExpanded] = useState(defaultExpanded);
 
   const isLevel1 = role === 'LEVEL_1';
   const currentTier = policy.cityTier || 'TIER_1';
@@ -105,36 +108,66 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Policy Top Bar / Tier Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-gray-200 text-gray-700 flex items-center justify-center shrink-0">
-            <Coins className="w-3.5 h-3.5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-gray-800">代理政策与权益配置</span>
-              <span className="text-[10px] bg-gray-200 text-gray-700 font-semibold px-1.5 py-0.5 rounded">
-                {isLevel1 ? '城市合伙政策' : nonL1Defaults?.roleName || '服务商代理政策'}
-              </span>
-            </div>
-            <p className="text-[11px] text-gray-500">
-              包含合作费用、履约保证金、产品配货额度与核心权益
-            </p>
-          </div>
-        </div>
-
+      {/* 居中箭头折叠/展开指示栏 */}
+      <div className="flex items-center justify-center pt-0.5 pb-0.5">
         <button
           type="button"
-          onClick={() => setShowFullTableModal(true)}
-          className="px-2.5 py-1 text-xs font-medium text-gray-700 bg-white hover:bg-gray-100 border border-gray-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+          onClick={() => setIsPolicyExpanded(prev => !prev)}
+          className="group inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-white hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-xs text-slate-700 hover:text-orange-600 font-semibold shadow-2xs transition-all cursor-pointer"
         >
-          <TableProperties className="w-3.5 h-3.5 text-gray-500" />
-          <span>查看政策标准表</span>
+          <Coins className="w-3.5 h-3.5 text-orange-500" />
+          <span>{isPolicyExpanded ? '点击收起代理政策与权益配置' : '点击展开代理政策与权益配置 (含政策标准表)'}</span>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 group-hover:text-orange-600 transition-transform duration-200 ${
+              isPolicyExpanded ? 'rotate-180' : ''
+            }`}
+          />
         </button>
       </div>
 
-      {/* If Level 1: City Tier Tab Selector */}
+      {/* 展开才全部显示 (默认隐藏，包含“代理政策与权益配置/查看政策标准表”及全部下属内容) */}
+      {isPolicyExpanded && (
+        <div className="space-y-3 animate-in fade-in duration-200">
+          {/* Policy Top Bar / Tier Selector */}
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                <Coins className="w-3.5 h-3.5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-gray-800">代理政策与权益配置</span>
+                  <span className="text-[10px] bg-orange-100 text-orange-700 font-semibold px-1.5 py-0.5 rounded">
+                    {isLevel1 ? '城市合伙政策' : nonL1Defaults?.roleName || '服务商代理政策'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-500">
+                  包含合作费用、履约保证金、产品配货额度与核心权益
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFullTableModal(true)}
+                className="px-2.5 py-1 text-xs font-medium text-gray-700 bg-white hover:bg-gray-100 border border-gray-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <TableProperties className="w-3.5 h-3.5 text-gray-500" />
+                <span>查看政策标准表</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPolicyExpanded(false)}
+                className="px-2 py-1 text-xs text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 rounded-lg transition-colors cursor-pointer font-medium"
+                title="收起此区域"
+              >
+                收起
+              </button>
+            </div>
+          </div>
+
+          {/* If Level 1: City Tier Tab Selector */}
       {isLevel1 && (
         <div className="space-y-1.5">
           <label className="block text-xs font-medium text-gray-700">
@@ -418,6 +451,8 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
           </div>
         )}
       </div>
+    </div>
+  )}
 
       {/* Full Policy Matrix Modal */}
       {showFullTableModal && (

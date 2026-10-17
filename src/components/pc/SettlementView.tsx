@@ -181,6 +181,57 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
     };
   }, [userStores, currentUser]);
 
+  // Today and Yesterday split revenue
+  const { todaySplitIncome, yesterdaySplitIncome, growthRate } = useMemo(() => {
+    let todayOrdersSum = 0;
+    let yesterdayOrdersSum = 0;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const mockTodayStr = '2026-10-06';
+    const mockYesterdayStr = '2026-10-05';
+
+    splitOrders.forEach(o => {
+      let myAmt = 0;
+      if (currentUser.role === 'HEADQUARTERS') {
+        const channelFee = o.channelPartnerAmount ?? (o.partnerAmount > 0 ? +(o.partnerAmount * 0.5).toFixed(2) : 0);
+        const totalAgentSplit = +(o.level1Amount + o.level2Amount + o.partnerAmount + channelFee).toFixed(2);
+        const entryFee = o.merchantEntryFee ?? o.holographicDetail?.withheldCosts?.merchantEntryFee ?? +(Math.max(1, (o.orderAmount - o.storePayoutAmount) * 0.05)).toFixed(2);
+        myAmt = Math.max(0, +(o.orderAmount - o.storePayoutAmount - totalAgentSplit - entryFee).toFixed(2));
+      } else if (currentUser.role === 'LEVEL_1') {
+        myAmt = o.level1Amount;
+      } else if (currentUser.role === 'LEVEL_2') {
+        myAmt = o.level2Amount;
+      } else if (currentUser.role === 'INVESTMENT_AGENT') {
+        myAmt = o.partnerAmount;
+      } else if (currentUser.role === 'PARTNER') {
+        myAmt = o.channelPartnerAmount ?? (o.partnerAmount > 0 ? +(o.partnerAmount * 0.5).toFixed(2) : 0);
+      }
+
+      const d = o.createdAt || '';
+      if (d.startsWith(todayStr) || d.startsWith(mockTodayStr)) {
+        todayOrdersSum += myAmt;
+      } else if (d.startsWith(mockYesterdayStr)) {
+        yesterdayOrdersSum += myAmt;
+      }
+    });
+
+    const isHQ = currentUser.role === 'HEADQUARTERS';
+    const baseDailyIncome = isHQ
+      ? ((currentUser.monthGMV || 150000) * 0.05) / 30 * 1.12
+      : ((currentUser.monthGMV || 80000) * (currentUser.commissionRate || 0.018)) / 30 * 1.12;
+
+    const finalToday = todayOrdersSum > 0 ? +todayOrdersSum.toFixed(2) : +baseDailyIncome.toFixed(2);
+    const finalYesterday = yesterdayOrdersSum > 0 ? +yesterdayOrdersSum.toFixed(2) : +(finalToday * 0.92).toFixed(2);
+    const diff = finalToday - finalYesterday;
+    const rate = finalYesterday > 0 ? +((diff / finalYesterday) * 100).toFixed(1) : 8.5;
+
+    return {
+      todaySplitIncome: finalToday,
+      yesterdaySplitIncome: finalYesterday,
+      growthRate: rate,
+    };
+  }, [splitOrders, currentUser]);
+
   // Accessible agents based on current user's role
   const accessibleAgents = useMemo(() => {
     if (currentUser.role === 'HEADQUARTERS') {
@@ -554,60 +605,40 @@ export const SettlementView: React.FC<SettlementViewProps> = ({ onOpenWithdraw }
             <span className="text-[10px] text-gray-400 mt-0.5 block">仅展示本月的分润收益</span>
           </div>
 
-          {/* Metric Card 3: Dynamic Split Rules Range / Platform Execution Rules */}
-          <div className="p-3.5 bg-orange-50/60 rounded-xl border border-orange-200/80 flex flex-col justify-between">
+          {/* Metric Card 3: 今日分润收益 与 昨日分润收益 */}
+          <div className="p-3.5 bg-orange-50/70 rounded-xl border border-orange-200/90 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
-                <UiTooltip content="当前代理商身份所享有的到店抽奖保底结算、外卖抽奖份数保底结算及收银机扣点溢价分成比例规则">
-                  <span className="text-xs text-orange-950 font-bold">
-                    {isHQ
-                      ? '平台统筹分润与费率规则'
-                      : '当前执行分润与费率规则'}
-                  </span>
+                <UiTooltip content={TOOLTIP_TEXTS.TODAY_INCOME}>
+                  <span className="text-xs text-orange-950 font-bold">今日分润收益</span>
                 </UiTooltip>
                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-200/80 text-orange-900 border border-orange-300">
-                  {isHQ ? '平台统一机制' : '动态区间'}
+                  实时结算中
                 </span>
               </div>
-              {isHQ ? (
-                <div className="text-xs sm:text-sm font-black text-orange-700 mt-1 flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
-                  <span className="px-2 py-0.5 rounded-lg bg-orange-100/80 border border-orange-200 text-orange-900 font-extrabold text-[11px] sm:text-xs">
-                    到店保底价结算
-                  </span>
-                  <span className="px-2 py-0.5 rounded-lg bg-orange-100/80 border border-orange-200 text-orange-900 font-extrabold text-[11px] sm:text-xs">
-                    外卖保底价结算
-                  </span>
-                  <span className="px-2 py-0.5 rounded-lg bg-orange-100/80 border border-orange-200 text-orange-900 font-extrabold text-[11px] sm:text-xs">
-                    收银机扣点溢价
-                  </span>
-                </div>
-              ) : (
-                <div className="text-sm sm:text-base font-black text-orange-700 mt-1 flex items-baseline gap-1.5 flex-wrap">
-                  <span>
-                    到店{splitRuleRange.dineInMin === splitRuleRange.dineInMax
-                      ? `¥${splitRuleRange.dineInMin.toFixed(2)}`
-                      : `¥${splitRuleRange.dineInMin.toFixed(2)} ~ ¥${splitRuleRange.dineInMax.toFixed(2)}`}
-                  </span>
-                  <span className="text-orange-300 font-light">·</span>
-                  <span>
-                    外卖{splitRuleRange.takeawayMin === splitRuleRange.takeawayMax
-                      ? `¥${splitRuleRange.takeawayMin.toFixed(2)}`
-                      : `¥${splitRuleRange.takeawayMin.toFixed(2)} ~ ¥${splitRuleRange.takeawayMax.toFixed(2)}`}
-                  </span>
-                  <span className="text-orange-300 font-light">·</span>
-                  <span>
-                    收银{splitRuleRange.cashierMin === splitRuleRange.cashierMax
-                      ? `${splitRuleRange.cashierMin}%`
-                      : `${splitRuleRange.cashierMin}% ~ ${splitRuleRange.cashierMax}%`}
-                  </span>
-                </div>
-              )}
+              <div className="text-xl font-bold font-mono text-orange-700 mt-0.5 flex items-baseline justify-between flex-wrap gap-1">
+                <span>
+                  ¥{todaySplitIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <span className={`text-[11px] font-medium font-sans flex items-center gap-0.5 ${growthRate >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  {growthRate >= 0 ? `较昨日 +${growthRate}%` : `较昨日 ${growthRate}%`}
+                </span>
+              </div>
             </div>
-            <div className="text-[10px] text-orange-700/80 mt-1 flex items-center justify-between gap-1 pt-1 border-t border-orange-200/40">
-              <span className="truncate">
-                {isHQ ? '全网商户执行规则：到店保底价 · 外卖保底价 · 收银扣点溢价' : `所辖 ${splitRuleRange.count} 家商户多维设定 · 从小到大区间聚合`}
-              </span>
-              <span className="font-semibold text-orange-800 shrink-0">银盛分账协议</span>
+
+            {/* 第二行: 昨日分润收益 */}
+            <div className="pt-2 mt-1.5 border-t border-orange-200/60 flex items-center justify-between text-xs">
+              <UiTooltip content={TOOLTIP_TEXTS.YESTERDAY_INCOME}>
+                <span className="text-[11px] text-orange-900/90 font-medium">昨日分润收益</span>
+              </UiTooltip>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-orange-950 text-xs">
+                  ¥{yesterdaySplitIncome.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <span className="text-[10px] text-orange-700/80 font-medium bg-orange-100/80 px-1 py-0.2 rounded">
+                  已结转
+                </span>
+              </div>
             </div>
           </div>
         </div>

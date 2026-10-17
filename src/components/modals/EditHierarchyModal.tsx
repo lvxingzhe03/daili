@@ -1222,6 +1222,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
               role={targetRole}
               region={region}
               policy={policy}
+              defaultExpanded={true}
               onChange={updated => setPolicy(updated)}
             />
           </div>

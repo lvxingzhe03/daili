@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomMenuTreeView } from './CustomMenuTreeView';
-import { SubAccountPresetManager } from './SubAccountPresetManager';
+import { AgentAccountPresetManager } from './AgentAccountPresetManager';
 import {
   LevelRuleConfig,
   CityTier,
@@ -327,7 +327,7 @@ export const LevelSettingsView: React.FC = () => {
                 : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            子账号权限预设管理
+            代理商账号权限预设管理
           </button>
         </div>
       </div>
@@ -345,8 +345,8 @@ export const LevelSettingsView: React.FC = () => {
         </div>
       )}
 
-      {/* Tab Content: SUB ACCOUNT PRESETS */}
-      {activeTab === 'SUB_ACCOUNT_PRESETS' && <SubAccountPresetManager />}
+      {/* Tab Content: AGENT / SUB ACCOUNT PRESETS */}
+      {activeTab === 'SUB_ACCOUNT_PRESETS' && <AgentAccountPresetManager />}
 
       {/* Tab Content: CUSTOM MENU */}
       {activeTab === 'CUSTOM_MENU' && <CustomMenuTreeView />}

@@ -11,7 +11,7 @@ import {
   INITIAL_LEVEL_RULE_CONFIGS,
   PLATFORM_REFERRAL_INCENTIVES,
 } from '../../data/agentPolicyData';
-import { SubAccountPresetManager } from '../pc/SubAccountPresetManager';
+import { AgentAccountPresetManager } from '../pc/AgentAccountPresetManager';
 import {
   Shield,
   Building,
@@ -69,7 +69,7 @@ const ALL_ROLES: { role: UserRole; label: string }[] = [
   { role: 'LEVEL_1', label: '一级代理 (城市代理商)' },
   { role: 'LEVEL_2', label: '二级代理 (区域代理商)' },
   { role: 'INVESTMENT_AGENT', label: '普通代理 (专业拓店合伙人)' },
-  { role: 'PARTNER', label: '个人创业者 (BD)' },
+  { role: 'PARTNER', label: 'BD' },
 ];
 
 export const MobileSystemSettingsView: React.FC = () => {
@@ -412,7 +412,7 @@ export const MobileSystemSettingsView: React.FC = () => {
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">子账号预设</span>
+          <span className="truncate">代理商账号预设</span>
         </button>
       </div>
 
@@ -985,10 +985,10 @@ export const MobileSystemSettingsView: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* SECTION 3: 子账号权限预设管理 */}
+      {/* SECTION 3: 代理商账号权限预设管理 (主账号权限预设 + 子账号权限预设) */}
       {/* ========================================================================= */}
       {subTab === 'SUB_ACCOUNT_PRESETS' && (
-        <SubAccountPresetManager />
+        <AgentAccountPresetManager />
       )}
 
       {/* ========================================================================= */}

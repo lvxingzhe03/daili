@@ -281,6 +281,30 @@ export const PERMISSION_PRESETS: SubAccountPermissionPreset[] = [
 
 export const DEFAULT_SUB_ACCOUNT_PRESETS = PERMISSION_PRESETS;
 
+// 代理商主账号核心权限预设 (系统设置 - 代理商账号权限预设管理 - 主账号权限预设管理)
+export const DEFAULT_MASTER_ACCOUNT_PRESET: SubAccountPermissionPreset = {
+  id: 'preset_master_full',
+  name: '代理商主账号全权管辖预设',
+  desc: '代理商独立法人/主账号最高管理权限预设，默认拥有辖区内实体商户签约、下级开拓、分润管理、设备调配及子账号授权等全权权限',
+  isBuiltin: true,
+  permissions: [
+    'store:create',
+    'store:edit',
+    'store:split_config',
+    'store:delete_request',
+    'agent:create',
+    'agent:split_config',
+    'agent:account_manage',
+    'agent:delete_request',
+    'finance:view_orders',
+    'finance:export_data',
+    'finance:withdraw',
+    'device:allocate',
+    'device:view_status',
+    'security:operator_manage',
+  ],
+};
+
 // Helper: Check if account has a specific permission
 export function hasUserPermission(account: UserAccount, key: PermissionKey): boolean {
   if (account.role === 'HEADQUARTERS') return true;

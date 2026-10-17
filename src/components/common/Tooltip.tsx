@@ -12,6 +12,10 @@ export const TOOLTIP_TEXTS = {
   // 平台收入与净存入
   PLATFORM_GROSS_REVENUE: '订单总额-门店应结货款-平台代垫成本收回=平台毛收入',
   PLATFORM_NET_DEPOSIT: '订单总额-门店应结货款-平台代垫成本收回-代理分账=平台实际净存入',
+
+  // 结算中心 - 今日与昨日分润收益
+  TODAY_INCOME: '今日00:00起旗下入驻门店订单实时产生的到店、外卖及收银机业务分润收益总额，每笔订单银盛自动分账秒级到账',
+  YESTERDAY_INCOME: '昨日全天（00:00~24:00）旗下所有门店产生的到店、外卖及收银分润汇总收益，已全量完成银盛对账清算并结转入账',
 } as const;
 
 interface TooltipProps {

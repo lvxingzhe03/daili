@@ -40,6 +40,7 @@ import {
   generatePCodeId,
   generateStoreMCodeId,
   DEFAULT_SUB_ACCOUNT_PRESETS,
+  DEFAULT_MASTER_ACCOUNT_PRESET,
 } from '../utils/permissionUtils';
 
 interface AppContextType {
@@ -168,7 +169,13 @@ interface AppContextType {
     paymentStatus?: FeePaymentStatus
   ) => AgentPolicyConfig;
 
-  // Sub-Account Permission Presets (系统设置 - 子账号权限预设管理)
+  // Master Account Permission Preset (系统设置 - 代理商账号权限预设管理 - 主账号权限预设管理)
+  masterAccountPreset: SubAccountPermissionPreset;
+  setMasterAccountPreset: React.Dispatch<React.SetStateAction<SubAccountPermissionPreset>>;
+  updateMasterAccountPreset: (updates: Partial<SubAccountPermissionPreset>) => void;
+  resetMasterAccountPreset: () => void;
+
+  // Sub-Account Permission Presets (系统设置 - 代理商账号权限预设管理 - 子账号权限预设管理)
   subAccountPresets: SubAccountPermissionPreset[];
   setSubAccountPresets: React.Dispatch<React.SetStateAction<SubAccountPermissionPreset[]>>;
   addPermissionPreset: (preset: Omit<SubAccountPermissionPreset, 'id'>) => void;
@@ -272,7 +279,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLevelConfigs(INITIAL_LEVEL_RULE_CONFIGS);
   };
 
-  // Sub-Account Permission Presets (系统设置 - 子账号权限预设管理)
+  // Master Account Permission Preset (系统设置 - 代理商账号权限预设管理 - 主账号权限预设管理 - 仅设 1 个核心预设)
+  const [masterAccountPreset, setMasterAccountPreset] = useState<SubAccountPermissionPreset>(() => {
+    try {
+      const saved = localStorage.getItem('pjl_master_account_preset_v1');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to parse cached master account preset:', e);
+    }
+    return DEFAULT_MASTER_ACCOUNT_PRESET;
+  });
+
+  // Sync master account preset to local storage
+  useEffect(() => {
+    try {
+      localStorage.setItem('pjl_master_account_preset_v1', JSON.stringify(masterAccountPreset));
+    } catch (e) {
+      console.error('Failed to save master account preset:', e);
+    }
+  }, [masterAccountPreset]);
+
+  const updateMasterAccountPreset = (updates: Partial<SubAccountPermissionPreset>) => {
+    setMasterAccountPreset(prev => ({ ...prev, ...updates }));
+  };
+
+  const resetMasterAccountPreset = () => {
+    setMasterAccountPreset(DEFAULT_MASTER_ACCOUNT_PRESET);
+  };
+
+  // Sub-Account Permission Presets (系统设置 - 代理商账号权限预设管理 - 子账号权限预设管理)
   const [subAccountPresets, setSubAccountPresets] = useState<SubAccountPermissionPreset[]>(() => {
     try {
       const saved = localStorage.getItem('pjl_sub_account_presets_v1');
@@ -1420,6 +1457,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addLevelRuleConfig,
         removeLevelRuleConfig,
         resetLevelConfigs,
+        masterAccountPreset,
+        setMasterAccountPreset,
+        updateMasterAccountPreset,
+        resetMasterAccountPreset,
         subAccountPresets,
         setSubAccountPresets,
         addPermissionPreset,
