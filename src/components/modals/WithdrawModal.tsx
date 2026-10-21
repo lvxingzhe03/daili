@@ -209,26 +209,30 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose })
                   <span className="text-gray-500">已绑定支付宝提现</span>
                   <div className="flex items-center gap-2">
                     <span className="text-gray-700 font-mono">{alipayAccount}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit('ALIPAY')}
-                      className="text-blue-600 hover:text-blue-700 font-medium hover:underline text-xs"
-                    >
-                      修改
-                    </button>
+                    {isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit('ALIPAY')}
+                        className="text-blue-600 hover:text-blue-700 font-medium hover:underline text-xs"
+                      >
+                        修改
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500">已绑定微信提现</span>
                   <div className="flex items-center gap-2">
                     <span className="text-gray-700 font-mono">{wechatAccount}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit('WECHAT')}
-                      className="text-blue-600 hover:text-blue-700 font-medium hover:underline text-xs"
-                    >
-                      修改
-                    </button>
+                    {isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit('WECHAT')}
+                        className="text-blue-600 hover:text-blue-700 font-medium hover:underline text-xs"
+                      >
+                        修改
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -242,18 +246,20 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose })
                 >
                   提现记录
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleOpenWithdrawForm('PJL')}
-                  className="px-3.5 py-1 text-xs border border-blue-500 text-blue-600 bg-blue-50/40 hover:bg-blue-100 rounded font-medium transition-colors"
-                >
-                  提现
-                </button>
+                {isMobile && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenWithdrawForm('PJL')}
+                    className="px-3.5 py-1 text-xs border border-blue-500 text-blue-600 bg-blue-50/40 hover:bg-blue-100 rounded font-medium transition-colors"
+                  >
+                    提现
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="text-[11px] text-gray-400 text-center pt-1">
-              资金清算存管机构：银盛支付服务股份有限公司 · 7×24小时自动化实时清算
+              拼就乐账户提现请代理商登录移动端提现
             </div>
           </div>
         )}
