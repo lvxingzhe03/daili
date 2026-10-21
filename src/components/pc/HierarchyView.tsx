@@ -10,10 +10,12 @@ import { YinshengOnboardModal } from '../modals/YinshengOnboardModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
 import { AddExistingStoreModal } from '../modals/AddExistingStoreModal';
 import { EditHierarchyModal } from '../modals/EditHierarchyModal';
+import { AgentReferralModal } from '../modals/AgentReferralModal';
 import {
   Network,
   Plus,
   Users,
+  UserPlus,
   Building2,
   Store,
   Speaker,
@@ -96,7 +98,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     currentUser,
     accounts,
     stores,
-    deletionRequests
+    deletionRequests,
+    agentReferrals,
   } = useApp();
 
   // Expanded nodes state
@@ -126,6 +129,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [accountPermissionTarget, setAccountPermissionTarget] = useState<UserAccount | null>(null);
   const [editHierarchyTarget, setEditHierarchyTarget] = useState<UserAccount | null>(null);
+  const [referralTargetAgent, setReferralTargetAgent] = useState<UserAccount | null>(null);
 
   // Yinsheng Onboarding modal
   const [yinshengTargetAgent, setYinshengTargetAgent] = useState<UserAccount | null>(null);
@@ -909,6 +913,43 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 </button>
               )}
 
+              {/* Referral Management Button (推荐管理 - 除终端门店外所有层级均具备，灰色样式与账号与权限一致) */}
+              {(() => {
+                const agentPCode = formatAgentId(agent.id);
+                const refCount = agentReferrals.filter(
+                  r =>
+                    r.receiverAgentId === agent.id ||
+                    r.receiverAgentCode === agentPCode
+                ).length;
+
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setReferralTargetAgent(agent)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors cursor-pointer ${
+                      depth === 0
+                        ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                        : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
+                    }`}
+                    title="管理该代理商的转介绍推荐记录（接收方为本层代理，不做分账处理）"
+                  >
+                    <UserPlus className={`w-3.5 h-3.5 ${depth === 0 ? 'text-slate-400' : 'text-gray-500'}`} />
+                    <span>推荐管理</span>
+                    {refCount > 0 && (
+                      <span
+                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                          depth === 0
+                            ? 'bg-slate-700 text-slate-300'
+                            : 'bg-gray-200/90 text-gray-700'
+                        }`}
+                      >
+                        {refCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
+
               {/* Account & Permission Assignment */}
               <button
                 type="button"
@@ -1361,6 +1402,13 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
         isOpen={!!editHierarchyTarget}
         agent={editHierarchyTarget}
         onClose={() => setEditHierarchyTarget(null)}
+      />
+
+      {/* Agent Referral / Introduction Management Modal */}
+      <AgentReferralModal
+        isOpen={!!referralTargetAgent}
+        targetAgent={referralTargetAgent}
+        onClose={() => setReferralTargetAgent(null)}
       />
     </div>
   );

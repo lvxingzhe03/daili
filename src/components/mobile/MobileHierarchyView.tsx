@@ -11,10 +11,12 @@ import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal
 import { AddExistingStoreModal } from '../modals/AddExistingStoreModal';
 import { EditHierarchyModal } from '../modals/EditHierarchyModal';
 import { AddOperatorModal } from '../modals/AddOperatorModal';
+import { AgentReferralModal } from '../modals/AgentReferralModal';
 import {
   Network,
   Plus,
   Users,
+  UserPlus,
   Building2,
   Store,
   ChevronRight,
@@ -113,6 +115,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
   const [selectedStoreDetail, setSelectedStoreDetail] = useState<StoreMerchant | null>(null);
   const [accountPermissionTarget, setAccountPermissionTarget] = useState<UserAccount | null>(null);
   const [editHierarchyTarget, setEditHierarchyTarget] = useState<UserAccount | null>(null);
+  const [referralTargetAgent, setReferralTargetAgent] = useState<UserAccount | null>(null);
   const [isAddOperatorOpen, setIsAddOperatorOpen] = useState(false);
 
   // Yinsheng Onboarding modal
@@ -750,6 +753,21 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 </button>
               )}
 
+              {/* 推荐管理 (除终端门店外所有层级均具备，灰色样式与权限按钮一致) */}
+              <button
+                type="button"
+                onClick={() => setReferralTargetAgent(agent)}
+                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer ${
+                  depth === 0
+                    ? 'bg-slate-800 text-slate-200 border-slate-700'
+                    : 'bg-gray-50 text-gray-700 border-gray-200'
+                }`}
+                title="推荐管理 (转介绍)"
+              >
+                <UserPlus className="w-3 h-3" />
+                <span>推荐管理</span>
+              </button>
+
               {/* 账号与权限 */}
               <button
                 type="button"
@@ -1280,6 +1298,12 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
       <AddOperatorModal
         isOpen={isAddOperatorOpen}
         onClose={() => setIsAddOperatorOpen(false)}
+      />
+
+      <AgentReferralModal
+        isOpen={!!referralTargetAgent}
+        targetAgent={referralTargetAgent}
+        onClose={() => setReferralTargetAgent(null)}
       />
     </div>
   );

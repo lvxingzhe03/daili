@@ -146,7 +146,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenAddAgent, onOpenAddStore }
                 </span>
                 <span className="text-gray-300">|</span>
                 <div className="flex items-center justify-end gap-1">
-                  <span className="text-gray-400 font-sans">余额:</span>
+                  <span className="text-gray-400 font-sans">可提现余额:</span>
                   <strong className="text-orange-600 font-black">¥{currentUser.balance.toLocaleString()}</strong>
                 </div>
               </div>

@@ -48,6 +48,8 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
 
   const orderAmt = order.orderAmount;
   const storePayout = order.storePayoutAmount;
+  const platformBeverageSubsidy = detail?.platformBeverageSubsidy ?? +(storePayout * 0.1).toFixed(2);
+  const storeGuaranteedAmount = detail?.storeGuaranteedAmount ?? +(storePayout - platformBeverageSubsidy).toFixed(2);
   const grossMargin = +(orderAmt - storePayout).toFixed(2);
 
   // 商家平台入驻费 (从截留中独立出来单独建框，且从平台毛收入中剔除)
@@ -238,7 +240,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
             </div>
           </div>
 
-          {/* Card 2: 支付通道总额 (订单源) Banner */}
+          {/* Card 2: C端用户订单支付款 Banner */}
           <div className="bg-blue-50/80 border border-blue-200/90 rounded-2xl p-4 flex items-center justify-between shadow-2xs">
             <div className="flex items-center gap-2.5">
               {/* WeChat Pay Icon */}
@@ -252,7 +254,7 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
                 </svg>
               </div>
               <span className="text-xs sm:text-sm font-bold text-slate-800">
-                支付通道总额 (订单源)
+                C端用户订单支付款
               </span>
             </div>
             <div className="text-xl sm:text-2xl font-black text-slate-900 font-mono tracking-tight">
@@ -265,29 +267,53 @@ export const HolographicSplitRouteDrawer: React.FC<HolographicSplitRouteDrawerPr
             {/* Left Dotted Connecting Line */}
             <div className="absolute left-[8px] sm:left-[11px] top-6 bottom-6 w-[2px] border-l-2 border-dashed border-slate-300" />
 
-            {/* Node 1: 拨付：商户应结货款 */}
+            {/* Node 1: 拨付：终端门店结算款 (拆分为：门店保底价结算款 + 平台补贴费用（赠送饮料）) */}
             <div className="relative">
               {/* Hollow Timeline Circle */}
               <div className="absolute -left-[22px] sm:-left-[23px] top-5 w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-white shadow-2xs" />
 
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-4.5 flex items-center justify-between shadow-2xs">
-                <div>
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-4.5 space-y-3 shadow-2xs">
+                <div className="flex items-center justify-between">
                   <div className="text-xs sm:text-sm font-bold text-slate-800">
-                    拨付：终端门店应结货款
+                    拨付：终端门店结算款
                   </div>
-                  <div className="flex items-center gap-1.5 mt-1.5">
-                    {/* Blue Yinsheng Square Icon */}
-                    <span className="w-4 h-4 rounded bg-blue-600 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">
-                      银
-                    </span>
-                    <span className="text-[11px] sm:text-xs text-slate-400">
-                      {detail?.merchantAccountDesc || '入账至商户银盛综合账户'}
-                    </span>
+
+                  <div className="text-base sm:text-lg font-bold text-slate-800 font-mono">
+                    - ¥ {storePayout.toFixed(2)}
                   </div>
                 </div>
 
-                <div className="text-base sm:text-lg font-bold text-slate-800 font-mono">
-                  ¥ {storePayout.toFixed(2)}
+                {/* 拆分两部分金额组成：门店保底价结算款 + 平台补贴费用（赠送饮料） */}
+                <div className="pt-2.5 border-t border-slate-100 space-y-2">
+                  {/* Sub-item 1: 门店保底价结算款 */}
+                  <div className="bg-slate-50/80 rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between shadow-2xs">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <Store className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="text-xs font-medium text-slate-700">
+                        门店保底价结算款
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-slate-800">
+                      ¥ {storeGuaranteedAmount.toFixed(2)}
+                    </span>
+                  </div>
+
+                  {/* Sub-item 2: 平台补贴费用（赠送饮料） */}
+                  <div className="bg-slate-50/80 rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between shadow-2xs">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                        <Gift className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="text-xs font-medium text-slate-700">
+                        平台补贴费用（赠送饮料）
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-slate-800">
+                      ¥ {platformBeverageSubsidy.toFixed(2)}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

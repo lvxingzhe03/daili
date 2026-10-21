@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant, StoreBeneficiarySplit, UserRole, OrderScopeType, DeficitSplitPolicy } from '../../types';
 import { defaultStoreBeneficiaries } from '../../data/mockData';
 import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
+import { formatAgentId } from '../../utils/permissionUtils';
 import {
   X,
   Sliders,
@@ -20,6 +21,8 @@ import {
   ShieldCheck,
   Users,
   ChevronRight,
+  ChevronDown,
+  Search,
   Eye,
   Info,
   Clock,
@@ -62,12 +65,32 @@ interface CommissionSplitConfigModalProps {
   store: StoreMerchant | null;
 }
 
+interface PartyCandidateItem {
+  id: string;
+  type: 'AGENT' | 'REFERRER';
+  name: string;
+  code: string;
+  role: UserRole;
+  roleName: string;
+  phone?: string;
+  region?: string;
+  extraDesc?: string;
+}
+
 export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProps> = ({
   isOpen,
   onClose,
   store,
 }) => {
-  const { updateStoreSplitConfig, accounts, viewMode, addUnifiedAudit, unifiedAudits, currentUser } = useApp();
+  const {
+    updateStoreSplitConfig,
+    accounts,
+    viewMode,
+    addUnifiedAudit,
+    unifiedAudits,
+    currentUser,
+    agentReferrals,
+  } = useApp();
   
   // Real window width tracking to guarantee perfect mobile detection regardless of viewMode toggle
   const [windowWidth, setWindowWidth] = useState(
@@ -102,11 +125,33 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
 
   const [auditSubmitSuccess, setAuditSubmitSuccess] = useState<string | null>(null);
 
-  // New beneficiary form state
+  // New beneficiary form state & Searchable Combobox Dropdown state
   const [isAddingBeneficiary, setIsAddingBeneficiary] = useState(false);
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const [customRoleName, setCustomRoleName] = useState<string>('二级代理商');
   const [customRoleType, setCustomRoleType] = useState<UserRole>('LEVEL_2');
+
+  // Search & Filter Dropdown states for Add Beneficiary (参考分账与结算明细--搜索-选择代理商)
+  const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
+  const [partySearchKeyword, setPartySearchKeyword] = useState('');
+  const [selectedPartyCategory, setSelectedPartyCategory] = useState<'ALL' | 'AGENT' | 'REFERRER'>('ALL');
+  const [selectedParty, setSelectedParty] = useState<PartyCandidateItem | null>(null);
+  const partyDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Click outside to close the dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (partyDropdownRef.current && !partyDropdownRef.current.contains(event.target as Node)) {
+        setIsPartyDropdownOpen(false);
+      }
+    };
+    if (isPartyDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isPartyDropdownOpen]);
 
   // Synchronize beneficiaries when store or modal open state changes
   useEffect(() => {
@@ -120,16 +165,140 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
       setSavedSuccess(false);
       setIsAddingBeneficiary(false);
       setSelectedAgentId('');
+      setSelectedParty(null);
+      setIsPartyDropdownOpen(false);
+      setPartySearchKeyword('');
+      setSelectedPartyCategory('ALL');
       setSelectedPolicy(store.deficitSplitPolicy || 'PRIORITY_UPPER');
       setIsRuleSettingsOpen(false);
       setPolicySavedToast(false);
     }
   }, [isOpen, store]);
 
-  if (!isOpen || !store) return null;
+  // 1. Candidate List: 代理商 (Agents)
+  const agentCandidates = useMemo<PartyCandidateItem[]>(() => {
+    return accounts
+      .filter(a => a.role !== 'HEADQUARTERS' && a.accountType !== 'SUB_OPERATOR')
+      .map(a => ({
+        id: a.id,
+        type: 'AGENT',
+        name: a.name,
+        code: formatAgentId(a.id),
+        role: a.role,
+        roleName: a.levelName,
+        phone: a.phone || '',
+        region: a.region || '全国',
+        extraDesc: a.parentName ? `上级: ${a.parentName.split(' ')[0]}` : '直属平台总部',
+      }));
+  }, [accounts]);
 
-  // Available agent accounts to add
-  const availableAgents = accounts.filter(a => a.role !== 'HEADQUARTERS');
+  // 2. Candidate List: 推荐人 (Referrers - 整合转介绍体系及推荐管理名单)
+  const referrerCandidates = useMemo<PartyCandidateItem[]>(() => {
+    const systemReferrers: PartyCandidateItem[] = [
+      {
+        id: 'usr_partner_01',
+        type: 'REFERRER',
+        name: '深圳湾创投合伙人 (陈建华)',
+        code: 'P30901',
+        role: 'INVESTMENT_AGENT',
+        roleName: '转介绍推荐人 (创业合伙人)',
+        phone: '13600136001',
+        region: '深圳市·南山区',
+        extraDesc: '资深引荐人 · 累计引荐5家代理',
+      },
+      {
+        id: 'usr_partner_02',
+        type: 'REFERRER',
+        name: '宝安渠道拓展中心 (刘海滨)',
+        code: 'P30902',
+        role: 'PARTNER',
+        roleName: '转介绍推荐人 (渠道拓展)',
+        phone: '13500135002',
+        region: '深圳市·宝安区',
+        extraDesc: '金牌推荐官 · 渠道合伙人',
+      },
+      {
+        id: 'ref_huang_xiaoyun',
+        type: 'REFERRER',
+        name: '黄晓芸 (华南餐饮连锁拓展顾问)',
+        code: 'REF-HY882',
+        role: 'PARTNER',
+        roleName: '行业特邀推荐人',
+        phone: '13822188902',
+        region: '广州市·天河区',
+        extraDesc: '外部引荐专家 · 连锁餐饮资源',
+      },
+      {
+        id: 'ref_zhao_desheng',
+        type: 'REFERRER',
+        name: '赵德胜 (粤东餐饮渠道合作拓展人)',
+        code: 'REF-ZD903',
+        role: 'PARTNER',
+        roleName: '资深业务引荐人',
+        phone: '13928819033',
+        region: '广东省·东莞/惠州',
+        extraDesc: '商业拓展转介绍合作方',
+      },
+    ];
+
+    const dynamicReferrers: PartyCandidateItem[] = (agentReferrals || []).map(r => ({
+      id: r.referrerId || r.id,
+      type: 'REFERRER',
+      name: r.referrerName,
+      code: r.referrerCode || formatAgentId(r.referrerId || '') || r.id,
+      role: 'PARTNER',
+      roleName: r.referrerRoleName || '转介绍推荐人',
+      phone: r.referrerPhone,
+      region: r.referredAgentRegion || '广东省',
+      extraDesc: r.receiverAgentName ? `引荐给: ${r.receiverAgentName.split(' ')[0]}` : '代理商转介绍合作方',
+    }));
+
+    const seen = new Set<string>();
+    const list: PartyCandidateItem[] = [];
+    [...dynamicReferrers, ...systemReferrers].forEach(item => {
+      const key = item.phone || item.name;
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(item);
+      }
+    });
+    return list;
+  }, [agentReferrals]);
+
+  // Combined candidates
+  const allCandidates = useMemo<PartyCandidateItem[]>(() => {
+    return [...agentCandidates, ...referrerCandidates];
+  }, [agentCandidates, referrerCandidates]);
+
+  // Dropdown filtered candidates based on category filter & search keyword
+  const dropdownFilteredCandidates = useMemo(() => {
+    return allCandidates.filter(item => {
+      if (selectedPartyCategory === 'AGENT' && item.type !== 'AGENT') return false;
+      if (selectedPartyCategory === 'REFERRER' && item.type !== 'REFERRER') return false;
+
+      if (partySearchKeyword.trim()) {
+        const q = partySearchKeyword.trim().toLowerCase();
+        const matchName = item.name.toLowerCase().includes(q);
+        const matchCode = item.code.toLowerCase().includes(q);
+        const matchRole = item.roleName.toLowerCase().includes(q);
+        const matchPhone = (item.phone || '').includes(q);
+        const matchRegion = (item.region || '').toLowerCase().includes(q);
+        if (!matchName && !matchCode && !matchRole && !matchPhone && !matchRegion) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [allCandidates, selectedPartyCategory, partySearchKeyword]);
+
+  // Quick Category Filter Tabs (默认全部，分“代理商”和“推荐人”)
+  const partyCategoryTabs = [
+    { key: 'ALL' as const, label: '全部', count: allCandidates.length },
+    { key: 'AGENT' as const, label: '代理商', count: agentCandidates.length },
+    { key: 'REFERRER' as const, label: '推荐人', count: referrerCandidates.length },
+  ];
+
+  if (!isOpen || !store) return null;
 
   // Handle adding a new beneficiary
   const handleAddBeneficiary = () => {
@@ -137,12 +306,19 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     let roleName = customRoleName;
     let accId = selectedAgentId || `beneficiary_${Date.now().toString().slice(-4)}`;
 
-    if (selectedAgentId) {
+    if (selectedParty) {
+      accName = selectedParty.name;
+      roleName = customRoleName || selectedParty.roleName;
+      accId = selectedParty.id;
+    } else if (selectedAgentId) {
       const found = accounts.find(a => a.id === selectedAgentId);
       if (found) {
         accName = found.name;
-        roleName = found.levelName;
+        roleName = customRoleName || found.levelName;
       }
+    } else if (customRoleName) {
+      accName = `${customRoleName} (自定)`;
+      roleName = customRoleName;
     }
 
     const newBeneficiary: StoreBeneficiarySplit = {
@@ -182,7 +358,10 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     setBeneficiaries(prev => [...prev, newBeneficiary]);
     setSelectedPartyId(newBeneficiary.id);
     setIsAddingBeneficiary(false);
+    setSelectedParty(null);
     setSelectedAgentId('');
+    setIsPartyDropdownOpen(false);
+    setPartySearchKeyword('');
   };
 
   // Check if a beneficiary has a pending deletion audit
@@ -589,58 +768,271 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
 
           {/* Add Beneficiary Panel */}
           {isAddingBeneficiary && (
-            <div className="p-3.5 sm:p-4 bg-white border border-orange-200 rounded-2xl shadow-xs space-y-3 animate-in fade-in">
+            <div className="p-3.5 sm:p-4 bg-white border border-orange-200 rounded-2xl shadow-sm space-y-3.5 animate-in fade-in">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <UserPlus className="w-4 h-4 text-orange-600" />
                   <h5 className="font-bold text-slate-900 text-xs whitespace-nowrap">
                     添加第 {beneficiaries.length + 1} 方分润主体
                   </h5>
+                  <span className="text-[10px] text-slate-400">
+                    (支持按“代理商”或“推荐人”检索与下拉选择)
+                  </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsAddingBeneficiary(false)}
-                  className="text-xs text-slate-400 hover:text-slate-600 p-1"
+                  onClick={() => {
+                    setIsAddingBeneficiary(false);
+                    setIsPartyDropdownOpen(false);
+                  }}
+                  className="text-xs text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
                 >
                   取消
                 </button>
               </div>
 
               <div className="space-y-3 text-xs">
+                {/* 1. Searchable Combobox Dropdown: 选择分润主体 (样式参考分账与结算明细--搜索-选择代理商) */}
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1 whitespace-nowrap">
-                    从系统现有代理商账户快速关联：
+                  <label className="block text-slate-700 font-semibold mb-1.5 whitespace-nowrap">
+                    选择分润主体 (可搜索 / 下拉选择，支持代理商与推荐人)：
                   </label>
-                  <select
-                    value={selectedAgentId}
-                    onChange={e => {
-                      const val = e.target.value;
-                      setSelectedAgentId(val);
-                      const matched = accounts.find(a => a.id === val);
-                      if (matched) {
-                        setCustomRoleName(matched.levelName);
-                        setCustomRoleType(matched.role);
-                      }
-                    }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-orange-500 focus:bg-white focus:outline-none"
-                  >
-                    <option value="">-- 自定义合作方 / 选择系统代理 --</option>
-                    {availableAgents.map(ag => (
-                      <option key={ag.id} value={ag.id}>
-                        {ag.name} ({ag.levelName} - {ag.region})
-                      </option>
-                    ))}
-                  </select>
+
+                  <div className="relative" ref={partyDropdownRef}>
+                    {/* Trigger Button */}
+                    <button
+                      type="button"
+                      onClick={() => setIsPartyDropdownOpen(prev => !prev)}
+                      className={`w-full px-3 py-2.5 rounded-xl text-xs border transition-all flex items-center justify-between cursor-pointer shadow-2xs ${
+                        selectedParty
+                          ? 'bg-orange-50/90 text-orange-950 border-orange-300 ring-2 ring-orange-400/20'
+                          : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Users className={`w-4 h-4 shrink-0 ${selectedParty ? 'text-orange-600' : 'text-slate-400'}`} />
+                        {selectedParty ? (
+                          <div className="flex items-center gap-1.5 min-w-0 truncate">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                                selectedParty.type === 'AGENT'
+                                  ? selectedParty.role === 'LEVEL_1'
+                                    ? 'bg-orange-100 text-orange-800 border-orange-300'
+                                    : selectedParty.role === 'LEVEL_2'
+                                    ? 'bg-blue-100 text-blue-800 border-blue-300'
+                                    : 'bg-purple-100 text-purple-800 border-purple-300'
+                                  : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              }`}
+                            >
+                              {selectedParty.type === 'AGENT'
+                                ? selectedParty.role === 'LEVEL_1'
+                                  ? '一级总代'
+                                  : selectedParty.role === 'LEVEL_2'
+                                  ? '二级区域'
+                                  : '普通代理'
+                                : '推荐人'}
+                            </span>
+                            <span className="font-bold text-slate-900 truncate">{selectedParty.name}</span>
+                            <span className="text-[10px] font-mono text-slate-500 bg-white/80 px-1 rounded border border-slate-200 shrink-0">
+                              {selectedParty.code}
+                            </span>
+                            {selectedParty.phone && (
+                              <span className="text-[10px] text-slate-400 shrink-0 hidden sm:inline">
+                                ({selectedParty.phone})
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">
+                            点击打开搜索下拉列表 · 默认全部 (分代理商与推荐人)...
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                        {selectedParty ? (
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedParty(null);
+                              setSelectedAgentId('');
+                              setCustomRoleName('自定义分润合作方');
+                              setCustomRoleType('LEVEL_2');
+                            }}
+                            className="p-1 hover:bg-orange-200/80 rounded-full text-orange-700 cursor-pointer"
+                            title="清除选中分润主体"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </span>
+                        ) : (
+                          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isPartyDropdownOpen ? 'rotate-180 text-orange-600' : ''}`} />
+                        )}
+                      </div>
+                    </button>
+
+                    {/* Search & Filter Dropdown Popup (参考分账与结算明细--搜索-选择代理商) */}
+                    {isPartyDropdownOpen && (
+                      <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden text-xs animate-in fade-in">
+                        {/* Search header & Category pills inside dropdown */}
+                        <div className="p-2.5 bg-slate-50 border-b border-slate-100 space-y-2">
+                          <div className="relative">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              placeholder="搜索代理商/推荐人姓名、P编号、手机号、区域..."
+                              value={partySearchKeyword}
+                              onChange={e => setPartySearchKeyword(e.target.value)}
+                              autoFocus
+                              className="w-full pl-8 pr-7 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                            />
+                            {partySearchKeyword && (
+                              <button
+                                type="button"
+                                onClick={() => setPartySearchKeyword('')}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Quick Category Filter Pills: 全部 (默认) / 代理商 / 推荐人 */}
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {partyCategoryTabs.map(tab => (
+                              <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setSelectedPartyCategory(tab.key)}
+                                className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                                  selectedPartyCategory === tab.key
+                                    ? 'bg-slate-800 text-white shadow-2xs'
+                                    : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'
+                                }`}
+                              >
+                                {tab.label} ({tab.count})
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Dropdown Items List */}
+                        <div className="max-h-60 sm:max-h-72 overflow-y-auto divide-y divide-slate-100">
+                          {/* Option 1: 自定义主体 (不指定系统账号) */}
+                          <div
+                            onClick={() => {
+                              setSelectedParty(null);
+                              setSelectedAgentId('');
+                              setCustomRoleName('自定义合作方');
+                              setIsPartyDropdownOpen(false);
+                            }}
+                            className={`p-2.5 hover:bg-orange-50/60 cursor-pointer flex items-center justify-between transition-colors ${
+                              !selectedParty ? 'bg-orange-50/50 font-bold text-orange-900' : 'text-slate-700'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+                                <Users className="w-3.5 h-3.5" />
+                              </div>
+                              <div>
+                                <div className="font-semibold text-xs">
+                                  自定义合作方 (手动填写名称与角色)
+                                </div>
+                                <div className="text-[10px] text-slate-400">
+                                  不关联系统现有代理商或推荐人，由您自由定义分润主体
+                                </div>
+                              </div>
+                            </div>
+                            {!selectedParty && <Check className="w-4 h-4 text-orange-600 shrink-0" />}
+                          </div>
+
+                          {/* Candidates List */}
+                          {dropdownFilteredCandidates.length === 0 ? (
+                            <div className="py-8 text-center text-slate-400 space-y-1">
+                              <Search className="w-5 h-5 mx-auto text-slate-300" />
+                              <div className="text-xs">未找到匹配的代理商或推荐人</div>
+                              <div className="text-[10px] text-slate-400">可尝试更换搜索词或切换分类</div>
+                            </div>
+                          ) : (
+                            dropdownFilteredCandidates.map(item => {
+                              const isSelected = selectedParty?.id === item.id;
+                              const isAgent = item.type === 'AGENT';
+                              return (
+                                <div
+                                  key={`${item.type}_${item.id}`}
+                                  onClick={() => {
+                                    setSelectedParty(item);
+                                    setSelectedAgentId(item.id);
+                                    setCustomRoleName(item.roleName);
+                                    setCustomRoleType(item.role);
+                                    setIsPartyDropdownOpen(false);
+                                  }}
+                                  className={`p-2.5 hover:bg-orange-50/60 cursor-pointer flex items-center justify-between transition-colors ${
+                                    isSelected ? 'bg-orange-50/80 text-orange-950 font-bold' : 'text-slate-700'
+                                  }`}
+                                >
+                                  <div className="flex items-start gap-2.5 min-w-0">
+                                    <div className="mt-0.5 shrink-0">
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                          isAgent
+                                            ? item.role === 'LEVEL_1'
+                                              ? 'bg-orange-50 text-orange-700 border-orange-200'
+                                              : item.role === 'LEVEL_2'
+                                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                              : item.role === 'INVESTMENT_AGENT'
+                                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                              : 'bg-purple-50 text-purple-700 border-purple-200'
+                                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        }`}
+                                      >
+                                        {isAgent
+                                          ? item.role === 'LEVEL_1'
+                                            ? '一级总代'
+                                            : item.role === 'LEVEL_2'
+                                            ? '二级区域'
+                                            : item.role === 'INVESTMENT_AGENT'
+                                            ? '普通代理'
+                                            : 'BD'
+                                          : '推荐人'}
+                                      </span>
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-bold text-slate-900 truncate">{item.name}</span>
+                                        <span className="text-[10px] font-mono text-slate-500 bg-slate-50 px-1 rounded border border-slate-200">
+                                          {item.code}
+                                        </span>
+                                      </div>
+                                      <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                        {item.roleName && <span className="text-slate-600 font-medium">{item.roleName}</span>}
+                                        {item.region && <span>· {item.region}</span>}
+                                        {item.phone && <span>· {item.phone}</span>}
+                                        {item.extraDesc && <span>· {item.extraDesc}</span>}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  {isSelected && <Check className="w-4 h-4 text-orange-600 shrink-0 ml-2" />}
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
+                {/* 2. Role name & Confirm Add button */}
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1 whitespace-nowrap">分润主体角色名称：</label>
+                  <label className="block text-slate-600 font-medium mb-1 whitespace-nowrap">
+                    分润主体角色显示名称 (可微调自定义)：
+                  </label>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
                       value={customRoleName}
                       onChange={e => setCustomRoleName(e.target.value)}
-                      placeholder="例如: 城市合伙人 / 区域招商服务商"
+                      placeholder="例如: 城市合伙人 / 区域招商服务商 / 转介绍推荐人"
                       className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-orange-500 focus:bg-white focus:outline-none"
                     />
                     <button

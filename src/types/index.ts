@@ -422,8 +422,10 @@ export interface SplitOrderRecord {
   splitChannel?: '银盛已分账' | '拼就乐已分账'; // 结算状态: 银盛已分账 / 拼就乐已分账
   holographicDetail?: {
     settlementModeText?: string; // 结算模式 (如 "到店抽成 扣点 5%")
-    channelName?: string; // 支付通道 (如 "微信支付" / "支付通道总额 (订单源)")
+    channelName?: string; // 支付通道 (如 "微信支付" / "C端用户订单支付款")
     merchantAccountDesc?: string; // 如 "入账至商户银盛综合账户"
+    storeGuaranteedAmount?: number; // 门店保底价结算款
+    platformBeverageSubsidy?: number; // 平台补贴费用（赠送饮料）
     withheldCosts?: {
       merchantEntryFee: number; // 商家平台入驻费
       promotionFee: number; // 促销人员推广费
@@ -554,4 +556,41 @@ export interface CustomMenuItem {
   description?: string;
   children?: CustomMenuItem[];
 }
+
+// 代理商转介绍/推荐记录 (在代理商的管理体系中，某个人或者代理商给另外一个代理商介绍成功一个代理商)
+export interface AgentReferralRecord {
+  id: string; // 推荐记录唯一编号 (如 REF-20260901)
+  // 1. 推荐人 / 介绍方 (某个人或者代理商)
+  referrerType: 'AGENT' | 'INDIVIDUAL'; // 体系内代理商推荐 | 外部/个人推荐人
+  referrerId?: string; // 推荐人代理ID (如 usr_l1_sz)
+  referrerCode?: string; // 展示用P编号 (如 P10789)
+  referrerName: string; // 推荐人/代理商名称
+  referrerPhone: string; // 推荐人手机号
+  referrerRoleName?: string; // 推荐人身份/层级名称
+
+  // 2. 接收方 / 签约归属上级代理商 (介绍给哪个代理商)
+  receiverAgentId: string; // 接收方代理商ID (如 usr_hq_admin / usr_l1_sz)
+  receiverAgentCode: string; // 接收方P编号 (如 P10001 / P10789)
+  receiverAgentName: string; // 接收方代理商名称
+  receiverAgentRoleName: string; // 接收方层级名称
+
+  // 3. 被推荐人 / 成功签约的代理商 (通过手机号和代理ID添加进来的目标代理商)
+  referredAgentId: string; // 被推荐代理商系统ID (如 usr_l2_nanshan)
+  referredAgentCode: string; // 被推荐代理商唯一ID编号 (如 P20108)
+  referredAgentName: string; // 被推荐代理商名称
+  referredAgentPhone: string; // 被推荐代理商手机号
+  referredAgentRole: UserRole | string; // 被推荐代理商层级
+  referredAgentLevelName: string; // 被推荐代理商层级名称
+  referredAgentRegion?: string; // 负责区域
+  cooperationFee?: number; // 签约合作费用 (元)
+
+  // 4. 推荐奖励与状态 (根据拼就乐推荐奖励政策扩展)
+  rewardPolicyDesc: string; // 匹配奖励政策说明
+  rewardRate?: number; // 奖励比例 (%)
+  rewardAmount: number; // 核算推荐奖励金额 (元)
+  rewardStatus: 'SETTLED' | 'PENDING' | 'AUDITING'; // 已发放结算 | 待结算 | 审核中
+  createdAt: string; // 推荐登记时间
+  remark?: string; // 转介绍备注说明
+}
+
 

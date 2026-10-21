@@ -21,6 +21,7 @@ import {
   DeficitSplitPolicy,
   SubAccountPermissionPreset,
   DataPermissionScope,
+  AgentReferralRecord,
 } from '../types';
 import {
   initialAccounts,
@@ -29,7 +30,8 @@ import {
   initialDeletionRequests,
   initialUnifiedAudits,
   initialSystemLogs,
-  initialWithdrawals
+  initialWithdrawals,
+  initialAgentReferrals,
 } from '../data/mockData';
 import { INITIAL_MENU_TREE } from '../data/defaultMenuTree';
 import { INITIAL_LEVEL_RULE_CONFIGS, getDefaultAgentPolicy } from '../data/agentPolicyData';
@@ -183,6 +185,12 @@ interface AppContextType {
   deletePermissionPreset: (id: string) => void;
   resetPermissionPresets: () => void;
 
+  // Agent Referral / Introduction Management (代理商转介绍/推荐管理)
+  agentReferrals: AgentReferralRecord[];
+  addAgentReferral: (record: Omit<AgentReferralRecord, 'id' | 'createdAt'>) => void;
+  updateAgentReferralStatus: (id: string, status: 'SETTLED' | 'PENDING' | 'AUDITING') => void;
+  deleteAgentReferral: (id: string) => void;
+
   // Filtered lists for current user view
   accessibleSubAccounts: UserAccount[];
   accessibleStores: StoreMerchant[];
@@ -210,6 +218,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [unifiedAudits, setUnifiedAudits] = useState<UnifiedAuditItem[]>(initialUnifiedAudits);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>(initialWithdrawals);
   const [systemLogs, setSystemLogs] = useState<SystemLogItem[]>(initialSystemLogs);
+  const [agentReferrals, setAgentReferrals] = useState<AgentReferralRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('pjl_agent_referrals_v1');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to parse cached agent referrals:', e);
+    }
+    return initialAgentReferrals;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('pjl_agent_referrals_v1', JSON.stringify(agentReferrals));
+    } catch (e) {
+      console.error('Failed to save agent referrals:', e);
+    }
+  }, [agentReferrals]);
   const [customMenuTree, setCustomMenuTree] = useState<CustomMenuItem[]>(() => {
     try {
       const saved = localStorage.getItem('pjl_custom_menu_tree_v1');
@@ -353,6 +380,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resetPermissionPresets = () => {
     setSubAccountPresets(DEFAULT_SUB_ACCOUNT_PRESETS);
+  };
+
+  // Agent Referral CRUD
+  const addAgentReferral = (record: Omit<AgentReferralRecord, 'id' | 'createdAt'>) => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const createdAt = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    const newRecord: AgentReferralRecord = {
+      ...record,
+      id: `REF-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${Math.floor(100 + Math.random() * 900)}`,
+      createdAt,
+    };
+    setAgentReferrals(prev => [newRecord, ...prev]);
+
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: 'SUCCESS',
+      module: '代理与架构',
+      action: '新增代理商转介绍记录',
+      detail: `登记转介绍关系：推荐方【${record.referrerName} (${record.referrerPhone})】向【${record.receiverAgentName}】成功推荐代理商【${record.referredAgentName} (ID: ${record.referredAgentCode} / 手机: ${record.referredAgentPhone})】，核算推荐奖励 ¥${record.rewardAmount.toLocaleString()}`,
+      ipAddress: '113.108.165.42',
+      device: 'Chrome 128.0 / Web 管理端',
+      status: 'SUCCESS',
+    });
+  };
+
+  const updateAgentReferralStatus = (id: string, status: 'SETTLED' | 'PENDING' | 'AUDITING') => {
+    setAgentReferrals(prev =>
+      prev.map(r => (r.id === id ? { ...r, rewardStatus: status } : r))
+    );
+  };
+
+  const deleteAgentReferral = (id: string) => {
+    setAgentReferrals(prev => prev.filter(r => r.id !== id));
   };
 
   const getAgentPolicyDefault = (
@@ -1467,6 +1531,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatePermissionPreset,
         deletePermissionPreset,
         resetPermissionPresets,
+        agentReferrals,
+        addAgentReferral,
+        updateAgentReferralStatus,
+        deleteAgentReferral,
         getAgentPolicyDefault,
         accessibleSubAccounts,
         accessibleStores,
