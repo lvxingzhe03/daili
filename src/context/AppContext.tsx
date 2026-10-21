@@ -141,7 +141,7 @@ interface AppContextType {
   auditDeletionRequest: (requestId: string, approved: boolean, auditComment: string) => void;
 
   // Withdrawal & Orders
-  requestWithdrawal: (amount: number, method: '微信零钱' | '支付宝' | '对公银行卡', accountNo: string) => void;
+  requestWithdrawal: (amount: number, method: '银行卡' | '微信' | '支付宝', accountNo: string) => void;
   simulateOrder: () => void;
 
   // System Logs & Security Audit (系统日志: 追溯账号操作、拦截与异常状况)
@@ -1363,7 +1363,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const requestWithdrawal = (amount: number, channel: '微信零钱' | '支付宝' | '对公银行卡', accountNo: string) => {
+  const requestWithdrawal = (amount: number, channel: '银行卡' | '微信' | '支付宝', accountNo: string) => {
     const newRecord: WithdrawalRecord = {
       id: `wth_${Date.now().toString().slice(-4)}`,
       userId: currentUser.id,

@@ -8,6 +8,7 @@ import {
   ROLE_DEFAULT_PERMISSIONS,
   generatePCodeId,
   formatRoleBadge,
+  formatAgentId,
   calculateExpiryDate,
   getTodayDateStr
 } from '../../utils/permissionUtils';
@@ -1081,7 +1082,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                             当前直属上级 (自动归属)
                           </span>
                         </div>
-                        <span className="text-[10px] text-gray-400 font-mono">ID: {currentUser.id}</span>
+                        <span className="text-[10px] text-gray-400 font-mono">代理商编号: {formatAgentId(currentUser.id)}</span>
                       </div>
                     ) : (
                       <select

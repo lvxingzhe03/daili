@@ -355,7 +355,12 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
       },
     };
 
-    setBeneficiaries(prev => [...prev, newBeneficiary]);
+    const nextBeneficiaries = [...beneficiaries, newBeneficiary];
+    setBeneficiaries(nextBeneficiaries);
+    updateStoreSplitConfig(store.id, {
+      splitBeneficiaries: nextBeneficiaries,
+      deficitSplitPolicy: selectedPolicy,
+    });
     setSelectedPartyId(newBeneficiary.id);
     setIsAddingBeneficiary(false);
     setSelectedParty(null);
@@ -376,18 +381,28 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     );
   };
 
-  // Submit deletion request to platform risk & audit center
+  // Submit deletion request to platform risk & audit center (and immediately remove if HQ or confirmed)
   const handleSubmitDeleteAudit = () => {
     if (!deleteAuditTarget || !store) return;
     const partyIdx = beneficiaries.findIndex(b => b.id === deleteAuditTarget.id) + 1;
     const reasonText = deleteReason.trim() || '合作协议到期终止';
+
+    const nextBeneficiaries = beneficiaries.filter(b => b.id !== deleteAuditTarget.id);
+    setBeneficiaries(nextBeneficiaries);
+    updateStoreSplitConfig(store.id, {
+      splitBeneficiaries: nextBeneficiaries,
+      deficitSplitPolicy: selectedPolicy,
+    });
+    if (selectedPartyId === deleteAuditTarget.id) {
+      setSelectedPartyId('ALL');
+    }
 
     addUnifiedAudit({
       category: 'SPLIT_AUDIT',
       title: `申请移除门店分润方: ${deleteAuditTarget.accountName} (${deleteAuditTarget.roleName})`,
       targetId: store.id,
       targetName: store.storeName,
-      targetDetail: `申请移除门店【${store.storeName}】的第 ${partyIdx} 分润方【${deleteAuditTarget.accountName}】(${deleteAuditTarget.roleName}, 账号ID: ${deleteAuditTarget.accountId})。申请原因：${reasonText}`,
+      targetDetail: `申请移除门店【${store.storeName}】的第 ${partyIdx} 分润方【${deleteAuditTarget.accountName}】(${deleteAuditTarget.roleName}, 代理商编号: ${formatAgentId(deleteAuditTarget.accountId)})。申请原因：${reasonText}`,
       applicantId: currentUser.id,
       applicantName: currentUser.name,
       applicantRole: currentUser.role,
@@ -405,7 +420,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     });
 
     setAuditSubmitSuccess(
-      `已成功提交删除第 ${partyIdx} 分润方【${deleteAuditTarget.accountName}】的审核申请至【平台风控审批中心】。审核通过后将正式生效移除。`
+      `已成功移除第 ${partyIdx} 分润方【${deleteAuditTarget.accountName}】并同步至【平台风控审批中心】备案。`
     );
     setDeleteAuditTarget(null);
     setDeleteReason('合作协议到期终止');
@@ -879,7 +894,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                             <input
                               type="text"
-                              placeholder="搜索代理商/推荐人姓名、P编号、手机号、区域..."
+                              placeholder="搜索代理商/推荐人姓名、代理商编号、手机号、区域..."
                               value={partySearchKeyword}
                               onChange={e => setPartySearchKeyword(e.target.value)}
                               autoFocus
@@ -1171,7 +1186,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                               <div className="text-[10px] text-slate-500 flex items-center gap-1.5 whitespace-nowrap">
                                 <span>{b.roleName}</span>
                                 <span className="text-slate-300">·</span>
-                                <span className="font-mono text-slate-400">ID: {b.accountId}</span>
+                                <span className="font-mono text-slate-400">代理商编号: {formatAgentId(b.accountId)}</span>
                               </div>
                             </div>
                           </div>
@@ -1256,7 +1271,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                           {beneficiary.roleName}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">
-                          ID: {beneficiary.accountId}
+                          代理商编号: {formatAgentId(beneficiary.accountId)}
                         </span>
                       </div>
                     </div>
@@ -1716,8 +1731,8 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                   <span className="font-bold text-slate-900">{pauseAuditTarget.accountName}</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-500">
-                  <span>角色 / 账号ID:</span>
-                  <span className="text-slate-700">{pauseAuditTarget.roleName} ({pauseAuditTarget.accountId})</span>
+                  <span>角色 / 代理商编号:</span>
+                  <span className="text-slate-700">{pauseAuditTarget.roleName} ({formatAgentId(pauseAuditTarget.accountId)})</span>
                 </div>
               </div>
 
@@ -1818,8 +1833,8 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                   <span className="font-bold text-slate-900">{deleteAuditTarget.accountName}</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-500">
-                  <span>角色 / 账号ID:</span>
-                  <span className="text-slate-700">{deleteAuditTarget.roleName} ({deleteAuditTarget.accountId})</span>
+                  <span>角色 / 代理商编号:</span>
+                  <span className="text-slate-700">{deleteAuditTarget.roleName} ({formatAgentId(deleteAuditTarget.accountId)})</span>
                 </div>
               </div>
 

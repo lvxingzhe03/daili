@@ -555,16 +555,16 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                     <HighlightText text={agent.name} search={searchTerm} />
                   </span>
 
-                  {/* 唯一ID编号 (大写P+5位数字) */}
+                  {/* 代理商编号 (大写P+5位数字) */}
                   <span
                     className={`font-mono text-[9px] font-semibold px-1 py-0.2 rounded border tracking-wide select-all shrink-0 ${
                       depth === 0
                         ? 'bg-slate-800 text-slate-200 border-slate-700'
                         : 'bg-gray-100 text-gray-800 border-gray-300'
                     }`}
-                    title="代理商系统唯一ID编号"
+                    title="代理商编号"
                   >
-                    ID: {formatAgentId(agent.id)}
+                    代理商编号: {formatAgentId(agent.id)}
                   </span>
 
                   {/* 命中标记 */}
@@ -846,7 +846,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
             <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="通过代理商名称或ID (如 P10789) 搜索..."
+              placeholder="通过代理商名称或代理商编号 (如 P10789) 搜索..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="w-full pl-8 pr-7 py-2 bg-gray-50/90 border border-gray-200 rounded-xl text-xs placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500"

@@ -25,8 +25,8 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose })
 
   // Account details
   const [bankCardTail, setBankCardTail] = useState('**834');
-  const [alipayAccount, setAlipayAccount] = useState('138****8001 (张*盛)');
-  const [wechatAccount, setWechatAccount] = useState('wxid_sz_8892 (已实名)');
+  const [alipayAccount, setAlipayAccount] = useState('138****8001');
+  const [wechatAccount, setWechatAccount] = useState('wxid_sz_8892');
 
   // Form states
   const [withdrawAmount, setWithdrawAmount] = useState<number>(0);
@@ -79,7 +79,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose })
 
     requestWithdrawal(
       withdrawAmount,
-      selectedAccount === 'SYNTHETIC' ? '对公银行卡' : (withdrawTarget === '微信' ? '微信零钱' : '支付宝'),
+      selectedAccount === 'SYNTHETIC' ? '银行卡' : (withdrawTarget === '微信' ? '微信' : '支付宝'),
       selectedAccount === 'SYNTHETIC' ? `银行卡尾号${bankCardTail}` : (withdrawTarget === '微信' ? wechatAccount : alipayAccount)
     );
 

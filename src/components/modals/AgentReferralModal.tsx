@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserAccount, AgentReferralRecord, UserRole } from '../../types';
-import { formatAgentId, formatRoleBadge } from '../../utils/permissionUtils';
+import { formatAgentId } from '../../utils/permissionUtils';
 import {
   X,
   Plus,
@@ -9,6 +9,7 @@ import {
   Trash2,
   Check,
   AlertCircle,
+  UserPlus,
 } from 'lucide-react';
 
 interface AgentReferralModalProps {
@@ -32,6 +33,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
 }) => {
   const {
     accounts,
+    stores,
     viewMode,
     agentReferrals,
     addAgentReferral,
@@ -43,9 +45,18 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
   // 是否展开“+ 添加介绍人”面板
   const [isAdding, setIsAdding] = useState(false);
 
-  // 搜索方式二选一：'ID' (代理ID) | 'PHONE' (代理手机号)
+  // 搜索方式二选一：'ID' (代理商编号) | 'PHONE' (代理手机号)
   const [searchMode, setSearchMode] = useState<'ID' | 'PHONE'>('ID');
   const [searchInput, setSearchInput] = useState('');
+  // 是否已经点击“搜索”按钮执行了检索（严格遵循“先搜索，再加入”）
+  const [hasSearched, setHasSearched] = useState(false);
+  const [searchedCandidates, setSearchedCandidates] = useState<UserAccount[]>([]);
+  const [lastSearchedQuery, setLastSearchedQuery] = useState('');
+
+  // 删除确认弹窗目标记录
+  const [deleteConfirmRecord, setDeleteConfirmRecord] = useState<AgentReferralRecord | null>(null);
+  const [deleteBlockError, setDeleteBlockError] = useState<string | null>(null);
+
   const [feedbackMsg, setFeedbackMsg] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -55,13 +66,18 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
     if (isOpen) {
       setIsAdding(false);
       setSearchInput('');
+      setHasSearched(false);
+      setSearchedCandidates([]);
+      setLastSearchedQuery('');
+      setDeleteConfirmRecord(null);
+      setDeleteBlockError(null);
       setFeedbackMsg(null);
     }
   }, [isOpen, targetAgent?.id]);
 
   // 系统中所有代理商列表
   const allAgentAccounts = useMemo(() => {
-    return accounts;
+    return accounts.filter(a => a.accountType !== 'SUB_OPERATOR');
   }, [accounts]);
 
   const targetPCode = useMemo(
@@ -79,30 +95,93 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
     );
   }, [agentReferrals, targetAgent, targetPCode]);
 
-  // 实时匹配候选介绍人（排除本层代理自身）
-  const matchedCandidates = useMemo(() => {
-    const q = searchInput.trim().toUpperCase();
-    if (!q || !targetAgent) return [];
+  if (!isOpen || !targetAgent) return null;
 
-    return allAgentAccounts
+  // 检查某个推荐人是否已经在任意门店参与了分润（如果推荐人已经分润了，提示“需先移除推荐人分润才能删除”）
+  const checkReferrerHasActiveSplit = (record: AgentReferralRecord): boolean => {
+    const refId = (record.referrerId || '').trim();
+    const refCode = (record.referrerCode || '').trim().toUpperCase();
+    const refName = (record.referrerName || '').trim();
+
+    return stores.some(store => {
+      const list = store.splitBeneficiaries || [];
+      return list.some(b => {
+        const bAccId = (b.accountId || '').trim();
+        const bCode = formatAgentId(bAccId).toUpperCase();
+        const bName = (b.accountName || '').trim();
+
+        if (refId && bAccId === refId) return true;
+        if (refCode && (bAccId.toUpperCase() === refCode || bCode === refCode)) return true;
+        if (bAccId === record.id) return true;
+        if (refName && bName && (bName === refName || bName.includes(refName) || refName.includes(bName))) {
+          return true;
+        }
+        return false;
+      });
+    });
+  };
+
+  // 第一步：点击“搜索”按钮，仅检索匹配代理商并展示结果列表，不直接自动存入
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchInput.trim();
+    if (!q) {
+      setFeedbackMsg({
+        type: 'error',
+        text:
+          searchMode === 'ID'
+            ? '请输入要搜索的代理商编号（如 P10789）'
+            : '请输入要搜索的代理手机号（如 13800138001）',
+      });
+      setHasSearched(false);
+      setSearchedCandidates([]);
+      return;
+    }
+
+    const qUpper = q.toUpperCase();
+    const matches = allAgentAccounts
       .filter(a => a.id !== targetAgent.id)
       .filter(a => {
         const pCode = formatAgentId(a.id).toUpperCase();
         const rawId = a.id.toUpperCase();
         const phone = (a.phone || '').trim();
         if (searchMode === 'ID') {
-          return pCode.includes(q) || rawId.includes(q) || phone.includes(q);
+          return pCode.includes(qUpper) || rawId.includes(qUpper);
         } else {
-          return phone.includes(q) || pCode.includes(q);
+          return phone.includes(q);
         }
       });
-  }, [searchInput, searchMode, allAgentAccounts, targetAgent]);
 
-  if (!isOpen || !targetAgent) return null;
+    setLastSearchedQuery(q);
+    setHasSearched(true);
+    setSearchedCandidates(matches);
 
-  // 将选定/搜索到的介绍人自动存入管理列表（不做分账处理，接收方为本层代理）
-  const handleAutoSaveReferrer = (referrer: UserAccount) => {
+    if (matches.length === 0) {
+      setFeedbackMsg({
+        type: 'error',
+        text: `未找到匹配的代理商（搜索值：${q}），请核对${
+          searchMode === 'ID' ? '代理商编号' : '代理手机号'
+        }`,
+      });
+    } else {
+      setFeedbackMsg(null);
+    }
+  };
+
+  // 第二步：在搜索结果中点击“加入”按钮，将选定的介绍人加入推荐管理列表
+  const handleJoinReferrer = (referrer: UserAccount) => {
     const refPCode = formatAgentId(referrer.id);
+    const alreadyExists = currentAgentReferrals.some(
+      r => r.referrerId === referrer.id || r.referrerCode === refPCode
+    );
+    if (alreadyExists) {
+      setFeedbackMsg({
+        type: 'error',
+        text: `介绍人「${referrer.name}（代理商编号: ${refPCode}）」已在当前推荐列表中`,
+      });
+      return;
+    }
+
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
     const nowStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
@@ -138,56 +217,52 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
 
     addAgentReferral(newRecord);
     setSearchInput('');
+    setHasSearched(false);
+    setSearchedCandidates([]);
+    setLastSearchedQuery('');
     setIsAdding(false);
     setFeedbackMsg({
       type: 'success',
-      text: `已成功添加介绍人「${referrer.name} (${refPCode})」并自动存入管理列表`,
+      text: `已成功加入介绍人「${referrer.name}（代理商编号: ${refPCode}）」至推荐管理列表`,
     });
     setTimeout(() => {
       setFeedbackMsg(null);
     }, 3000);
   };
 
-  // 点击“搜索并添加”按钮或回车时触发
-  const handleSearchAndSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchInput.trim();
-    if (!q) {
+  // 点击推荐列表中的删除按钮 -> 打开二次确认弹窗
+  const handleTriggerDelete = (record: AgentReferralRecord) => {
+    setDeleteConfirmRecord(record);
+    setDeleteBlockError(null);
+    setFeedbackMsg(null);
+  };
+
+  // 在二次确认弹窗中点击“确认删除”
+  const handleConfirmDelete = () => {
+    if (!deleteConfirmRecord) return;
+
+    // 校验该推荐人是否已经参与分润
+    const hasSplit = checkReferrerHasActiveSplit(deleteConfirmRecord);
+    if (hasSplit) {
+      setDeleteBlockError('需先移除推荐人分润才能删除');
       setFeedbackMsg({
         type: 'error',
-        text:
-          searchMode === 'ID'
-            ? '请输入要搜索的代理ID（如 P10789）'
-            : '请输入要搜索的代理手机号（如 13800138001）',
+        text: '需先移除推荐人分润才能删除',
       });
       return;
     }
 
-    const qUpper = q.toUpperCase();
-    // 优先精确匹配代理ID或手机号
-    const exactMatch = allAgentAccounts
-      .filter(a => a.id !== targetAgent.id)
-      .find(a => {
-        const pCode = formatAgentId(a.id).toUpperCase();
-        const phone = (a.phone || '').trim();
-        return (
-          pCode === qUpper ||
-          a.id.toUpperCase() === qUpper ||
-          phone === q
-        );
-      });
-
-    const targetMatch = exactMatch || matchedCandidates[0];
-
-    if (!targetMatch) {
-      setFeedbackMsg({
-        type: 'error',
-        text: `未找到匹配的代理商（搜索值：${q}），请核对代理ID或代理手机号`,
-      });
-      return;
-    }
-
-    handleAutoSaveReferrer(targetMatch);
+    const deletedName = deleteConfirmRecord.referrerName;
+    deleteAgentReferral(deleteConfirmRecord.id);
+    setDeleteConfirmRecord(null);
+    setDeleteBlockError(null);
+    setFeedbackMsg({
+      type: 'success',
+      text: `已删除介绍人「${deletedName}」的推荐记录`,
+    });
+    setTimeout(() => {
+      setFeedbackMsg(null);
+    }, 3000);
   };
 
   return (
@@ -202,8 +277,8 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
       <div
         className={
           isMobile
-            ? 'bg-white rounded-t-[24px] shadow-2xl w-full max-h-[86vh] flex flex-col overflow-hidden border-t border-neutral-200'
-            : 'bg-white rounded-[24px] shadow-2xl w-full max-w-2xl max-h-[84vh] flex flex-col overflow-hidden border border-neutral-200/80'
+            ? 'bg-white rounded-t-[24px] shadow-2xl w-full max-h-[86vh] flex flex-col overflow-hidden border-t border-neutral-200 relative'
+            : 'bg-white rounded-[24px] shadow-2xl w-full max-w-2xl max-h-[84vh] flex flex-col overflow-hidden border border-neutral-200/80 relative'
         }
         onClick={e => e.stopPropagation()}
       >
@@ -222,7 +297,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
               推荐管理
             </h2>
             <p className="text-xs text-neutral-500 mt-1 truncate">
-              本层接收代理：{targetAgent.name}（{targetPCode}）· 仅记录推荐关系，不做分账处理
+              本层接收代理：{targetAgent.name}（代理商编号: {targetPCode}）· 仅记录推荐关系，不做分账处理
             </p>
           </div>
 
@@ -233,19 +308,21 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
               onClick={() => {
                 setIsAdding(prev => !prev);
                 setFeedbackMsg(null);
+                setHasSearched(false);
+                setSearchedCandidates([]);
               }}
               className={`h-9 px-3.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer border shrink-0 whitespace-nowrap select-none ${
                 isAdding
                   ? 'bg-neutral-900 text-white border-neutral-900 shadow-xs'
                   : 'bg-[#F3F4F6] hover:bg-neutral-200/80 text-neutral-800 border-neutral-200/80'
               }`}
-              title="点击通过代理ID或代理手机号添加介绍人"
+              title="点击通过代理商编号或代理手机号搜索并添加介绍人"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="whitespace-nowrap inline-block">添加介绍人</span>
             </button>
 
-            {/* 右上角圆形关闭按钮（严格参考上传图片右上角样式） */}
+            {/* 右上角圆形关闭按钮 */}
             <button
               type="button"
               onClick={onClose}
@@ -269,33 +346,33 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
               className={`px-4 py-3 rounded-2xl text-xs font-medium flex items-center justify-between ${
                 feedbackMsg.type === 'success'
                   ? 'bg-neutral-900 text-white'
-                  : 'bg-neutral-100 text-neutral-800 border border-neutral-300'
+                  : 'bg-neutral-100 text-neutral-900 border border-neutral-300'
               }`}
             >
               <div className="flex items-center gap-2">
                 {feedbackMsg.type === 'success' ? (
                   <Check className="w-4 h-4 text-neutral-300 shrink-0" />
                 ) : (
-                  <AlertCircle className="w-4 h-4 text-neutral-600 shrink-0" />
+                  <AlertCircle className="w-4 h-4 text-neutral-700 shrink-0" />
                 )}
-                <span>{feedbackMsg.text}</span>
+                <span className="font-semibold">{feedbackMsg.text}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setFeedbackMsg(null)}
-                className="text-neutral-400 hover:text-neutral-200 ml-2 cursor-pointer"
+                className="text-neutral-400 hover:text-neutral-600 ml-2 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* 添加介绍人面板（点击 + 号展开，支持搜索“代理ID”和“代理手机号”二选一，成功后自动存入列表） */}
+          {/* 添加介绍人面板（点击 + 号展开，先搜索，再加入） */}
           {isAdding && (
             <div className="space-y-2">
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-semibold text-neutral-500">
-                  添加介绍人（搜索成功后自动存入管理列表）
+                  添加介绍人（先搜索代理商，再点击加入推荐列表）
                 </span>
                 <span className="text-[11px] text-neutral-400">
                   接收方：{targetAgent.name} ({targetPCode})
@@ -303,7 +380,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
               </div>
 
               <div className="bg-[#F3F4F6] rounded-2xl p-4 space-y-3.5">
-                {/* 搜索方式二选一：代理ID / 代理手机号（参考图片右下角胶囊切换器样式） */}
+                {/* 搜索方式二选一：代理商编号 / 代理手机号 */}
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="text-sm font-medium text-neutral-800">
                     检索方式（二选一）
@@ -314,23 +391,27 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                       type="button"
                       onClick={() => {
                         setSearchMode('ID');
+                        setHasSearched(false);
+                        setSearchedCandidates([]);
                         setFeedbackMsg(null);
                       }}
-                      className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                      className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                         searchMode === 'ID'
                           ? 'bg-white text-neutral-900 shadow-xs'
                           : 'text-neutral-600 hover:text-neutral-900'
                       }`}
                     >
-                      代理ID
+                      代理商编号
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setSearchMode('PHONE');
+                        setHasSearched(false);
+                        setSearchedCandidates([]);
                         setFeedbackMsg(null);
                       }}
-                      className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                      className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                         searchMode === 'PHONE'
                           ? 'bg-white text-neutral-900 shadow-xs'
                           : 'text-neutral-600 hover:text-neutral-900'
@@ -341,8 +422,8 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                   </div>
                 </div>
 
-                {/* 搜索输入框 + 确认自动存入按钮 */}
-                <form onSubmit={handleSearchAndSubmit} className="flex gap-2">
+                {/* 搜索输入框 + 搜索按钮（先搜索，再加入） */}
+                <form onSubmit={handleSearch} className="flex gap-2">
                   <div className="relative flex-1">
                     <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
@@ -350,11 +431,12 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                       value={searchInput}
                       onChange={e => {
                         setSearchInput(e.target.value);
+                        setHasSearched(false);
                         if (feedbackMsg) setFeedbackMsg(null);
                       }}
                       placeholder={
                         searchMode === 'ID'
-                          ? '输入介绍人代理ID（例如：P10789、P20881）'
+                          ? '输入介绍人代理商编号（例如：P10789、P20881）'
                           : '输入介绍人代理手机号（例如：13800138001）'
                       }
                       className="w-full pl-9 pr-3.5 py-2.5 bg-white rounded-xl border border-neutral-200/90 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
@@ -363,55 +445,67 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                   </div>
                   <button
                     type="submit"
-                    className="px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs sm:text-sm font-medium shrink-0 whitespace-nowrap transition-colors cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs sm:text-sm font-medium shrink-0 whitespace-nowrap transition-colors cursor-pointer"
                   >
-                    搜索并存入
+                    搜索
                   </button>
                 </form>
 
-                {/* 实时搜索匹配结果或快捷选择列表（点击即自动存入管理列表） */}
+                {/* 搜索结果展示区：必须先点击“搜索”，再展示匹配项并提供“加入”按钮 */}
                 <div className="pt-1 border-t border-neutral-200/80">
-                  <div className="text-[11px] text-neutral-500 mb-2">
-                    {searchInput.trim()
-                      ? `匹配到 ${matchedCandidates.length} 位代理商（点击即可直接存入列表）：`
-                      : '可输入上方关键词搜索，或直接点击下方现有代理快速作为介绍人存入：'}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-0.5">
-                    {(searchInput.trim()
-                      ? matchedCandidates
-                      : allAgentAccounts.filter(a => a.id !== targetAgent.id)
-                    ).map(candidate => {
-                      const cCode = formatAgentId(candidate.id);
-                      return (
-                        <button
-                          key={candidate.id}
-                          type="button"
-                          onClick={() => handleAutoSaveReferrer(candidate)}
-                          className="flex items-center justify-between px-3 py-2 rounded-xl bg-white hover:bg-neutral-50 border border-neutral-200/80 text-left transition-colors group cursor-pointer"
-                        >
-                          <div className="min-w-0 pr-2">
-                            <div className="text-xs font-medium text-neutral-900 truncate">
-                              {candidate.name}
-                            </div>
-                            <div className="text-[11px] text-neutral-500 font-mono mt-0.5">
-                              ID: {cCode} · {candidate.phone || '-'}
-                            </div>
-                          </div>
-                          <span className="text-[11px] font-medium text-neutral-500 group-hover:text-neutral-900 shrink-0">
-                            + 存入
-                          </span>
-                        </button>
-                      );
-                    })}
-
-                    {searchInput.trim() && matchedCandidates.length === 0 && (
-                      <div className="col-span-2 py-3 text-center text-xs text-neutral-400">
-                        未找到匹配的代理商，请检查输入的
-                        {searchMode === 'ID' ? '代理ID' : '代理手机号'}
+                  {!hasSearched ? (
+                    <div className="text-[11px] text-neutral-500 py-1.5">
+                      请输入介绍人的{searchMode === 'ID' ? '代理商编号' : '代理手机号'}并点击右侧「搜索」，检索出结果后再点击「加入」
+                    </div>
+                  ) : searchedCandidates.length === 0 ? (
+                    <div className="py-3 text-center text-xs text-neutral-500">
+                      未找到匹配的代理商（搜索值：{lastSearchedQuery}），请检查输入的
+                      {searchMode === 'ID' ? '代理商编号' : '代理手机号'}
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="text-[11px] text-neutral-500 mb-2">
+                        共搜索到 {searchedCandidates.length} 位匹配的代理商，请点击右侧「加入」存入推荐列表：
                       </div>
-                    )}
-                  </div>
+                      <div className="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-0.5">
+                        {searchedCandidates.map(candidate => {
+                          const cCode = formatAgentId(candidate.id);
+                          const alreadyAdded = currentAgentReferrals.some(
+                            r => r.referrerId === candidate.id || r.referrerCode === cCode
+                          );
+                          return (
+                            <div
+                              key={candidate.id}
+                              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-neutral-200/90 text-left transition-colors"
+                            >
+                              <div className="min-w-0 pr-3">
+                                <div className="text-xs sm:text-sm font-semibold text-neutral-900 truncate">
+                                  {candidate.name}
+                                </div>
+                                <div className="text-[11px] text-neutral-500 font-mono mt-0.5">
+                                  代理商编号: {cCode} · 手机号: {candidate.phone || '-'}
+                                </div>
+                              </div>
+                              {alreadyAdded ? (
+                                <span className="px-3 py-1.5 rounded-lg bg-neutral-100 text-neutral-400 text-xs font-medium shrink-0 whitespace-nowrap">
+                                  已加入
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleJoinReferrer(candidate)}
+                                  className="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium flex items-center gap-1 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
+                                >
+                                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                                  <span>加入</span>
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -435,7 +529,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                     暂无推荐记录
                   </div>
                   <div className="text-xs text-neutral-400">
-                    点击右上角「+ 添加介绍人」，通过代理ID或代理手机号二选一检索即可自动存入列表
+                    点击右上角「+ 添加介绍人」，通过代理商编号或代理手机号搜索后再点击加入列表
                   </div>
                 </div>
               ) : (
@@ -466,7 +560,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                           {record.referrerName}
                         </div>
                         <div className="text-[11px] text-neutral-500 font-mono mt-0.5 truncate">
-                          ID: {record.referrerCode} · {record.referrerPhone}
+                          代理商编号: {record.referrerCode} · {record.referrerPhone}
                         </div>
                       </div>
 
@@ -477,15 +571,15 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                             {record.receiverAgentName || targetAgent.name}
                           </div>
                           <div className="text-[11px] text-neutral-500 font-mono mt-0.5 truncate">
-                            ID: {record.receiverAgentCode || targetPCode}
+                            代理商编号: {record.receiverAgentCode || targetPCode}
                           </div>
                         </div>
 
                         <button
                           type="button"
-                          onClick={() => deleteAgentReferral(record.id)}
-                          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-200/60 transition-colors shrink-0 cursor-pointer"
-                          title="移除该条推荐记录"
+                          onClick={() => handleTriggerDelete(record)}
+                          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-800 hover:bg-neutral-200/70 transition-colors shrink-0 cursor-pointer"
+                          title="删除该条推荐记录"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -497,6 +591,80 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
             </div>
           </div>
         </div>
+
+        {/* 删除二次确认弹窗（含已分润校验提示：“需先移除推荐人分润才能删除”） */}
+        {deleteConfirmRecord && (
+          <div
+            className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4 animate-fade-in"
+            onClick={() => {
+              setDeleteConfirmRecord(null);
+              setDeleteBlockError(null);
+            }}
+          >
+            <div
+              className="bg-white rounded-2xl shadow-2xl border border-neutral-200 w-full max-w-sm p-5 space-y-4 text-neutral-900"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-800 shrink-0">
+                    <AlertCircle className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-bold text-neutral-900">
+                    确认删除推荐记录
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteConfirmRecord(null);
+                    setDeleteBlockError(null);
+                  }}
+                  className="text-neutral-400 hover:text-neutral-700 p-1 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="text-xs text-neutral-600 space-y-2 leading-relaxed">
+                <p>
+                  您确定要从当前推荐列表中删除介绍人{' '}
+                  <strong className="text-neutral-900 font-semibold">
+                    「{deleteConfirmRecord.referrerName}（代理商编号: {deleteConfirmRecord.referrerCode}）」
+                  </strong>{' '}
+                  吗？
+                </p>
+
+                {deleteBlockError && (
+                  <div className="p-3 rounded-xl bg-neutral-900 text-white text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-white shrink-0" />
+                    <span>{deleteBlockError}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteConfirmRecord(null);
+                    setDeleteBlockError(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  确认删除
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1010,7 +1010,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                               <input
                                 type="text"
-                                placeholder="搜索代理商姓名、P编号、手机号..."
+                                placeholder="搜索代理商姓名、代理商编号、手机号..."
                                 value={mobileAgentSearchKeyword}
                                 onChange={e => setMobileAgentSearchKeyword(e.target.value)}
                                 autoFocus
@@ -1040,7 +1040,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                                       : 'bg-white hover:bg-gray-100 text-gray-600 border border-gray-200'
                                   }`}
                                 >
-                                  {tier.label} ({tier.count})
+                                  {tier.label}
                                 </button>
                               ))}
                             </div>
@@ -1048,32 +1048,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
 
                           {/* Dropdown Agent Items List */}
                           <div className="max-h-56 overflow-y-auto overflow-x-hidden divide-y divide-gray-100">
-                            {/* Option 1: All Agents in this tier */}
-                            <div
-                              onClick={() => {
-                                setMobileSelectedAgentId(null);
-                                setIsMobileAgentDropdownOpen(false);
-                              }}
-                              className={`p-2.5 hover:bg-orange-50/60 cursor-pointer flex items-center justify-between transition-colors ${
-                                !mobileSelectedAgentId ? 'bg-orange-50/70 font-bold text-orange-900' : 'text-gray-700'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
-                                  <Users className="w-3.5 h-3.5" />
-                                </div>
-                                <div>
-                                  <div className="font-semibold text-xs">
-                                    全部代理商 (不指定具体代理)
-                                  </div>
-                                  <div className="text-[10px] text-gray-400">
-                                    查看{mobileSettlementTier === 'ALL' ? '全部' : mobileAvailableTiers.find(t => t.key === mobileSettlementTier)?.label}下所有分账明细
-                                  </div>
-                                </div>
-                              </div>
-                              {!mobileSelectedAgentId && <Check className="w-4 h-4 text-orange-600" />}
-                            </div>
-
                             {/* List of Agents */}
                             {mobileDropdownFilteredAgents.length === 0 ? (
                               <div className="py-6 text-center text-gray-400 space-y-1">
@@ -1119,13 +1093,13 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                                           ? '普通代理'
                                           : 'BD'}
                                       </span>
-                                      <div className="min-w-0">
-                                        <div className="font-semibold text-xs text-gray-900 truncate">
+                                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                        <span className="font-semibold text-xs text-gray-900 truncate">
                                           {agent.name}
-                                        </div>
-                                        <div className="text-[10px] text-gray-400 font-mono truncate">
-                                          {formatAgentId(agent.id)} · {agent.region || '全域'}
-                                        </div>
+                                        </span>
+                                        <span className="text-[10px] font-mono text-gray-400 bg-gray-50 px-1 rounded border border-gray-200">
+                                          {formatAgentId(agent.id)}
+                                        </span>
                                       </div>
                                     </div>
                                     {isSelected && <Check className="w-4 h-4 text-orange-600 shrink-0" />}

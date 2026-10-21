@@ -611,16 +611,16 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     <HighlightText text={agent.name} search={searchTerm} />
                   </span>
 
-                  {/* Agent Unique ID: Capital P + 5 digits (Neutral monochrome, NO color!) */}
+                  {/* Agent Unique Code: Capital P + 5 digits (Neutral monochrome, NO color!) */}
                   <span
                     className={`font-mono text-xs font-semibold px-2 py-0.5 rounded border tracking-wide select-all ${
                       depth === 0
                         ? 'bg-slate-800 text-slate-200 border-slate-700'
                         : 'bg-gray-100 text-gray-800 border-gray-300'
                     }`}
-                    title="代理商系统唯一ID编号 (大写P+5位数字，如 P10789)"
+                    title="代理商编号 (大写P+5位数字，如 P10789)"
                   >
-                    ID: {formatAgentId(agent.id)}
+                    代理商编号: {formatAgentId(agent.id)}
                   </span>
 
                   {/* Highlight match badge for search keyword target */}
@@ -1047,7 +1047,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="通过代理商名称或ID搜索"
+              placeholder="通过代理商名称或代理商编号搜索"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-9 py-2.5 bg-gray-50/90 hover:bg-white focus:bg-white border border-gray-200 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
@@ -1299,7 +1299,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
               </span>
               {searchTerm && (
                 <span className="bg-white/90 px-2 py-0.5 rounded border border-orange-200 text-orange-800 text-[11px] font-medium">
-                  关键词/ID: "{searchTerm}"
+                  关键词/代理商编号: "{searchTerm}"
                 </span>
               )}
               {selectedProvince && (
@@ -1328,7 +1328,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
           </div>
           <h3 className="font-bold text-sm text-gray-800">未找到匹配的代理商或商户门店</h3>
           <p className="text-xs text-gray-500 max-w-md mx-auto">
-            未检索到与 "{searchTerm || [selectedProvince, selectedCity, selectedDistrict, selectedStreet].filter(Boolean).join('/')}" 相关的任何代理商或门店记录。您可以检查ID编号、更换关键词或重置区域筛选条件。
+            未检索到与 "{searchTerm || [selectedProvince, selectedCity, selectedDistrict, selectedStreet].filter(Boolean).join('/')}" 相关的任何代理商或门店记录。您可以检查代理商编号、更换关键词或重置区域筛选条件。
           </p>
           <button
             type="button"

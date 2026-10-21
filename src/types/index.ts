@@ -453,7 +453,7 @@ export interface WithdrawalRecord {
   userName: string;
   role: UserRole;
   amount: number;
-  channel: '微信零钱' | '支付宝' | '对公银行卡';
+  channel: '银行卡' | '微信' | '支付宝';
   accountNo: string;
   createdAt: string;
   status: 'pending' | 'completed' | 'rejected';

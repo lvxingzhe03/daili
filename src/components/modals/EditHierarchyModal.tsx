@@ -7,7 +7,8 @@ import { getDefaultAgentPolicy } from '../../data/agentPolicyData';
 import {
   calculateExpiryDate,
   getTodayDateStr,
-  extractDateFromDuration
+  extractDateFromDuration,
+  formatAgentId
 } from '../../utils/permissionUtils';
 import {
   X,
@@ -571,7 +572,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                 <span>代理机构基本资料与代理期限</span>
               </span>
               <span className="text-[10px] text-gray-500 font-mono">
-                ID: {agent.id}
+                代理商编号: {formatAgentId(agent.id)}
               </span>
             </div>
 

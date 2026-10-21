@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant, UserAccount } from '../../types';
-import { formatStoreId } from '../../utils/permissionUtils';
+import { formatStoreId, formatAgentId } from '../../utils/permissionUtils';
 import {
   X,
   Store,
@@ -689,7 +689,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                           {b.roleName}
                         </span>
                       </div>
-                      <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">ID: {b.accountId}</span>
+                      <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">代理商编号: {formatAgentId(b.accountId)}</span>
                     </div>
 
                     {/* Rates row: strictly 1 column on mobile, or 3 columns on PC */}
