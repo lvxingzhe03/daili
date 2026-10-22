@@ -337,12 +337,20 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
+    <div
+      className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-center ${
         isMobile
-          ? 'max-w-[390px] w-[calc(100%-16px)] p-3.5 max-h-[82vh] text-xs'
-          : 'max-w-5xl w-full p-6 max-h-[94vh]'
-      }`}>
+          ? 'items-end p-0 mobile-bottom-sheet-overlay'
+          : 'items-center p-2 sm:p-4'
+      }`}
+    >
+      <div
+        className={`bg-white shadow-2xl border border-gray-200 relative animate-in fade-in duration-200 flex flex-col ${
+          isMobile
+            ? 'w-full max-w-full h-[95%] max-h-[95%] p-3.5 rounded-t-3xl rounded-b-none text-xs'
+            : 'max-w-5xl w-full p-6 max-h-[94vh] rounded-2xl zoom-in-95'
+        }`}
+      >
         {/* Modal Header (Matching 入驻门店01.jpg) */}
         <div className="flex items-center justify-between border-b border-gray-100 pb-2.5 sm:pb-3.5 mb-2.5 sm:mb-4 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3">

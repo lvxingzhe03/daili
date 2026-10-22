@@ -333,9 +333,9 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
     return (
       <div key={store.id} className="relative flex items-start group my-1">
-        <div className="w-4 h-6 border-b-2 border-l-2 border-dashed border-emerald-400 rounded-bl-lg shrink-0 mt-2 -ml-2" />
+        <div className="w-3 h-6 border-b-2 border-l-2 border-dashed border-emerald-400 rounded-bl-lg shrink-0 mt-2 -ml-1.5" />
 
-        <div className="flex-1 w-full p-2.5 rounded-xl border border-gray-200 bg-white shadow-2xs space-y-1.5 ml-1">
+        <div className="flex-1 min-w-0 w-full p-2.5 rounded-xl border border-gray-200 bg-white shadow-2xs space-y-1.5 ml-1">
           <div className="flex items-start justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <div className="p-1 rounded-md shrink-0 bg-emerald-100 text-emerald-700">
@@ -343,19 +343,19 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1 flex-wrap">
-                  <span className="font-bold text-gray-900 text-xs truncate">
+                  <span className="font-bold text-gray-900 text-xs break-all line-clamp-1">
                     {store.storeName}
                   </span>
                   <span
-                    className="font-mono text-[9px] font-semibold text-gray-700 bg-gray-100 px-1 py-0.2 rounded border border-gray-300 tracking-wide select-all"
+                    className="font-mono text-[9px] font-semibold text-gray-700 bg-gray-100 px-1 py-0.2 rounded border border-gray-300 tracking-wide select-all whitespace-nowrap shrink-0"
                     title="门店系统唯一ID"
                   >
                     ID: {formatStoreId(store.id)}
                   </span>
-                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-600 text-white shrink-0">
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-600 text-white whitespace-nowrap shrink-0">
                     终端门店
                   </span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[9px] text-gray-600 bg-gray-100 shrink-0">
+                  <span className="px-1.5 py-0.2 rounded-full text-[9px] text-gray-600 bg-gray-100 whitespace-nowrap shrink-0">
                     {store.category}
                   </span>
                   {(() => {
@@ -374,7 +374,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                       '店铺关闭': 'bg-gray-100 text-gray-600 border-gray-300',
                     };
                     return (
-                      <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold border shrink-0 ${colorMap[status]}`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold border whitespace-nowrap shrink-0 ${colorMap[status]}`}>
                         {status}
                       </span>
                     );
@@ -384,47 +384,47 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
             </div>
 
             {isPendingDel && (
-              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-0.5 shrink-0">
-                <Clock className="w-2.5 h-2.5" />
-                审批中
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-0.5 whitespace-nowrap shrink-0">
+                <Clock className="w-2.5 h-2.5 shrink-0" />
+                <span>审批中</span>
               </span>
             )}
           </div>
 
-          <div className="text-[10px] text-gray-500 flex items-center justify-between">
-            <span className="truncate">{store.region}</span>
-            <span className="font-mono text-gray-700 font-semibold shrink-0">
+          <div className="text-[10px] text-gray-500 flex items-center justify-between flex-wrap gap-1">
+            <span className="truncate max-w-full">{store.region}</span>
+            <span className="font-mono text-gray-700 font-semibold whitespace-nowrap shrink-0">
               日均: ¥{store.dailyAverageGMV} · 分账: {splitCount}方
             </span>
           </div>
 
           {/* 快捷操作条 */}
-          <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-[10px]">
+          <div className="flex items-center justify-between flex-wrap gap-1.5 pt-1.5 border-t border-gray-100 text-[10px]">
             {isYinshengActive ? (
               <button
                 type="button"
                 onClick={() => setOnboardStore(store)}
-                className="px-1.5 py-0.5 rounded bg-gray-50 text-gray-700 border border-gray-200 font-semibold flex items-center gap-0.5"
+                className="px-2 py-1 rounded-lg bg-gray-50 text-gray-700 border border-gray-200 font-semibold flex items-center gap-0.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <CreditCard className="w-2.5 h-2.5 text-gray-500" />
+                <CreditCard className="w-3 h-3 text-gray-500 shrink-0" />
                 <span>资质已通</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setOnboardStore(store)}
-                className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold flex items-center gap-0.5"
+                className="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold flex items-center gap-0.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <FileText className="w-2.5 h-2.5 text-blue-600" />
+                <FileText className="w-3 h-3 text-blue-600 shrink-0" />
                 <span>银盛申请</span>
               </button>
             )}
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => setSelectedStoreDetail(store)}
-                className="px-2 py-0.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded"
+                className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
               >
                 详情
               </button>
@@ -434,8 +434,8 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 onClick={() => isYinshengActive && setSplitConfigStore(store)}
                 className={
                   !isYinshengActive
-                    ? 'px-2 py-0.5 bg-gray-100 text-gray-400 font-semibold rounded cursor-not-allowed opacity-60'
-                    : 'px-2 py-0.5 bg-orange-50 text-orange-700 font-bold rounded border border-orange-200 shadow-2xs'
+                    ? 'px-2 py-1 bg-gray-100 text-gray-400 font-semibold rounded-lg cursor-not-allowed opacity-60 whitespace-nowrap shrink-0'
+                    : 'px-2 py-1 bg-orange-50 text-orange-700 font-bold rounded-lg border border-orange-200 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer'
                 }
               >
                 分润
@@ -451,9 +451,9 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                     `所属区域: ${store.region} | 智能音箱: ${store.deviceCount}套`
                   )
                 }
-                className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded"
+                className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded-lg shrink-0 cursor-pointer"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -511,18 +511,18 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
     return (
       <div key={agent.id} className="relative select-none my-1.5">
         {depth > 0 && (
-          <div className="absolute -left-3 top-5 w-2.5 h-5 border-b-2 border-l-2 border-dashed border-gray-300 rounded-bl-lg pointer-events-none" />
+          <div className="absolute -left-2.5 top-5 w-2 h-5 border-b-2 border-l-2 border-dashed border-gray-300 rounded-bl-lg pointer-events-none" />
         )}
 
         <div className={`p-3 rounded-2xl border transition-all ${cardTheme}`}>
           {/* 头部信息 */}
           <div className="flex items-start justify-between gap-1.5">
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-start gap-1.5 min-w-0 flex-1">
               {hasChildren ? (
                 <button
                   type="button"
                   onClick={() => toggleNode(agent.id)}
-                  className={`p-1 rounded-md transition-colors shrink-0 ${
+                  className={`p-1 rounded-md transition-colors shrink-0 mt-0.5 ${
                     depth === 0
                       ? 'text-slate-300 hover:text-white hover:bg-slate-800'
                       : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
@@ -536,28 +536,28 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   )}
                 </button>
               ) : (
-                <div className={`w-5 h-5 flex items-center justify-center shrink-0 ${depth === 0 ? 'text-slate-400' : 'text-gray-300'}`}>
+                <div className={`w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 ${depth === 0 ? 'text-slate-400' : 'text-gray-300'}`}>
                   <GitBranch className="w-3.5 h-3.5" />
                 </div>
               )}
 
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 flex-wrap">
                   {/* 根节点标识 */}
                   {depth === 0 && (
-                    <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-800 text-orange-400 border border-slate-700 shrink-0">
+                    <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-800 text-orange-400 border border-slate-700 whitespace-nowrap shrink-0">
                       【根节点】
                     </span>
                   )}
 
                   {/* 代理名称 */}
-                  <span className={`font-bold text-xs truncate ${depth === 0 ? 'text-white' : 'text-gray-900'}`}>
+                  <span className={`font-bold text-xs break-all line-clamp-1 ${depth === 0 ? 'text-white' : 'text-gray-900'}`}>
                     <HighlightText text={agent.name} search={searchTerm} />
                   </span>
 
                   {/* 代理商编号 (大写P+5位数字) */}
                   <span
-                    className={`font-mono text-[9px] font-semibold px-1 py-0.2 rounded border tracking-wide select-all shrink-0 ${
+                    className={`font-mono text-[9px] font-semibold px-1 py-0.2 rounded border tracking-wide select-all whitespace-nowrap shrink-0 ${
                       depth === 0
                         ? 'bg-slate-800 text-slate-200 border-slate-700'
                         : 'bg-gray-100 text-gray-800 border-gray-300'
@@ -569,19 +569,19 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
                   {/* 命中标记 */}
                   {isDirectMatch && (
-                    <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-400 text-gray-950 shrink-0">
+                    <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-400 text-gray-950 whitespace-nowrap shrink-0">
                       命中
                     </span>
                   )}
 
                   {/* 级别标签 */}
-                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold shadow-2xs ${badge.bg} ${badge.color} shrink-0`}>
+                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold shadow-2xs whitespace-nowrap shrink-0 ${badge.bg} ${badge.color}`}>
                     {agent.levelName}
                   </span>
 
                   {/* 当前登录 */}
                   {agent.id === currentUser.id && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-orange-600 text-white shrink-0">
+                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-orange-600 text-white whitespace-nowrap shrink-0">
                       我
                     </span>
                   )}
@@ -592,19 +592,19 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
             {/* 状态徽标 */}
             <div className="shrink-0 flex items-center gap-1">
               {isPendingDel ? (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200">
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
                   审批中
                 </span>
               ) : isYinshengPassed ? (
-                <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${depth === 0 ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold whitespace-nowrap shrink-0 ${depth === 0 ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
                   正常
                 </span>
               ) : isYinshengAuditing ? (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap shrink-0">
                   银盛审
                 </span>
               ) : (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap shrink-0">
                   未进件
                 </span>
               )}
@@ -613,26 +613,26 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
           {/* 属性详情 */}
           <div className={`mt-2 pt-2 border-t text-[10px] space-y-1 ${depth === 0 ? 'border-white/10 text-slate-300' : 'border-gray-100 text-gray-500'}`}>
-            <div className="flex items-center justify-between flex-wrap gap-1">
-              <span>区域: <strong className={depth === 0 ? 'text-slate-100' : 'text-gray-800'}>{agent.region || '全国'}</strong></span>
-              <span>电话: <strong className={depth === 0 ? 'text-slate-100' : 'text-gray-800'}>{agent.phone}</strong></span>
+            <div className="flex items-center justify-between flex-wrap gap-x-2 gap-y-1">
+              <span className="whitespace-nowrap">区域: <strong className={depth === 0 ? 'text-slate-100' : 'text-gray-800'}>{agent.region || '全国'}</strong></span>
+              <span className="whitespace-nowrap">电话: <strong className={depth === 0 ? 'text-slate-100' : 'text-gray-800'}>{agent.phone}</strong></span>
               {agent.role !== 'HEADQUARTERS' && (
-                <span>
+                <span className="whitespace-nowrap">
                   合作费: ¥{((agent.agentPolicy?.cooperationFee ?? (agent.role === 'LEVEL_1' ? 600000 : agent.role === 'LEVEL_2' ? 100000 : 30000)) / 10000).toFixed(0)}万
                 </span>
               )}
             </div>
 
             {agent.role !== 'HEADQUARTERS' && (
-              <div className="flex items-center justify-between text-[10px] pt-0.5">
-                <span className="flex items-center gap-1 font-medium">
+              <div className="flex items-center justify-between flex-wrap gap-1 text-[10px] pt-0.5">
+                <span className="flex items-center gap-1 font-medium whitespace-nowrap">
                   <Calendar className="w-3 h-3 text-orange-500 shrink-0" />
                   <span>代理期限:</span>
-                  <span className={`px-1.5 py-0.2 rounded font-bold ${depth === 0 ? 'bg-slate-800 text-orange-300' : 'bg-orange-50 text-orange-700 border border-orange-200'}`}>
+                  <span className={`px-1.5 py-0.2 rounded font-bold whitespace-nowrap ${depth === 0 ? 'bg-slate-800 text-orange-300' : 'bg-orange-50 text-orange-700 border border-orange-200'}`}>
                     {agent.agencyDuration || '1年'}
                   </span>
                 </span>
-                <span className="text-[9px] text-gray-400">
+                <span className="text-[9px] text-gray-400 whitespace-nowrap">
                   签约: {agent.joinDate || '2026-01-01'}
                 </span>
               </div>
@@ -640,44 +640,44 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
             {hasChildren && (
               <div className="flex items-center justify-between text-[9px] pt-0.5">
-                <span>下辖: {subAgents.length} 个下级代理 · {boundStores.length} 家直辖门店</span>
+                <span className="whitespace-nowrap">下辖: {subAgents.length} 个下级代理 · {boundStores.length} 家直辖门店</span>
               </div>
             )}
           </div>
 
-          {/* 快捷操作区 */}
-          <div className="flex items-center justify-between pt-2 mt-2 border-t border-gray-100 gap-1 flex-wrap">
-            <div className="flex items-center gap-1">
+          {/* 快捷操作区：如果一行显示不下，整个按钮自动换行，绝不出现按钮内文字竖排错乱 */}
+          <div className={`flex items-center justify-between pt-2 mt-2 border-t gap-1.5 flex-wrap ${depth === 0 ? 'border-white/10' : 'border-gray-100'}`}>
+            <div className="flex items-center gap-1.5 flex-wrap">
               {/* 开设下级 */}
               {(currentUser.role === 'HEADQUARTERS' || agent.id === currentUser.id) && agent.role !== 'PARTNER' && (
                 <button
                   type="button"
                   onClick={() => onOpenAddAgent(agent)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-0.5 transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     depth === 0
                       ? 'bg-orange-500 hover:bg-orange-600 text-white'
                       : 'bg-orange-50 text-orange-700 border border-orange-200'
                   }`}
                 >
-                  <Plus className="w-3 h-3" />
+                  <Plus className="w-3 h-3 shrink-0" />
                   <span>开设下级</span>
                 </button>
               )}
 
               {/* 添加门店下拉 */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setAgentAddStoreDropdownId(agentAddStoreDropdownId === agent.id ? null : agent.id)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 transition-colors cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     depth === 0
                       ? 'bg-slate-800 text-slate-200 border-slate-700'
                       : 'bg-gray-50 text-gray-700 border-gray-200'
                   }`}
                 >
-                  <Store className="w-3 h-3 text-gray-400" />
+                  <Store className="w-3 h-3 text-gray-400 shrink-0" />
                   <span>加店</span>
-                  <ChevronDown className="w-2.5 h-2.5 opacity-60" />
+                  <ChevronDown className="w-2.5 h-2.5 opacity-60 shrink-0" />
                 </button>
 
                 {agentAddStoreDropdownId === agent.id && (
@@ -698,8 +698,8 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                       >
                         <Building2 className="w-3 h-3 text-blue-600 shrink-0" />
                         <div>
-                          <div className="text-[11px] font-bold text-gray-900">已有门店绑定</div>
-                          <div className="text-[9px] text-gray-400">从连锁/公海池选择</div>
+                          <div className="text-[11px] font-bold text-gray-900 whitespace-nowrap">已有门店绑定</div>
+                          <div className="text-[9px] text-gray-400 whitespace-nowrap">从连锁/公海池选择</div>
                         </div>
                       </button>
                       <div className="my-0.5 border-t border-gray-100" />
@@ -713,8 +713,8 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                       >
                         <UploadCloud className="w-3 h-3 text-orange-600 shrink-0" />
                         <div>
-                          <div className="text-[11px] font-bold text-gray-900">本地上传添加</div>
-                          <div className="text-[9px] text-gray-400">上传全套资料新签</div>
+                          <div className="text-[11px] font-bold text-gray-900 whitespace-nowrap">本地上传添加</div>
+                          <div className="text-[9px] text-gray-400 whitespace-nowrap">上传全套资料新签</div>
                         </div>
                       </button>
                     </div>
@@ -723,19 +723,19 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {/* 银盛资质申请/查看 */}
               {agent.role !== 'HEADQUARTERS' && (
                 <button
                   type="button"
                   onClick={() => setYinshengTargetAgent(agent)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0 ${
                     isYinshengPassed
                       ? 'bg-gray-50 text-gray-700 border-gray-200'
                       : 'bg-blue-50 text-blue-700 border-blue-200 font-bold'
                   }`}
                 >
-                  <CreditCard className="w-3 h-3" />
+                  <CreditCard className="w-3 h-3 shrink-0" />
                   <span>{isYinshengPassed ? '银盛资质' : '银盛进件'}</span>
                 </button>
               )}
@@ -745,10 +745,10 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditHierarchyTarget(agent)}
-                  className="px-2 py-1 rounded-lg text-[10px] font-semibold border border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 cursor-pointer"
+                  className="px-2 py-1 rounded-lg text-[10px] font-semibold border border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0"
                   title="调整代理商层级与上下级关系"
                 >
-                  <Layers className="w-3 h-3 inline mr-0.5" />
+                  <Layers className="w-3 h-3 shrink-0" />
                   <span>层级</span>
                 </button>
               )}
@@ -757,14 +757,14 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
               <button
                 type="button"
                 onClick={() => setReferralTargetAgent(agent)}
-                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer ${
+                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   depth === 0
                     ? 'bg-slate-800 text-slate-200 border-slate-700'
                     : 'bg-gray-50 text-gray-700 border-gray-200'
                 }`}
                 title="推荐管理 (转介绍)"
               >
-                <UserPlus className="w-3 h-3" />
+                <UserPlus className="w-3 h-3 shrink-0" />
                 <span>推荐管理</span>
               </button>
 
@@ -772,14 +772,14 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
               <button
                 type="button"
                 onClick={() => setAccountPermissionTarget(agent)}
-                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer ${
+                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   depth === 0
                     ? 'bg-slate-800 text-slate-200 border-slate-700'
                     : 'bg-gray-50 text-gray-700 border-gray-200'
                 }`}
                 title="分配账号与权限"
               >
-                <KeyRound className="w-3 h-3" />
+                <KeyRound className="w-3 h-3 shrink-0" />
                 <span>权限</span>
               </button>
 
@@ -796,7 +796,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                       `层级: ${agent.levelName} | 区域: ${agent.region} | 绑定门店: ${agent.storeCount}家`
                     )
                   }
-                  className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded"
+                  className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40 rounded-lg shrink-0 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -807,7 +807,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
         {/* 展开的下级节点 */}
         {isExpanded && hasChildren && (
-          <div className="relative pl-3.5 sm:pl-4 my-1 ml-2.5 sm:ml-3">
+          <div className="relative pl-2.5 my-1 ml-1.5">
             <div className="absolute left-0 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300 pointer-events-none" />
             {boundStores.map(store => renderStoreNode(store))}
             {subAgents.map(child => renderAgentNode(child, depth + 1))}

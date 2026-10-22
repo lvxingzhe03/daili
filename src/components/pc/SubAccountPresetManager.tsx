@@ -188,14 +188,14 @@ export const SubAccountPresetManager: React.FC = () => {
       )}
 
       {/* Top Banner & Action Controls */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-orange-600" />
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2 whitespace-nowrap">
+              <Sliders className="w-4 h-4 text-orange-600 shrink-0" />
               <span>子账号权限预设模板列表</span>
             </h3>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap shrink-0">
               共 {subAccountPresets.length} 个模板
             </span>
           </div>
@@ -204,22 +204,22 @@ export const SubAccountPresetManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center flex-wrap gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsResetConfirmOpen(true)}
-            className="px-3 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl border border-gray-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl border border-gray-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             title="恢复出厂内置4个权限预设模板"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-gray-500" />
+            <RotateCcw className="w-3.5 h-3.5 text-gray-500 shrink-0" />
             <span>恢复默认预设</span>
           </button>
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span>新增权限预设模板</span>
           </button>
         </div>
@@ -232,53 +232,53 @@ export const SubAccountPresetManager: React.FC = () => {
           return (
             <div
               key={preset.id}
-              className="bg-white rounded-2xl border border-gray-200 p-5 shadow-2xs hover:border-orange-300 transition-all flex flex-col justify-between space-y-4 relative group"
+              className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-2xs hover:border-orange-300 transition-all flex flex-col justify-between space-y-3.5 relative group"
             >
               <div className="space-y-2.5">
                 {/* Header Row */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
+                <div className="flex items-start justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold text-sm shrink-0 border border-orange-100">
                       {idx + 1}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <h4 className="font-bold text-gray-900 text-sm">
                           {preset.name}
                         </h4>
                         {preset.isBuiltin ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600 border border-gray-200 whitespace-nowrap shrink-0">
                             系统默认
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap shrink-0">
                             自定义模板
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-gray-400 font-mono">
+                      <span className="text-[11px] text-gray-400 font-mono block truncate">
                         模板ID: {preset.id}
                       </span>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(preset)}
-                      className="px-2.5 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <Pencil className="w-3.5 h-3.5 shrink-0" />
                       <span>编辑修改</span>
                     </button>
                     {subAccountPresets.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setDeleteConfirmId(preset.id)}
-                        className="px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
                         <span>删除</span>
                       </button>
                     )}

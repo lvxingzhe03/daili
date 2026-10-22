@@ -176,7 +176,7 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
           <label className="block text-xs font-medium text-gray-700">
             城市代理商级别梯次：
           </label>
-          <div className={`grid gap-2 ${isMobile ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+          <div className={`grid gap-2 ${isMobile ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4'}`}>
             {(['TIER_1', 'TIER_2', 'TIER_3', 'TIER_OTHER'] as CityTier[]).map(tierKey => {
               const item = CITY_TIER_POLICIES[tierKey];
               const isSelected = currentTier === tierKey;
@@ -195,13 +195,22 @@ export const AgentPolicyEditor: React.FC<AgentPolicyEditorProps> = ({
                     <span className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-gray-800'}`}>
                       {item.name}
                     </span>
-                    {isSelected && (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
-                    )}
+                    <div className="flex items-center gap-2">
+                      {isMobile && (
+                        <span className={`text-[11px] font-mono ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
+                          合作费 {item.cooperationFeeWan}万 · 保证金 {item.depositWan}万
+                        </span>
+                      )}
+                      {isSelected && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
+                      )}
+                    </div>
                   </div>
-                  <div className={`text-[11px] mt-1 font-mono ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
-                    合作费 {item.cooperationFeeWan}万 · 保证金 {item.depositWan}万
-                  </div>
+                  {!isMobile && (
+                    <div className={`text-[11px] mt-1 font-mono ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
+                      合作费 {item.cooperationFeeWan}万 · 保证金 {item.depositWan}万
+                    </div>
+                  )}
                 </button>
               );
             })}

@@ -801,10 +801,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 <div className="w-full bg-gradient-to-r from-blue-50 to-indigo-50/70 border border-blue-200/80 p-3 rounded-2xl flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                     <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs font-bold text-xs">
-                      银盛
+                      <FileText className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-bold text-blue-950 truncate">央行牌照 · 银盛直清存管</div>
+                      <div className="font-bold text-blue-950 truncate">分账与结算明细</div>
                       <div className="text-[10px] text-blue-700/80 truncate">T+1专户自动化清分划拨，资金零沉淀</div>
                     </div>
                   </div>
@@ -883,7 +883,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       {isHQ ? '平台银盛分账归集池' : `${currentUser.levelName} · 可提现余额`}
                     </span>
                     <span className="px-2 py-0.5 text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full font-medium whitespace-nowrap">
-                      银盛直清存管
+                      第三方支付公司存管
                     </span>
                   </div>
                   <div className="text-2xl font-black font-mono text-amber-400 whitespace-nowrap">
@@ -894,8 +894,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     onClick={onOpenWithdraw}
                     className="w-full py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-xl text-xs active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
-                    <DollarSign className="w-4 h-4" />
-                    <span>申请收益提现</span>
+                    <span>收益提现</span>
                   </button>
                 </div>
 
@@ -941,13 +940,13 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   {/* Row 1: Search Input & Agent Searchable Dropdown Button */}
                   <div className="flex items-center gap-1.5">
                     <div className="relative flex-1 min-w-0">
-                      <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         placeholder="搜索支付号 / 门店 / 代理..."
                         value={settlementSearch}
                         onChange={e => setSettlementSearch(e.target.value)}
-                        className="w-full pl-7.5 pr-7 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
+                        className="w-full pl-8 pr-7 py-2 bg-white border border-gray-200 rounded-xl text-xs placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
                       />
                       {settlementSearch && (
                         <button
@@ -1155,7 +1154,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           settlementChannelFilter === 'YINSHENG' ? 'bg-orange-600 text-white' : 'bg-gray-200/80 text-gray-700'
                         }`}
                       >
-                        银盛已分账
+                        综合账户（银盛）
                       </button>
                       <button
                         type="button"
@@ -1164,7 +1163,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           settlementChannelFilter === 'PINJIULE' ? 'bg-orange-600 text-white' : 'bg-gray-200/80 text-gray-700'
                         }`}
                       >
-                        拼就乐已分账
+                        拼就乐账户
                       </button>
                     </div>
 
@@ -1226,7 +1225,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                           </div>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                            {order.splitChannel === '拼就乐已分账' ? '拼就乐已分账' : '银盛已分账'}
+                            {order.splitChannel === '拼就乐已分账' ? '拼就乐账户' : '综合账户（银盛）'}
                           </span>
                         </div>
 

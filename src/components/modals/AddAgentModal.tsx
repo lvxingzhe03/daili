@@ -567,22 +567,30 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-      <div className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative animate-in fade-in zoom-in-95 duration-200 flex flex-col ${
+    <div
+      className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-center ${
         isMobile
-          ? 'max-w-[390px] w-[calc(100%-16px)] p-3.5 max-h-[82vh] text-xs'
-          : 'max-w-2xl w-full p-5 sm:p-6 max-h-[92vh]'
-      }`}>
+          ? 'items-end p-0 mobile-bottom-sheet-overlay'
+          : 'items-center p-2 sm:p-4'
+      }`}
+    >
+      <div
+        className={`bg-white shadow-2xl border border-gray-200 relative animate-in fade-in duration-200 flex flex-col ${
+          isMobile
+            ? 'w-full max-w-full h-[95%] max-h-[95%] p-3.5 rounded-t-3xl rounded-b-none text-xs'
+            : 'max-w-2xl w-full p-5 sm:p-6 max-h-[92vh] rounded-2xl zoom-in-95'
+        }`}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-200 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-gray-100 text-gray-800 rounded-xl shrink-0 border border-gray-200">
+        <div className="flex items-start justify-between border-b border-gray-200 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 shrink-0 gap-2">
+          <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="p-2 sm:p-2.5 bg-gray-100 text-gray-800 rounded-xl shrink-0 border border-gray-200 mt-0.5">
               <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-gray-900 text-sm sm:text-base">开设下级代理 / 招商合伙人</h3>
-                <span className={`text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className={isMobile ? 'flex flex-col items-start gap-1' : 'flex items-center gap-2 flex-wrap'}>
+                <h3 className="font-bold text-gray-900 text-sm sm:text-base whitespace-nowrap">开设下级代理 / 招商合伙人</h3>
+                <span className={`text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${
                   activeStep === 1
                     ? 'bg-orange-50 text-orange-700 border-orange-200'
                     : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -590,14 +598,14 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   {activeStep === 1 ? '第 1 步/共 2 步：代理主体与层级' : '第 2 步/共 2 步：登录账号与权限'}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5 line-clamp-1">
-                必须依次完整完成两步：先填写主体层级，再配置登录账号与权限，方可开设成功
+              <p className="text-[10px] sm:text-xs text-gray-500 truncate">
+                必须依次完整完成两步：先填写主体层级，再配置登录账号与权限
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100"
+            className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100 shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -688,7 +696,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
             <div className="space-y-4">
               {/* Role selection buttons */}
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className={isMobile ? 'flex flex-col items-start gap-1.5 mb-2' : 'flex items-center justify-between mb-2'}>
                   <label className="block text-gray-700 font-bold text-xs">
                     选择所要开设的代理商层级类型 <span className="text-red-500">*</span>
                   </label>
@@ -703,7 +711,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className={`grid gap-2 ${isMobile ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4'}`}>
                   {/* 一级城市代理商 */}
                   <button
                     type="button"
@@ -717,18 +725,19 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-orange-400 text-gray-700 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('LEVEL_1') ? 'bg-gray-300 text-gray-600' : 'bg-orange-600 text-white'}`}>一级</span>
-                        <div className="text-xs font-bold text-gray-900">城市代理商</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold shrink-0 whitespace-nowrap ${!allowedRoles.includes('LEVEL_1') ? 'bg-gray-300 text-gray-600' : 'bg-orange-600 text-white'}`}>一级</span>
+                        <div className="text-xs font-bold text-gray-900 whitespace-nowrap">城市代理商</div>
+                        {isMobile && <span className="text-[10px] text-gray-500 truncate ml-1">· 地级市独家 · 可向下招商</span>}
                       </div>
                       {!allowedRoles.includes('LEVEL_1') ? (
-                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">受限</span>
                       ) : (
-                        <span className="text-[9px] text-orange-700 bg-orange-100 px-1 rounded font-bold">可开设</span>
+                        <span className="text-[9px] text-orange-700 bg-orange-100 px-1.5 py-0.5 rounded font-bold shrink-0 whitespace-nowrap">可开设</span>
                       )}
                     </div>
-                    <div className="text-[10px] mt-1 text-gray-500">地级市独家 · 可向下招商</div>
+                    {!isMobile && <div className="text-[10px] mt-1 text-gray-500">地级市独家 · 可向下招商</div>}
                   </button>
 
                   {/* 二级区域代理商 */}
@@ -744,18 +753,19 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-blue-400 text-gray-700 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('LEVEL_2') ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'}`}>二级</span>
-                        <div className="text-xs font-bold text-gray-900">区域代理商</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold shrink-0 whitespace-nowrap ${!allowedRoles.includes('LEVEL_2') ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'}`}>二级</span>
+                        <div className="text-xs font-bold text-gray-900 whitespace-nowrap">区域代理商</div>
+                        {isMobile && <span className="text-[10px] text-gray-500 truncate ml-1">· 区县级运营 · 硬件维护拓店</span>}
                       </div>
                       {allowedRoles.includes('LEVEL_2') ? (
-                        <span className="text-[9px] text-blue-700 bg-blue-100 px-1 rounded font-bold">可开设</span>
+                        <span className="text-[9px] text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded font-bold shrink-0 whitespace-nowrap">可开设</span>
                       ) : (
-                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">受限</span>
                       )}
                     </div>
-                    <div className="text-[10px] mt-1 text-gray-500">区县级运营 · 硬件维护拓店</div>
+                    {!isMobile && <div className="text-[10px] mt-1 text-gray-500">区县级运营 · 硬件维护拓店</div>}
                   </button>
 
                   {/* 普通代理 (专业拓店合伙人) */}
@@ -771,18 +781,19 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-rose-400 text-gray-700 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('INVESTMENT_AGENT') ? 'bg-gray-300 text-gray-600' : 'bg-rose-600 text-white'}`}>普通</span>
-                        <div className="text-xs font-bold text-gray-900">普通代理</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold shrink-0 whitespace-nowrap ${!allowedRoles.includes('INVESTMENT_AGENT') ? 'bg-gray-300 text-gray-600' : 'bg-rose-600 text-white'}`}>普通</span>
+                        <div className="text-xs font-bold text-gray-900 whitespace-nowrap">普通代理</div>
+                        {isMobile && <span className="text-[10px] text-gray-500 truncate ml-1">· 专业拓店合伙人 · 流水提成</span>}
                       </div>
                       {allowedRoles.includes('INVESTMENT_AGENT') ? (
-                        <span className="text-[9px] text-rose-700 bg-rose-100 px-1 rounded font-bold">可开设</span>
+                        <span className="text-[9px] text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded font-bold shrink-0 whitespace-nowrap">可开设</span>
                       ) : (
-                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">受限</span>
                       )}
                     </div>
-                    <div className="text-[10px] mt-1 text-gray-500">专业拓店合伙人 · 流水提成</div>
+                    {!isMobile && <div className="text-[10px] mt-1 text-gray-500">专业拓店合伙人 · 流水提成</div>}
                   </button>
 
                   {/* 个人创业者 (BD) */}
@@ -798,18 +809,19 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         : 'bg-white hover:bg-gray-50 border-gray-200 border-l-4 border-l-purple-400 text-gray-700 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${!allowedRoles.includes('PARTNER') ? 'bg-gray-300 text-gray-600' : 'bg-purple-600 text-white'}`}>创客</span>
-                        <div className="text-xs font-bold text-gray-900">个人创业者 (BD)</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold shrink-0 whitespace-nowrap ${!allowedRoles.includes('PARTNER') ? 'bg-gray-300 text-gray-600' : 'bg-purple-600 text-white'}`}>创客</span>
+                        <div className="text-xs font-bold text-gray-900 whitespace-nowrap">个人创业者 (BD)</div>
+                        {isMobile && <span className="text-[10px] text-gray-500 truncate ml-1">· 个人创业者(BD) · 持续分润</span>}
                       </div>
                       {allowedRoles.includes('PARTNER') ? (
-                        <span className="text-[9px] text-purple-700 bg-purple-100 px-1 rounded font-bold">可开设</span>
+                        <span className="text-[9px] text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded font-bold shrink-0 whitespace-nowrap">可开设</span>
                       ) : (
-                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1 rounded">受限</span>
+                        <span className="text-[9px] text-gray-400 bg-gray-200 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">受限</span>
                       )}
                     </div>
-                    <div className="text-[10px] mt-1 text-gray-500">个人创业者(BD) · 持续分润</div>
+                    {!isMobile && <div className="text-[10px] mt-1 text-gray-500">个人创业者(BD) · 持续分润</div>}
                   </button>
                 </div>
               </div>
@@ -817,16 +829,13 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
               {/* 代理期限 (默认为一年时长，支持快捷选项及自定义选择具体年月日到期时间) */}
               <div className="bg-orange-50/60 p-3.5 rounded-xl border border-orange-200/90 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-gray-900 flex items-center gap-1.5 text-xs">
-                    <Calendar className="w-4 h-4 text-orange-600" />
+                  <h4 className="font-bold text-gray-900 flex items-center gap-1.5 text-xs flex-wrap">
+                    <Calendar className="w-4 h-4 text-orange-600 shrink-0" />
                     <span>代理期限 (合约合作周期)</span>
-                    <span className="text-[10px] text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full font-bold border border-orange-200">
+                    <span className="text-[10px] text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full font-bold border border-orange-200 whitespace-nowrap">
                       默认一年时长
                     </span>
                   </h4>
-                  <span className="text-[10px] text-gray-400">
-                    可在列表中第三行查看 · 编辑层级中可随时修改
-                  </span>
                 </div>
 
                 {/* 快捷时长按钮 */}
@@ -937,24 +946,24 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
                   {/* Nationwide Province/City/District/Street Cascading Selector */}
                   <div className="md:col-span-2 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-gray-600 font-semibold flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-gray-500" />
-                        <span>直辖代理/负责区域 (全国省/市/区/街道与商圈)</span>
-                        <span className="text-red-500">*</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-gray-600 font-semibold flex items-center gap-1 min-w-0">
+                        <MapPin className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                        <span className="truncate">{isMobile ? '直辖代理/负责区域 (省市区/商圈)' : '直辖代理/负责区域 (全国省/市/区/街道与商圈)'}</span>
+                        <span className="text-red-500 shrink-0">*</span>
                       </label>
                       <button
                         type="button"
                         onClick={() => setIsCustomEdit(!isCustomEdit)}
-                        className="text-[11px] text-gray-700 font-medium hover:underline cursor-pointer"
+                        className="text-[11px] text-gray-700 font-medium hover:underline cursor-pointer shrink-0 whitespace-nowrap"
                       >
-                        {isCustomEdit ? '切换为级联选择' : '自定义微调'}
+                        {isCustomEdit ? '切换级联选择' : '自定义微调'}
                       </button>
                     </div>
 
                     {!isCustomEdit ? (
                       <div className="space-y-2">
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div className={`grid gap-2 ${isMobile ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4'}`}>
                           {/* 1. Province / Municipality */}
                           <div>
                             <label className="block text-[11px] text-gray-500 mb-1">省份 / 直辖市</label>
@@ -1040,10 +1049,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
                         {/* Selected Preview Badge */}
                         <div className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg border border-gray-200 text-xs">
-                          <span className="text-gray-600">
+                          <span className="text-gray-600 truncate">
                             当前选定管辖区域：<strong className="text-gray-900 font-bold">{region}</strong>
                           </span>
-                          <span className="text-[11px] text-gray-400 hidden sm:inline">
+                          <span className="text-[11px] text-gray-400 hidden sm:inline shrink-0">
                             支持全国精细化到省市区及商圈
                           </span>
                         </div>
@@ -1063,7 +1072,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
                   {/* Upper agent binding */}
                   <div className="md:col-span-2">
-                    <div className="flex items-center justify-between mb-1">
+                    <div className={isMobile ? 'flex flex-col items-start gap-1 mb-1.5' : 'flex items-center justify-between mb-1'}>
                       <label className="block text-gray-600 font-semibold text-xs">
                         归属上级服务商/总代 (隶属上一级) <span className="text-red-500">*</span>
                       </label>
@@ -1075,14 +1084,14 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                     </div>
 
                     {!isHQ ? (
-                      <div className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 flex items-center justify-between shadow-2xs">
-                        <div className="flex items-center gap-2">
+                      <div className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 shadow-2xs">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-gray-900">[{currentUser.levelName}] {currentUser.name}</span>
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200 whitespace-nowrap">
                             当前直属上级 (自动归属)
                           </span>
                         </div>
-                        <span className="text-[10px] text-gray-400 font-mono">代理商编号: {formatAgentId(currentUser.id)}</span>
+                        <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">代理商编号: {formatAgentId(currentUser.id)}</span>
                       </div>
                     ) : (
                       <select
@@ -1172,9 +1181,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
               {/* 组织架构树形预览 (Tree Structure Preview: 左侧梯次缩进/不对齐，右侧全部对齐，同级节点颜色与树形完全一致) */}
               <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className={isMobile ? 'flex flex-col items-start gap-1' : 'flex items-center justify-between'}>
                   <label className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                    <GitBranch className="w-3.5 h-3.5 text-indigo-600" />
+                    <GitBranch className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                     <span>开设后组织架构树形效果预览</span>
                   </label>
                   <span className="text-[10px] text-slate-500 font-medium">
@@ -1184,14 +1193,14 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
                 <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
                   {/* 根节点: 平台总部 (0缩进，右侧平齐) */}
-                  <div className="w-full p-2.5 rounded-lg bg-gradient-to-r from-slate-900 to-indigo-950 text-white text-xs flex items-center justify-between shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700">
+                  <div className="w-full p-2.5 rounded-lg bg-gradient-to-r from-slate-900 to-indigo-950 text-white text-xs flex items-center justify-between gap-2 shadow-2xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700 shrink-0 whitespace-nowrap">
                         根节点
                       </span>
-                      <span className="font-bold">拼就乐平台总部</span>
+                      <span className="font-bold truncate">拼就乐平台总部</span>
                     </div>
-                    <span className="text-[10px] text-slate-300 font-mono">全国总控运营中心</span>
+                    <span className="text-[10px] text-slate-300 font-mono shrink-0 whitespace-nowrap">全国总控运营中心</span>
                   </div>
 
                   {/* 如果拟开设的是一级代理商：展示现有一级代理商（同级对比）及拟开设的一级代理商 */}
@@ -1200,36 +1209,36 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       {/* 现有一级代理商示例节点 (左侧缩进1级，右侧平齐，橙色主题) */}
                       <div className="relative pl-6 sm:pl-8">
                         <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
-                        <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                        <div className={`w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs shadow-2xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white shrink-0 whitespace-nowrap">
                               一级代理商
                             </span>
-                            <span className="font-bold text-gray-800">
-                              {accounts.find(a => a.role === 'LEVEL_1')?.name || '深圳华盛代理运营中心 (现有一级代理)'}
+                            <span className="font-bold text-gray-800 truncate">
+                              {accounts.find(a => a.role === 'LEVEL_1')?.name || '深圳华盛代理运营中心'}
                             </span>
-                            <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
                               现有同级节点
                             </span>
                           </div>
-                          <span className="text-[10px] text-gray-400 font-mono">一级长短对齐</span>
+                          {!isMobile && <span className="text-[10px] text-gray-400 font-mono shrink-0 whitespace-nowrap">一级长短对齐</span>}
                         </div>
                       </div>
 
-                      {/* 拟开设的一级代理商节点 (保持与现有同级完全相同的左侧缩进 pl-6/sm:pl-8 和橙色主题，右侧平齐) */}
+                      {/* 拟开设的一级代理商节点 */}
                       <div className="relative pl-6 sm:pl-8">
                         <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
-                        <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-orange-500 bg-orange-50/40 ring-1 ring-orange-300 shadow-xs flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                        <div className={`w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-orange-500 bg-orange-50/40 ring-1 ring-orange-300 shadow-xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white shrink-0 whitespace-nowrap">
                               一级代理商
                             </span>
-                            <span className="font-bold text-gray-900">{name || '新一级代理商名称'}</span>
-                            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200">
+                            <span className="font-bold text-gray-900 truncate">{name || '新一级代理商名称'}</span>
+                            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200 shrink-0 whitespace-nowrap">
                               拟开设新节点
                             </span>
                           </div>
-                          <span className="text-[10px] text-orange-700 font-medium">样式树形与现有一致 · 右侧对齐</span>
+                          {!isMobile && <span className="text-[10px] text-orange-700 font-medium shrink-0 whitespace-nowrap">样式树形与现有一致 · 右侧对齐</span>}
                         </div>
                       </div>
                     </>
@@ -1239,16 +1248,16 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       {parentId !== 'usr_hq_admin' && (
                         <div className="relative pl-6 sm:pl-8">
                           <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
-                          <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
-                            <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                          <div className={`w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs shadow-2xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white shrink-0 whitespace-nowrap">
                                 {accounts.find(a => a.id === parentId)?.levelName || '直属上级'}
                               </span>
-                              <span className="font-bold text-gray-800">
+                              <span className="font-bold text-gray-800 truncate">
                                 {accounts.find(a => a.id === parentId)?.name || presetParent?.name || '直属上级代理商'}
                               </span>
                             </div>
-                            <span className="text-[10px] text-gray-400">直属上级节点</span>
+                            {!isMobile && <span className="text-[10px] text-gray-400 shrink-0 whitespace-nowrap">直属上级节点</span>}
                           </div>
                         </div>
                       )}
@@ -1256,39 +1265,39 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                       {/* 如果拟开设的是二级代理商：展示现有的二级代理商 + 本次新添加的二级代理商 */}
                       {role === 'LEVEL_2' ? (
                         <>
-                          {/* 现有二级代理商示例节点 (左侧缩进2级 pl-12 sm:pl-16，右侧平齐，蓝色主题) */}
+                          {/* 现有二级代理商示例节点 */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                            <div className={`w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs shadow-2xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white shrink-0 whitespace-nowrap">
                                   二级代理
                                 </span>
-                                <span className="font-bold text-gray-800">
-                                  {accounts.find(a => a.role === 'LEVEL_2')?.name || '南山智联餐饮服务商 (现有二级代理)'}
+                                <span className="font-bold text-gray-800 truncate">
+                                  {accounts.find(a => a.role === 'LEVEL_2')?.name || '南山智联餐饮服务商'}
                                 </span>
-                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
                                   现有同级节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400 font-mono">二级长短对齐</span>
+                              {!isMobile && <span className="text-[10px] text-gray-400 font-mono shrink-0 whitespace-nowrap">二级长短对齐</span>}
                             </div>
                           </div>
 
-                          {/* 本次添加的二级代理 (保持与现有二级代理完全一样的左侧长短 pl-12 sm:pl-16 和蓝色主题，右侧平齐) */}
+                          {/* 本次添加的二级代理 */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-blue-500 bg-blue-50/40 ring-1 ring-blue-300 text-xs flex items-center justify-between shadow-xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                            <div className={`w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-blue-500 bg-blue-50/40 ring-1 ring-blue-300 text-xs shadow-xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white shrink-0 whitespace-nowrap">
                                   二级代理
                                 </span>
-                                <span className="font-bold text-gray-900">{name || '新二级代理名称'}</span>
-                                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                                <span className="font-bold text-gray-900 truncate">{name || '新二级代理名称'}</span>
+                                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0 whitespace-nowrap">
                                   本次添加新节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-blue-700 font-medium">保持现有二级同等树形 · 右侧平齐</span>
+                              {!isMobile && <span className="text-[10px] text-blue-700 font-medium shrink-0 whitespace-nowrap">保持现有二级同等树形 · 右侧平齐</span>}
                             </div>
                           </div>
                         </>
@@ -1297,52 +1306,52 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           {/* 直属二级代理 (上级) */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                            <div className={`w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs shadow-2xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white shrink-0 whitespace-nowrap">
                                   二级代理
                                 </span>
-                                <span className="font-bold text-gray-800">
-                                  {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商 (直属二级)'}
+                                <span className="font-bold text-gray-800 truncate">
+                                  {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商'}
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                              {!isMobile && <span className="text-[10px] text-gray-400 shrink-0 whitespace-nowrap">直属上级节点</span>}
                             </div>
                           </div>
 
                           {/* 现有普通代理示例节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-rose-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                            <div className={`w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-rose-500 text-xs shadow-2xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white shrink-0 whitespace-nowrap">
                                   普通代理
                                 </span>
-                                <span className="font-bold text-gray-800">
-                                  {accounts.find(a => a.role === 'INVESTMENT_AGENT')?.name || '陈智勇 (现有普通代理)'}
+                                <span className="font-bold text-gray-800 truncate">
+                                  {accounts.find(a => a.role === 'INVESTMENT_AGENT')?.name || '陈智勇'}
                                 </span>
-                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
                                   现有同级节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400 font-mono">拓店长短对齐</span>
+                              {!isMobile && <span className="text-[10px] text-gray-400 font-mono shrink-0 whitespace-nowrap">拓店长短对齐</span>}
                             </div>
                           </div>
 
                           {/* 本次添加的普通代理节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
-                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-rose-500 bg-rose-50/40 ring-1 ring-rose-300 text-xs flex items-center justify-between shadow-xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                            <div className={`w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-rose-500 bg-rose-50/40 ring-1 ring-rose-300 text-xs shadow-xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white shrink-0 whitespace-nowrap">
                                   普通代理
                                 </span>
-                                <span className="font-bold text-gray-900">{name || '新普通代理主体'}</span>
-                                <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                <span className="font-bold text-gray-900 truncate">{name || '新普通代理主体'}</span>
+                                <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 shrink-0 whitespace-nowrap">
                                   本次添加新节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-rose-700 font-medium">直属二级代理 · 玫瑰红边框 · 右侧平齐</span>
+                              {!isMobile && <span className="text-[10px] text-rose-700 font-medium shrink-0 whitespace-nowrap">直属二级代理 · 玫瑰红边框 · 右侧平齐</span>}
                             </div>
                           </div>
                         </>
@@ -1351,52 +1360,52 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           {/* 直属二级代理 (上级) */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                            <div className={`w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs shadow-2xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white shrink-0 whitespace-nowrap">
                                   二级代理
                                 </span>
-                                <span className="font-bold text-gray-800">
-                                  {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商 (直属二级)'}
+                                <span className="font-bold text-gray-800 truncate">
+                                  {accounts.find(a => a.id === parentId)?.name || '南山智联餐饮服务商'}
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                              {!isMobile && <span className="text-[10px] text-gray-400 shrink-0 whitespace-nowrap">直属上级节点</span>}
                             </div>
                           </div>
 
                           {/* 现有个人创业者示例节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-purple-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                            <div className={`w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-purple-500 text-xs shadow-2xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white shrink-0 whitespace-nowrap">
                                   个人创业者
                                 </span>
-                                <span className="font-bold text-gray-800">
-                                  {accounts.find(a => a.role === 'PARTNER')?.name || '林联盟 (现有个人创业者)'}
+                                <span className="font-bold text-gray-800 truncate">
+                                  {accounts.find(a => a.role === 'PARTNER')?.name || '林联盟'}
                                 </span>
-                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
                                   现有同级节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400 font-mono">创客长短对齐</span>
+                              {!isMobile && <span className="text-[10px] text-gray-400 font-mono shrink-0 whitespace-nowrap">创客长短对齐</span>}
                             </div>
                           </div>
 
                           {/* 本次添加的个人创业者节点 */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
-                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-purple-500 bg-purple-50/40 ring-1 ring-purple-300 text-xs flex items-center justify-between shadow-xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                            <div className={`w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-purple-500 bg-purple-50/40 ring-1 ring-purple-300 text-xs shadow-xs ${isMobile ? 'space-y-1' : 'flex items-center justify-between'}`}>
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white shrink-0 whitespace-nowrap">
                                   个人创业者
                                 </span>
-                                <span className="font-bold text-gray-900">{name || '新渠道伙伴主体'}</span>
-                                <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                <span className="font-bold text-gray-900 truncate">{name || '新渠道伙伴主体'}</span>
+                                <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200 shrink-0 whitespace-nowrap">
                                   本次添加新节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-purple-700 font-medium">保持现有三级同等树形 · 紫色边框 · 右侧平齐</span>
+                              {!isMobile && <span className="text-[10px] text-purple-700 font-medium shrink-0 whitespace-nowrap">保持现有三级同等树形 · 紫色边框 · 右侧平齐</span>}
                             </div>
                           </div>
                         </>
@@ -1513,20 +1522,20 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
               {/* 数据权限单选框 (必填项，默认全部) */}
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/90 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-slate-800 font-bold text-xs flex items-center gap-1">
+                <div className={isMobile ? 'flex flex-col items-start gap-1' : 'flex items-center justify-between'}>
+                  <label className="block text-slate-800 font-bold text-xs flex items-center gap-1 flex-wrap">
                     <span>数据权限</span>
                     <span className="text-red-500 font-bold">*</span>
                     <span className="text-[10px] text-slate-400 font-normal ml-1">
                       (限制该账号能查阅的代理层级与商户交易数据范围)
                     </span>
                   </label>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-mono">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-mono shrink-0 whitespace-nowrap">
                     当前选择: <strong className="text-orange-600">{dataScope}</strong>
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className={`grid gap-2 ${isMobile ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4'}`}>
                   {DATA_PERMISSION_SCOPES.map(opt => {
                     const isSelected = dataScope === opt.value;
                     return (
@@ -1544,9 +1553,9 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                           value={opt.value}
                           checked={isSelected}
                           onChange={() => setDataScope(opt.value)}
-                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer shrink-0"
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
                             {opt.label}
                           </div>

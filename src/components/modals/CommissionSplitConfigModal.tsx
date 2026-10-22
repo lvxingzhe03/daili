@@ -608,12 +608,16 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
       : beneficiaries.filter(b => b.id === selectedPartyId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
+    <div
+      className={`fixed inset-0 z-50 flex justify-center bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200 ${
+        isMobileDevice ? 'items-end p-0 mobile-bottom-sheet-overlay' : 'items-center p-2 sm:p-5'
+      }`}
+    >
       <div
-        className={`bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-slate-800 transition-all ${
+        className={`bg-white shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-slate-800 transition-all ${
           isMobileDevice
-            ? 'w-full max-w-[430px] max-h-[92vh] text-xs'
-            : 'w-full max-w-5xl max-h-[92vh] text-xs'
+            ? 'w-full max-w-full h-[95%] max-h-[95%] rounded-t-3xl rounded-b-none text-xs animate-in slide-in-from-bottom duration-200'
+            : 'rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] text-xs'
         }`}
       >
         {/* Pinned Header */}
@@ -639,7 +643,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                   </span>
                 )}
               </div>
-              <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 whitespace-nowrap">
+              <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">
                 按到店、外卖、收银独立配置分成 · 银盛结算实时划拨
               </p>
             </div>
@@ -662,11 +666,15 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
             <div className="flex items-center justify-center w-6 h-6 rounded-md bg-orange-600 text-white font-black text-xs shrink-0 shadow-xs">
               {beneficiaries.length}
             </div>
-            <div className="text-xs font-bold text-slate-900 flex items-center gap-1 whitespace-nowrap">
+            <div className="text-xs font-bold text-slate-900 flex items-center gap-1 whitespace-nowrap min-w-0">
               <span>共配置</span>
               <span className="text-orange-600 font-extrabold">{beneficiaries.length}</span>
               <span>方分润主体</span>
-              <span className="text-[10px] font-normal text-slate-400 truncate max-w-[150px] sm:max-w-none">
+              <span
+                className={`text-[10px] font-normal text-slate-400 truncate ${
+                  isMobileDevice ? 'max-w-[110px]' : 'max-w-[150px] sm:max-w-none'
+                }`}
+              >
                 ({beneficiaries.map(b => b.roleName).join(' + ')})
               </span>
             </div>

@@ -520,28 +520,32 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
+    <div
+      className={`fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center animate-in fade-in duration-150 ${
+        isMobile ? 'items-end p-0 mobile-bottom-sheet-overlay' : 'items-center p-2 sm:p-4'
+      }`}
+    >
       <div
-        className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative my-2 sm:my-4 flex flex-col overflow-hidden transition-all ${
+        className={`bg-white shadow-2xl border border-gray-200 relative flex flex-col overflow-hidden transition-all ${
           isMobile
-            ? 'max-w-[390px] w-[calc(100%-16px)] max-h-[85vh] text-xs'
-            : 'max-w-2xl w-full max-h-[92vh]'
+            ? 'w-full max-w-full h-[95%] max-h-[95%] rounded-t-3xl rounded-b-none m-0 text-xs animate-in slide-in-from-bottom duration-200'
+            : 'rounded-2xl max-w-2xl w-full max-h-[92vh] my-2 sm:my-4'
         }`}
       >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center border border-gray-200">
-              <Layers className="w-5 h-5" />
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-gray-200 flex items-center justify-between bg-white gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center border border-gray-200 shrink-0">
+              <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-gray-900">编辑代理层级</h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 border border-gray-200">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold text-gray-900 whitespace-nowrap">编辑代理层级</h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap shrink-0">
                   平台总部特权
                 </span>
               </div>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-[11px] sm:text-xs text-gray-500 mt-0.5 truncate">
                 调整【{agent.name}】的组织架构层级、授权业务区域与隶属上级
               </p>
             </div>
@@ -549,7 +553,7 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+            className="p-1.5 sm:p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -841,27 +845,27 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
           </div>
 
           {/* 组织架构树形预览 (Tree Structure Preview: 左侧梯次缩进/不对齐，右侧全部对齐，同级节点颜色与树形完全一致) */}
-          <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                <GitBranch className="w-3.5 h-3.5 text-indigo-600" />
+          <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-3 sm:p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between flex-wrap gap-1">
+              <label className="font-bold text-slate-800 text-xs flex items-center gap-1.5 whitespace-nowrap">
+                <GitBranch className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                 <span>调整后组织架构树形效果预览</span>
               </label>
               <span className="text-[10px] text-slate-500 font-medium">
-                左侧按层级梯次缩进 · 右侧完全平齐 · 同级颜色树形完全一致
+                左侧按层级梯次缩进 · 同级颜色树形一致
               </span>
             </div>
 
-            <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+            <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 space-y-2">
               {/* 根节点: 平台总部 (0缩进，右侧平齐) */}
-              <div className="w-full p-2.5 rounded-lg bg-gradient-to-r from-slate-900 to-indigo-950 text-white text-xs flex items-center justify-between shadow-2xs">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700">
+              <div className="w-full p-2.5 rounded-lg bg-gradient-to-r from-slate-900 to-indigo-950 text-white text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-orange-400 border border-slate-700 whitespace-nowrap shrink-0">
                     根节点
                   </span>
                   <span className="font-bold">{hqAccount.name}</span>
                 </div>
-                <span className="text-[10px] text-slate-300 font-mono">平台总部直管总控</span>
+                <span className="text-[10px] text-slate-300 font-mono whitespace-nowrap">平台总部直管总控</span>
               </div>
 
               {/* 如果目标层级是一级代理商：展示现有一级代理商（同级对比）及本次调整后的一级代理商 */}
@@ -870,36 +874,36 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                   {/* 现有一级代理商示例节点 (左侧缩进1级，右侧平齐，橙色主题) */}
                   <div className="relative pl-6 sm:pl-8">
                     <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
-                    <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                    <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white whitespace-nowrap shrink-0">
                           一级代理商
                         </span>
                         <span className="font-bold text-gray-800">
                           {accounts.find(a => a.role === 'LEVEL_1' && a.id !== agent.id)?.name || '深圳华盛代理运营中心 (现有一级代理)'}
                         </span>
-                        <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
                           现有同级节点
                         </span>
                       </div>
-                      <span className="text-[10px] text-gray-400 font-mono">一级长短对齐</span>
+                      <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">一级长短对齐</span>
                     </div>
                   </div>
 
                   {/* 本次调整的一级代理商节点 (保持与现有同级完全相同的左侧缩进 pl-6/sm:pl-8 和橙色主题，右侧平齐) */}
                   <div className="relative pl-6 sm:pl-8">
                     <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
-                    <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-orange-500 bg-orange-50/40 ring-1 ring-orange-300 shadow-xs flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                    <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-orange-500 bg-orange-50/40 ring-1 ring-orange-300 shadow-xs flex items-center justify-between flex-wrap gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white whitespace-nowrap shrink-0">
                           一级代理商
                         </span>
                         <span className="font-bold text-gray-900">{levelName || agent.name}</span>
-                        <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200">
+                        <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200 whitespace-nowrap shrink-0">
                           本次变更生效节点
                         </span>
                       </div>
-                      <span className="text-[10px] text-orange-700 font-medium">样式树形与现有一致 · 右侧对齐</span>
+                      <span className="text-[10px] text-orange-700 font-medium whitespace-nowrap">样式树形与现有一致</span>
                     </div>
                   </div>
                 </>
@@ -908,14 +912,14 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                   {/* 上级节点：直属一级代理商 (左侧缩进1级，右侧平齐，橙色主题) */}
                   <div className="relative pl-6 sm:pl-8">
                     <div className="absolute left-2.5 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300" />
-                    <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between shadow-2xs">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+                    <div className="w-full p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-orange-500 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white whitespace-nowrap shrink-0">
                           一级代理商
                         </span>
                         <span className="font-bold text-gray-800">{parentName || '直属一级代理商'}</span>
                       </div>
-                      <span className="text-[10px] text-gray-400">直属上级节点</span>
+                      <span className="text-[10px] text-gray-400 whitespace-nowrap">直属上级节点</span>
                     </div>
                   </div>
 
@@ -925,36 +929,36 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                       {/* 现有二级代理商示例节点 (左侧缩进2级 pl-12 sm:pl-16，右侧平齐，蓝色主题) */}
                       <div className="relative pl-12 sm:pl-16">
                         <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                        <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                        <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white whitespace-nowrap shrink-0">
                               二级代理商
                             </span>
                             <span className="font-bold text-gray-800">
                               {accounts.find(a => a.role === 'LEVEL_2' && a.id !== agent.id)?.name || '南山智联餐饮服务商 (现有二级代理)'}
                             </span>
-                            <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
                               现有同级节点
                             </span>
                           </div>
-                          <span className="text-[10px] text-gray-400 font-mono">二级长短对齐</span>
+                          <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">二级长短对齐</span>
                         </div>
                       </div>
 
                       {/* 本次调整的二级代理商 (保持与现有二级代理商完全一样的左侧长短 pl-12 sm:pl-16 和蓝色主题，右侧平齐) */}
                       <div className="relative pl-12 sm:pl-16">
                         <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                        <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-blue-500 bg-blue-50/40 ring-1 ring-blue-300 text-xs flex items-center justify-between shadow-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                        <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-blue-500 bg-blue-50/40 ring-1 ring-blue-300 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-xs">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white whitespace-nowrap shrink-0">
                               二级代理商
                             </span>
                             <span className="font-bold text-gray-900">{levelName || agent.name}</span>
-                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 whitespace-nowrap shrink-0">
                               本次变更生效节点
                             </span>
                           </div>
-                          <span className="text-[10px] text-blue-700 font-medium">保持现有二级同等树形 · 右侧平齐</span>
+                          <span className="text-[10px] text-blue-700 font-medium whitespace-nowrap">保持现有二级同等树形</span>
                         </div>
                       </div>
                     </>
@@ -965,52 +969,52 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                           {/* 直属二级代理商 (上级) */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white whitespace-nowrap shrink-0">
                                   二级代理商
                                 </span>
                                 <span className="font-bold text-gray-800">
                                   {accounts.find(a => a.id === parentId)?.name || '直属二级服务商'}
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                              <span className="text-[10px] text-gray-400 whitespace-nowrap">直属上级节点</span>
                             </div>
                           </div>
 
                           {/* 现有招商代理示例节点 (左侧缩进3级 pl-18 sm:pl-24，玫瑰红左边框，右侧平齐) */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-rose-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-rose-500 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white whitespace-nowrap shrink-0">
                                   招商代理
                                 </span>
                                 <span className="font-bold text-gray-800">
                                   {accounts.find(a => a.role === 'INVESTMENT_AGENT' && a.id !== agent.id)?.name || '陈智勇 (现有招商代理)'}
                                 </span>
-                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
                                   现有同级节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400 font-mono">招商长短对齐</span>
+                              <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">招商长短对齐</span>
                             </div>
                           </div>
 
                           {/* 本次变更的招商代理节点 (保持与现有招商代理完全一样的左侧长短 pl-18 sm:pl-24 和玫瑰红主题，右侧平齐) */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-rose-200" />
-                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-rose-500 bg-rose-50/40 ring-1 ring-rose-300 text-xs flex items-center justify-between shadow-xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-rose-500 bg-rose-50/40 ring-1 ring-rose-300 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-xs">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white whitespace-nowrap shrink-0">
                                   招商代理
                                 </span>
                                 <span className="font-bold text-gray-900">{levelName || agent.name}</span>
-                                <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 whitespace-nowrap shrink-0">
                                   本次变更生效节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-rose-700 font-medium">保持现有三级同等树形 · 玫瑰红边框 · 右侧平齐</span>
+                              <span className="text-[10px] text-rose-700 font-medium whitespace-nowrap">保持现有三级同等树形</span>
                             </div>
                           </div>
                         </>
@@ -1019,52 +1023,52 @@ export const EditHierarchyModal: React.FC<EditHierarchyModalProps> = ({
                           {/* 直属二级代理商 (上级) */}
                           <div className="relative pl-12 sm:pl-16">
                             <div className="absolute left-5 sm:left-7 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-blue-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-blue-500 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white whitespace-nowrap shrink-0">
                                   二级代理商
                                 </span>
                                 <span className="font-bold text-gray-800">
                                   {accounts.find(a => a.id === parentId)?.name || '直属二级服务商'}
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400">直属上级节点</span>
+                              <span className="text-[10px] text-gray-400 whitespace-nowrap">直属上级节点</span>
                             </div>
                           </div>
 
                           {/* 现有渠道伙伴示例节点 (左侧缩进3级 pl-18 sm:pl-24，紫色左边框，右侧平齐) */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
-                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-purple-500 text-xs flex items-center justify-between shadow-2xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                            <div className="w-full p-2 rounded-lg bg-white border border-gray-200 border-l-4 border-l-purple-500 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-2xs">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white whitespace-nowrap shrink-0">
                                   渠道伙伴
                                 </span>
                                 <span className="font-bold text-gray-800">
                                   {accounts.find(a => a.role === 'PARTNER' && a.id !== agent.id)?.name || '林联盟 (现有渠道伙伴)'}
                                 </span>
-                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
                                   现有同级节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-gray-400 font-mono">伙伴长短对齐</span>
+                              <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">伙伴长短对齐</span>
                             </div>
                           </div>
 
                           {/* 本次变更的渠道伙伴节点 (保持与现有渠道伙伴完全一样的左侧长短 pl-18 sm:pl-24 和紫色主题，右侧平齐) */}
                           <div className="relative pl-18 sm:pl-24">
                             <div className="absolute left-8 sm:left-11 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-purple-200" />
-                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-purple-500 bg-purple-50/40 ring-1 ring-purple-300 text-xs flex items-center justify-between shadow-xs">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">
+                            <div className="w-full p-2.5 rounded-lg border border-gray-200 border-l-4 border-l-purple-500 bg-purple-50/40 ring-1 ring-purple-300 text-xs flex items-center justify-between flex-wrap gap-1.5 shadow-xs">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white whitespace-nowrap shrink-0">
                                   渠道伙伴
                                 </span>
                                 <span className="font-bold text-gray-900">{levelName || agent.name}</span>
-                                <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200 whitespace-nowrap shrink-0">
                                   本次变更生效节点
                                 </span>
                               </div>
-                              <span className="text-[10px] text-purple-700 font-medium">保持现有三级同等树形 · 紫色边框 · 右侧平齐</span>
+                              <span className="text-[10px] text-purple-700 font-medium whitespace-nowrap">保持现有三级同等树形</span>
                             </div>
                           </div>
                         </>

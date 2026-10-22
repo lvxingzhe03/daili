@@ -269,7 +269,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
     <div
       className={
         isMobile
-          ? 'fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-end justify-center z-[90] p-0 animate-fade-in'
+          ? 'fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-end justify-center z-[90] p-0 mobile-bottom-sheet-overlay animate-fade-in'
           : 'fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-[90] p-4 animate-fade-in'
       }
       onClick={onClose}
@@ -277,7 +277,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
       <div
         className={
           isMobile
-            ? 'bg-white rounded-t-[24px] shadow-2xl w-full max-h-[86vh] flex flex-col overflow-hidden border-t border-neutral-200 relative'
+            ? 'bg-white rounded-t-[24px] rounded-b-none shadow-2xl w-full h-[95%] max-h-[95%] flex flex-col overflow-hidden border-t border-neutral-200 relative'
             : 'bg-white rounded-[24px] shadow-2xl w-full max-w-2xl max-h-[84vh] flex flex-col overflow-hidden border border-neutral-200/80 relative'
         }
         onClick={e => e.stopPropagation()}
@@ -291,8 +291,8 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
           <div className="min-w-0 pr-1">
             <h2
               className={`${
-                isMobile ? 'text-lg' : 'text-xl'
-              } font-bold text-neutral-900 tracking-tight`}
+                isMobile ? 'text-base' : 'text-xl'
+              } font-bold text-neutral-900 tracking-tight whitespace-nowrap`}
             >
               推荐管理
             </h2>
@@ -522,7 +522,7 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
               </span>
             </div>
 
-            <div className="bg-[#F3F4F6] rounded-2xl p-4 sm:p-5">
+            <div className={`bg-[#F3F4F6] rounded-2xl ${isMobile ? 'p-3' : 'p-4 sm:p-5'}`}>
               {currentAgentReferrals.length === 0 ? (
                 <div className="py-10 text-center space-y-2">
                   <div className="text-sm font-medium text-neutral-600">
@@ -531,6 +531,54 @@ export const AgentReferralModal: React.FC<AgentReferralModalProps> = ({
                   <div className="text-xs text-neutral-400">
                     点击右上角「+ 添加介绍人」，通过代理商编号或代理手机号搜索后再点击加入列表
                   </div>
+                </div>
+              ) : isMobile ? (
+                <div className="space-y-2.5">
+                  {currentAgentReferrals.map(record => (
+                    <div
+                      key={record.id}
+                      className="bg-white rounded-xl p-3 border border-neutral-200/80 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between border-b border-neutral-100 pb-1.5">
+                        <span className="text-[11px] text-neutral-500 font-mono whitespace-nowrap">
+                          推荐时间: {record.createdAt}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleTriggerDelete(record)}
+                          className="px-2 py-0.5 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors flex items-center gap-1 text-[11px] shrink-0 whitespace-nowrap cursor-pointer"
+                          title="删除该条推荐记录"
+                        >
+                          <Trash2 className="w-3 h-3 shrink-0" />
+                          <span>删除</span>
+                        </button>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-neutral-500 whitespace-nowrap shrink-0">介绍人:</span>
+                        <div className="text-right min-w-0">
+                          <div className="font-semibold text-neutral-900 truncate">
+                            {record.referrerName}
+                          </div>
+                          <div className="text-[10px] text-neutral-500 font-mono">
+                            代理商编号: {record.referrerCode} · {record.referrerPhone}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-2 pt-1 border-t border-neutral-100/80">
+                        <span className="text-neutral-500 whitespace-nowrap shrink-0">推荐代理方:</span>
+                        <div className="text-right min-w-0">
+                          <div className="font-semibold text-neutral-900 truncate">
+                            {record.receiverAgentName || targetAgent.name}
+                          </div>
+                          <div className="text-[10px] text-neutral-500 font-mono">
+                            代理商编号: {record.receiverAgentCode || targetPCode}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <div className="divide-y divide-neutral-200/80">

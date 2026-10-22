@@ -354,12 +354,18 @@ export const YinshengOnboardModal: React.FC<YinshengOnboardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
+    <div
+      className={`fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center animate-in fade-in duration-150 ${
+        isMobile
+          ? 'items-end p-0 mobile-bottom-sheet-overlay'
+          : 'items-center p-2 sm:p-4'
+      }`}
+    >
       <div
-        className={`bg-white rounded-2xl shadow-2xl border border-gray-200 relative my-2 sm:my-4 flex flex-col overflow-hidden transition-all ${
+        className={`bg-white shadow-2xl border border-gray-200 relative flex flex-col overflow-hidden transition-all ${
           isMobile
-            ? 'max-w-[390px] w-[calc(100%-16px)] max-h-[82vh] text-xs'
-            : 'max-w-2xl w-full max-h-[92vh]'
+            ? 'w-full max-w-full h-[95%] max-h-[95%] my-0 rounded-t-3xl rounded-b-none text-xs'
+            : 'max-w-2xl w-full max-h-[92vh] my-2 sm:my-4 rounded-2xl'
         }`}
       >
         {/* Top Header */}

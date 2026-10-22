@@ -452,42 +452,42 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                 </div>
 
                 {/* 第四行：银盛进件/分账状态条与操作按钮组 */}
-                <div className="flex items-center justify-between pt-1 border-t border-gray-100 gap-1.5">
+                <div className="flex items-center justify-between flex-wrap pt-1 border-t border-gray-100 gap-1.5">
                   {/* 银盛状态按钮 */}
                   {isYinshengActive ? (
                     <button
                       type="button"
                       onClick={() => setOnboardStore(store)}
-                      className="px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 flex items-center gap-1 cursor-pointer shrink-0"
+                      className="px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                       title="银盛特约商户分账已开通，点击查看详情"
                     >
-                      <CreditCard className="w-3 h-3 text-blue-600" />
-                      <span>银盛资质已通</span>
+                      <CreditCard className="w-3 h-3 text-blue-600 shrink-0" />
+                      <span className="whitespace-nowrap">银盛资质已通</span>
                     </button>
                   ) : isYinshengAuditing ? (
                     <button
                       type="button"
                       onClick={() => setOnboardStore(store)}
-                      className="px-2 py-1 rounded-lg text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 flex items-center gap-1 cursor-pointer shrink-0"
+                      className="px-2 py-1 rounded-lg text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                       title="银盛进件审核中，点击查看或催审"
                     >
-                      <Clock className="w-3 h-3 text-purple-600 animate-spin" />
-                      <span>银盛审核中</span>
+                      <Clock className="w-3 h-3 text-purple-600 animate-spin shrink-0" />
+                      <span className="whitespace-nowrap">银盛审核中</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setOnboardStore(store)}
-                      className="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100 flex items-center gap-1 cursor-pointer shrink-0 shadow-2xs"
+                      className="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                       title="银盛分账未开通，点击发起进件申请"
                     >
-                      <AlertCircle className="w-3 h-3 text-amber-600" />
-                      <span>申请银盛分账</span>
+                      <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" />
+                      <span className="whitespace-nowrap">申请银盛分账</span>
                     </button>
                   )}
 
                   {/* 操作按钮组: 详情 / 分润设置 / 解绑 */}
-                  <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+                  <div className="flex items-center flex-wrap gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => setSelectedStoreDetail(store)}

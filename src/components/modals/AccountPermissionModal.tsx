@@ -53,7 +53,9 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
     toggleAccountStatus,
     switchUser,
     subAccountPresets,
+    viewMode,
   } = useApp();
+  const isMobile = viewMode === 'MOBILE';
 
   // Tab View: 'LIST' (账号列表), 'ADD_NEW' (新加账号), 'EDIT_ACCOUNT' (编辑账号)
   const [activeTab, setActiveTab] = useState<'LIST' | 'ADD_NEW' | 'EDIT_ACCOUNT'>('LIST');
@@ -252,59 +254,98 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
   const badge = formatRoleBadge(targetAccount.role);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white rounded-xl max-w-4xl w-full shadow-xl border border-slate-200 relative animate-in fade-in duration-150 max-h-[90vh] flex flex-col text-slate-800">
-        
+    <div
+      className={`fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex justify-center ${
+        isMobile
+          ? 'items-end p-0 mobile-bottom-sheet-overlay animate-in fade-in duration-200'
+          : 'items-center p-3 sm:p-4'
+      }`}
+      onClick={isMobile ? onClose : undefined}
+    >
+      <div
+        onClick={isMobile ? e => e.stopPropagation() : undefined}
+        className={`bg-white shadow-xl border border-slate-200 relative flex flex-col text-slate-800 overflow-hidden ${
+          isMobile
+            ? 'w-full max-w-full h-[95%] max-h-[95%] rounded-t-3xl rounded-b-none animate-in slide-in-from-bottom duration-200'
+            : 'rounded-xl max-w-4xl w-full animate-in fade-in duration-150 max-h-[90vh]'
+        }`}
+      >
         {/* Header - Minimalist & Calm */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0 bg-white">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200">
-              <KeyRound className="w-4 h-4" />
+        <div
+          className={`flex items-center justify-between ${
+            isMobile ? 'px-3.5 py-3 rounded-t-3xl' : 'px-6 py-4'
+          } border-b border-slate-200 shrink-0 bg-white`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
+            <div
+              className={`${
+                isMobile ? 'w-7 h-7' : 'w-9 h-9'
+              } rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200`}
+            >
+              <KeyRound className={isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-slate-900">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className={`${isMobile ? 'text-xs' : 'text-base'} font-bold text-slate-900 whitespace-nowrap`}>
                   账号与权限管理
                 </h3>
-                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
                   {targetAccount.levelName}
                 </span>
-                <span className="text-xs text-slate-500 font-medium">
-                  {targetAccount.name}
-                </span>
+                {!isMobile && (
+                  <span className="text-xs text-slate-500 font-medium">
+                    {targetAccount.name}
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                管理该机构的主管理员账号与细分子岗位账号，分配对应功能模块操作权限
-              </p>
+              {isMobile ? (
+                <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                  {targetAccount.name}
+                </p>
+              ) : (
+                <p className="text-xs text-slate-500 mt-0.5">
+                  管理该机构的主管理员账号与细分子岗位账号，分配对应功能模块操作权限
+                </p>
+              )}
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className={isMobile ? 'w-4 h-4' : 'w-5 h-5'} />
           </button>
         </div>
 
         {/* Global Success Notification */}
         {savedSuccessMsg && (
-          <div className="mx-6 mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+          <div
+            className={`${
+              isMobile ? 'mx-3.5 mt-2.5 p-2.5 text-[11px]' : 'mx-6 mt-3 p-3 text-xs'
+            } rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2 animate-in fade-in shrink-0`}
+          >
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{savedSuccessMsg}</span>
           </div>
         )}
 
         {/* Subdued Tab Navigation */}
-        <div className="flex items-center justify-between px-6 pt-3 shrink-0 border-b border-slate-200 bg-slate-50/50">
-          <div className="flex items-center gap-1">
+        <div
+          className={`flex items-center justify-between ${
+            isMobile ? 'px-3.5 pt-2' : 'px-6 pt-3'
+          } shrink-0 border-b border-slate-200 bg-slate-50/50`}
+        >
+          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('LIST');
                 setEditingAccountId(null);
               }}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+              className={`${
+                isMobile ? 'px-2.5 py-2 text-xs' : 'px-3 py-2 text-xs'
+              } font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'LIST'
                   ? 'border-orange-600 text-orange-600 font-bold'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -319,7 +360,9 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                 setActiveTab('ADD_NEW');
                 setEditingAccountId(null);
               }}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+              className={`${
+                isMobile ? 'px-2.5 py-2 text-xs' : 'px-3 py-2 text-xs'
+              } font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'ADD_NEW'
                   ? 'border-orange-600 text-orange-600 font-bold'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -329,17 +372,21 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
             </button>
 
             {activeTab === 'EDIT_ACCOUNT' && (
-              <span className="px-3 py-2 text-xs font-bold border-b-2 border-slate-800 text-slate-900">
+              <span
+                className={`${
+                  isMobile ? 'px-2 py-2 text-xs max-w-[130px] truncate' : 'px-3 py-2 text-xs'
+                } font-bold border-b-2 border-slate-800 text-slate-900 whitespace-nowrap`}
+              >
                 正在编辑: {editName || editUsername}
               </span>
             )}
           </div>
 
-          {activeTab === 'LIST' && (
+          {!isMobile && activeTab === 'LIST' && (
             <button
               type="button"
               onClick={() => setActiveTab('ADD_NEW')}
-              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-lg flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>新建子账号</span>
@@ -348,23 +395,34 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="overflow-y-auto p-6 space-y-4 flex-1">
-
+        <div className={`overflow-y-auto ${isMobile ? 'p-3.5 space-y-3' : 'p-6 space-y-4'} flex-1`}>
           {/* =========================================================================
               VIEW 1: 现有分配账号列表 (简洁朴素的表格/列表设计)
              ========================================================================= */}
           {activeTab === 'LIST' && (
-            <div className="space-y-4">
+            <div className={isMobile ? 'space-y-3' : 'space-y-4'}>
               {/* Understated Summary Strip */}
-              <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
-                <div className="flex items-center gap-6">
-                  <span>总账号数: <strong className="text-slate-900">{allAssignedAccounts.length}</strong> 个</span>
-                  <span>机构主账号: <strong className="text-slate-900">1</strong> 个</span>
-                  <span>业务子账号: <strong className="text-slate-900">{subAccounts.length}</strong> 个</span>
+              <div
+                className={`flex items-center justify-between ${
+                  isMobile ? 'px-3 py-2 text-[11px]' : 'px-4 py-2.5 text-xs'
+                } bg-slate-50 border border-slate-200 rounded-xl text-slate-600`}
+              >
+                <div className={`flex items-center ${isMobile ? 'justify-between w-full' : 'gap-6'}`}>
+                  <span className="whitespace-nowrap">
+                    总账号数: <strong className="text-slate-900">{allAssignedAccounts.length}</strong> 个
+                  </span>
+                  <span className="whitespace-nowrap">
+                    机构主账号: <strong className="text-slate-900">1</strong> 个
+                  </span>
+                  <span className="whitespace-nowrap">
+                    业务子账号: <strong className="text-slate-900">{subAccounts.length}</strong> 个
+                  </span>
                 </div>
-                <span className="text-[11px] text-slate-400">
-                  支持按财务、拓展、运营多角色独立授权
-                </span>
+                {!isMobile && (
+                  <span className="text-[11px] text-slate-400">
+                    支持按财务、拓展、运营多角色独立授权
+                  </span>
+                )}
               </div>
 
               {/* Accounts List */}
@@ -378,93 +436,189 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                   return (
                     <div
                       key={acc.id}
-                      className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors"
+                      className={`${
+                        isMobile ? 'p-3 rounded-2xl' : 'p-4 rounded-xl'
+                      } border border-slate-200 bg-white hover:border-slate-300 transition-colors`}
                     >
-                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        
+                      <div className={`flex flex-col ${isMobile ? 'gap-2.5' : 'lg:flex-row lg:items-center justify-between gap-3'}`}>
                         {/* Account Details */}
                         <div className="space-y-2 flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-sm text-slate-900">
-                              {acc.name}
-                            </span>
+                          {isMobile ? (
+                            <div className="space-y-1.5">
+                              {/* Row 1: Name + Status */}
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-xs text-slate-900 truncate">
+                                  {acc.name}
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[10px] font-medium whitespace-nowrap ${
+                                      isPrimary
+                                        ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                                        : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                    }`}
+                                  >
+                                    {isPrimary ? '主账号' : '子账号'}
+                                  </span>
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.2 rounded whitespace-nowrap ${
+                                      acc.status === 'disabled'
+                                        ? 'bg-red-50 text-red-700 border border-red-200'
+                                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        acc.status === 'disabled' ? 'bg-red-500' : 'bg-emerald-500'
+                                      }`}
+                                    />
+                                    {acc.status === 'disabled' ? '已冻结' : '正常'}
+                                  </span>
+                                </div>
+                              </div>
 
-                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
-                              {acc.operatorRoleName || (isPrimary ? '机构负责人' : '业务操作员')}
-                            </span>
+                              {/* Row 2: Role + Data Scope */}
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 whitespace-nowrap">
+                                  {acc.operatorRoleName || (isPrimary ? '机构负责人' : '业务操作员')}
+                                </span>
+                                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                                  数据权限: {acc.dataScope || '全部'}
+                                </span>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-sm text-slate-900">
+                                {acc.name}
+                              </span>
 
-                            <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
-                              isPrimary
-                                ? 'bg-orange-50 text-orange-700 border border-orange-200'
-                                : 'bg-slate-100 text-slate-600 border border-slate-200'
-                            }`}>
-                              {isPrimary ? '主账号' : '子账号'}
-                            </span>
+                              <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
+                                {acc.operatorRoleName || (isPrimary ? '机构负责人' : '业务操作员')}
+                              </span>
 
-                            <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded ${
-                              acc.status === 'disabled'
-                                ? 'bg-red-50 text-red-700 border border-red-200'
-                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            }`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${
-                                acc.status === 'disabled' ? 'bg-red-500' : 'bg-emerald-500'
-                              }`} />
-                              {acc.status === 'disabled' ? '已冻结' : '正常'}
-                            </span>
+                              <span
+                                className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                                  isPrimary
+                                    ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                }`}
+                              >
+                                {isPrimary ? '主账号' : '子账号'}
+                              </span>
 
-                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                              数据权限: {acc.dataScope || '全部'}
-                            </span>
-                          </div>
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded ${
+                                  acc.status === 'disabled'
+                                    ? 'bg-red-50 text-red-700 border border-red-200'
+                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    acc.status === 'disabled' ? 'bg-red-500' : 'bg-emerald-500'
+                                  }`}
+                                />
+                                {acc.status === 'disabled' ? '已冻结' : '正常'}
+                              </span>
+
+                              <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                                数据权限: {acc.dataScope || '全部'}
+                              </span>
+                            </div>
+                          )}
 
                           {/* Credentials row */}
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-600">
-                            <div className="flex items-center gap-1">
-                              <span className="text-slate-400">账号:</span>
-                              <span className="font-mono font-medium text-slate-800">
-                                {acc.username || acc.phone || `usr_${acc.id}`}
-                              </span>
+                          {isMobile ? (
+                            <div className="bg-slate-50 rounded-xl p-2.5 space-y-1.5 text-xs border border-slate-100">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] text-slate-500">登录账号</span>
+                                <span className="font-mono font-bold text-slate-800 text-xs">
+                                  {acc.username || acc.phone || `usr_${acc.id}`}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] text-slate-500">登录密码</span>
+                                <div className="flex items-center gap-1">
+                                  <span className="font-mono font-bold text-slate-800 text-xs">
+                                    {isShowPass ? (acc.password || 'Pjl#888888') : '••••••••'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setShowPasswords(prev => ({ ...prev, [acc.id]: !prev[acc.id] }))
+                                    }
+                                    className="text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
+                                    title={isShowPass ? '隐藏密码' : '显示密码'}
+                                  >
+                                    {isShowPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] text-slate-500">手机号码</span>
+                                <span className="font-mono text-slate-700 text-xs">{acc.phone || '未填写'}</span>
+                              </div>
                             </div>
+                          ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-600">
+                              <div className="flex items-center gap-1">
+                                <span className="text-slate-400">账号:</span>
+                                <span className="font-mono font-medium text-slate-800">
+                                  {acc.username || acc.phone || `usr_${acc.id}`}
+                                </span>
+                              </div>
 
-                            <div className="flex items-center gap-1">
-                              <span className="text-slate-400">密码:</span>
-                              <span className="font-mono font-medium text-slate-800">
-                                {isShowPass ? (acc.password || 'Pjl#888888') : '••••••••'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setShowPasswords(prev => ({ ...prev, [acc.id]: !prev[acc.id] }))
-                                }
-                                className="text-slate-400 hover:text-slate-600 cursor-pointer p-0.5 ml-1"
-                                title={isShowPass ? '隐藏密码' : '显示密码'}
-                              >
-                                {isShowPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                              </button>
-                            </div>
+                              <div className="flex items-center gap-1">
+                                <span className="text-slate-400">密码:</span>
+                                <span className="font-mono font-medium text-slate-800">
+                                  {isShowPass ? (acc.password || 'Pjl#888888') : '••••••••'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setShowPasswords(prev => ({ ...prev, [acc.id]: !prev[acc.id] }))
+                                  }
+                                  className="text-slate-400 hover:text-slate-600 cursor-pointer p-0.5 ml-1"
+                                  title={isShowPass ? '隐藏密码' : '显示密码'}
+                                >
+                                  {isShowPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                </button>
+                              </div>
 
-                            <div className="flex items-center gap-1">
-                              <span className="text-slate-400">手机:</span>
-                              <span className="text-slate-700">{acc.phone || '未填写'}</span>
+                              <div className="flex items-center gap-1">
+                                <span className="text-slate-400">手机:</span>
+                                <span className="text-slate-700">{acc.phone || '未填写'}</span>
+                              </div>
                             </div>
-                          </div>
+                          )}
 
                           {/* Granted permissions badge */}
-                          <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                          <div className="flex items-center justify-between text-[11px] text-slate-500">
                             <span className="flex items-center gap-1 text-slate-700 font-medium">
-                              <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
-                              已授权 <strong>{permCount}</strong> 项业务权限
+                              <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                              <span>
+                                已授权 <strong>{permCount}</strong> 项业务权限
+                              </span>
                             </span>
-                            {acc.lastLoginAt && <span>最近登录: {acc.lastLoginAt}</span>}
+                            {acc.lastLoginAt && (
+                              <span className="text-[10px] text-slate-400 truncate ml-2">
+                                最近: {acc.lastLoginAt}
+                              </span>
+                            )}
                           </div>
                         </div>
 
                         {/* Action buttons */}
-                        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        <div
+                          className={`flex items-center gap-1.5 shrink-0 flex-wrap ${
+                            isMobile ? 'pt-2 border-t border-slate-100 justify-end' : ''
+                          }`}
+                        >
                           <button
                             type="button"
                             onClick={() => startEditAccount(acc)}
-                            className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition-colors cursor-pointer"
+                            className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             修改权限
                           </button>
@@ -472,7 +626,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleCopy(acc)}
-                            className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
                             title="复制账号密码"
                           >
                             {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
@@ -485,7 +639,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                               switchUser(acc.id);
                               onClose();
                             }}
-                            className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-lg border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
                             title="切换至该账号登录体验"
                           >
                             <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
@@ -542,36 +696,36 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
               VIEW 2: 新加账号与权限 (简洁朴素表单)
              ========================================================================= */}
           {activeTab === 'ADD_NEW' && (
-            <form onSubmit={handleCreateNewAccount} className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                <div className="flex items-center gap-2">
+            <form onSubmit={handleCreateNewAccount} className={isMobile ? 'space-y-3' : 'space-y-4'}>
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => setActiveTab('LIST')}
-                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
-                  <span className="font-bold text-sm text-slate-900">
+                  <span className={`font-bold ${isMobile ? 'text-xs truncate' : 'text-sm'} text-slate-900`}>
                     为【{targetAccount.name}】开设新子账号
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('LIST')}
-                  className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer shrink-0 whitespace-nowrap"
                 >
-                  返回账号列表
+                  返回列表
                 </button>
               </div>
 
               {/* Basic inputs */}
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                <span className="text-xs font-bold text-slate-800">
+              <div className={`${isMobile ? 'p-3' : 'p-4'} bg-slate-50 border border-slate-200 rounded-xl space-y-2.5`}>
+                <span className="text-xs font-bold text-slate-800 block">
                   基本凭据信息
                 </span>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                <div className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3'} text-xs`}>
                   <div>
                     <label className="block text-slate-600 font-medium mb-1">
                       使用者姓名 <span className="text-red-500">*</span>
@@ -662,21 +816,23 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
               </div>
 
               {/* 数据权限单选框 (必填项，默认全部) */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/90 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-slate-800 font-bold text-xs flex items-center gap-1">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-slate-800 font-bold text-xs flex items-center gap-1">
                     <span>数据权限</span>
                     <span className="text-red-500 font-bold">*</span>
-                    <span className="text-[10px] text-slate-400 font-normal ml-1">
-                      (限制此账号能查阅的代理层级与商户交易明细范围)
-                    </span>
+                    {!isMobile && (
+                      <span className="text-[10px] text-slate-400 font-normal ml-1">
+                        (限制此账号能查阅的代理层级与商户交易明细范围)
+                      </span>
+                    )}
                   </label>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
                     当前选择: <strong className="text-orange-600 font-mono">{newDataScope}</strong>
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className={`grid ${isMobile ? 'grid-cols-1 gap-1.5' : 'grid-cols-2 sm:grid-cols-4 gap-2'}`}>
                   {DATA_PERMISSION_SCOPES.map(opt => {
                     const isSelected = newDataScope === opt.value;
                     return (
@@ -694,13 +850,13 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                           value={opt.value}
                           checked={isSelected}
                           onChange={() => setNewDataScope(opt.value)}
-                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer shrink-0"
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
                             {opt.label}
                           </div>
-                          <div className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate" title={opt.desc}>
+                          <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
                             {opt.desc}
                           </div>
                         </div>
@@ -738,7 +894,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <div className={`grid ${isMobile ? 'grid-cols-2 gap-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2'}`}>
                   {subAccountPresets.map(preset => (
                     <button
                       key={preset.id}
@@ -749,7 +905,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                       <div className="font-bold text-slate-900 mb-0.5">
                         {preset.name}
                       </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                      <p className="text-[10px] text-slate-500 line-clamp-2 leading-relaxed">
                         {preset.desc}
                       </p>
                     </button>
@@ -758,7 +914,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
               </div>
 
               {/* Permission Matrix */}
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-800">
                     功能权限明细勾选
@@ -769,7 +925,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                 </div>
 
                 {currentUser.role !== 'HEADQUARTERS' && (
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
                     合规约束：您仅能向下级子账号授予您自身拥有的业务权限，超出范围的权限项已置灰。
                   </div>
                 )}
@@ -789,22 +945,22 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                     };
 
                     return (
-                      <div key={group.category} className="border border-slate-200 rounded-lg p-3 bg-white space-y-2">
-                        <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
-                          <div>
-                            <span className="text-xs font-bold text-slate-900">{group.title}</span>
-                            <span className="text-[11px] text-slate-400 ml-2">{group.description}</span>
+                      <div key={group.category} className="border border-slate-200 rounded-xl p-3 bg-white space-y-2">
+                        <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-slate-100">
+                          <div className="min-w-0 flex-1">
+                            <span className="text-xs font-bold text-slate-900 block">{group.title}</span>
+                            <span className="text-[10px] text-slate-400 block mt-0.5 leading-snug">{group.description}</span>
                           </div>
                           <button
                             type="button"
                             onClick={toggleGroupAll}
-                            className="text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                            className="text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer shrink-0 whitespace-nowrap"
                           >
                             {allSelected ? '取消全组' : '全选本组'}
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div className={`grid ${isMobile ? 'grid-cols-1 gap-1.5' : 'grid-cols-1 md:grid-cols-2 gap-2'}`}>
                           {group.permissions.map(perm => {
                             const isSelected = newPermissions.includes(perm.key);
                             const isAssignable = currentUser.role === 'HEADQUARTERS' || assignableKeys.has(perm.key);
@@ -812,7 +968,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                             return (
                               <label
                                 key={perm.key}
-                                className={`p-2 rounded border flex items-start gap-2 text-xs transition-colors cursor-pointer ${
+                                className={`p-2 rounded-lg border flex items-start gap-2 text-xs transition-colors cursor-pointer ${
                                   !isAssignable
                                     ? 'opacity-40 bg-slate-50 border-slate-200 cursor-not-allowed'
                                     : isSelected
@@ -825,15 +981,15 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                                   checked={isSelected}
                                   disabled={!isAssignable}
                                   onChange={() => handleToggleNewPermission(perm.key)}
-                                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+                                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer shrink-0"
                                 />
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center justify-between">
-                                    <span className={`font-semibold ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
+                                    <span className={`font-semibold text-xs ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
                                       {perm.name}
                                     </span>
                                   </div>
-                                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">
                                     {perm.description}
                                   </p>
                                 </div>
@@ -852,13 +1008,13 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('LIST')}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>确认创建子账号</span>
@@ -871,21 +1027,21 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
               VIEW 3: 编辑选定账号凭据与权限 (简洁朴素)
              ========================================================================= */}
           {activeTab === 'EDIT_ACCOUNT' && editingAccountId && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                <div className="flex items-center gap-2">
+            <div className={isMobile ? 'space-y-3' : 'space-y-4'}>
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => {
                       setActiveTab('LIST');
                       setEditingAccountId(null);
                     }}
-                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
-                  <span className="font-bold text-sm text-slate-900">
-                    修改账号凭据与权限：{editName} ({editUsername})
+                  <span className={`font-bold ${isMobile ? 'text-xs truncate' : 'text-sm'} text-slate-900`}>
+                    修改账号：{editName} ({editUsername})
                   </span>
                 </div>
                 <button
@@ -894,23 +1050,23 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                     setActiveTab('LIST');
                     setEditingAccountId(null);
                   }}
-                  className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   返回列表
                 </button>
               </div>
 
               {/* Edit credentials */}
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">
+              <div className={`${isMobile ? 'p-3' : 'p-4'} bg-slate-50 border border-slate-200 rounded-xl space-y-2.5`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-800 whitespace-nowrap">
                     登录凭据与可用状态
                   </span>
-                  <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 text-xs">
+                  <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 text-[11px] shrink-0">
                     <button
                       type="button"
                       onClick={() => setEditStatus('active')}
-                      className={`px-2.5 py-0.5 rounded font-medium transition-colors cursor-pointer ${
+                      className={`px-2 py-0.5 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         editStatus === 'active' ? 'bg-emerald-600 text-white' : 'text-slate-600'
                       }`}
                     >
@@ -919,16 +1075,16 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setEditStatus('disabled')}
-                      className={`px-2.5 py-0.5 rounded font-medium transition-colors cursor-pointer ${
+                      className={`px-2 py-0.5 rounded font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         editStatus === 'disabled' ? 'bg-red-600 text-white' : 'text-slate-600'
                       }`}
                     >
-                      冻结禁止登录
+                      冻结禁登
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3'} text-xs`}>
                   <div>
                     <label className="block text-slate-600 font-medium mb-1">
                       姓名 <span className="text-red-500">*</span>
@@ -988,7 +1144,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-1">
+                <div className="pt-0.5">
                   <label className="block text-slate-600 font-medium mb-1 text-xs">
                     岗位头衔标识
                   </label>
@@ -1003,21 +1159,23 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
               </div>
 
               {/* 数据权限单选框 (必填项，默认全部) */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/90 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-slate-800 font-bold text-xs flex items-center gap-1">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-slate-800 font-bold text-xs flex items-center gap-1">
                     <span>数据权限</span>
                     <span className="text-red-500 font-bold">*</span>
-                    <span className="text-[10px] text-slate-400 font-normal ml-1">
-                      (限制此账号能查阅的代理层级与商户交易明细范围)
-                    </span>
+                    {!isMobile && (
+                      <span className="text-[10px] text-slate-400 font-normal ml-1">
+                        (限制此账号能查阅的代理层级与商户交易明细范围)
+                      </span>
+                    )}
                   </label>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
                     当前选择: <strong className="text-orange-600 font-mono">{editDataScope}</strong>
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className={`grid ${isMobile ? 'grid-cols-1 gap-1.5' : 'grid-cols-2 sm:grid-cols-4 gap-2'}`}>
                   {DATA_PERMISSION_SCOPES.map(opt => {
                     const isSelected = editDataScope === opt.value;
                     return (
@@ -1035,13 +1193,13 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                           value={opt.value}
                           checked={isSelected}
                           onChange={() => setEditDataScope(opt.value)}
-                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer"
+                          className="mt-0.5 w-3.5 h-3.5 text-orange-600 focus:ring-orange-500 border-slate-300 cursor-pointer shrink-0"
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
                             {opt.label}
                           </div>
-                          <div className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate" title={opt.desc}>
+                          <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
                             {opt.desc}
                           </div>
                         </div>
@@ -1079,7 +1237,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <div className={`grid ${isMobile ? 'grid-cols-2 gap-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2'}`}>
                   {subAccountPresets.map(preset => (
                     <button
                       key={preset.id}
@@ -1090,7 +1248,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                       <div className="font-bold text-slate-900 mb-0.5">
                         {preset.name}
                       </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                      <p className="text-[10px] text-slate-500 line-clamp-2 leading-relaxed">
                         {preset.desc}
                       </p>
                     </button>
@@ -1099,7 +1257,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
               </div>
 
               {/* Permissions checklist */}
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-800">
                     业务功能权限明细勾选
@@ -1124,22 +1282,22 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                     };
 
                     return (
-                      <div key={group.category} className="border border-slate-200 rounded-lg p-3 bg-white space-y-2">
-                        <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
-                          <div>
-                            <span className="text-xs font-bold text-slate-900">{group.title}</span>
-                            <span className="text-[11px] text-slate-400 ml-2">{group.description}</span>
+                      <div key={group.category} className="border border-slate-200 rounded-xl p-3 bg-white space-y-2">
+                        <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-slate-100">
+                          <div className="min-w-0 flex-1">
+                            <span className="text-xs font-bold text-slate-900 block">{group.title}</span>
+                            <span className="text-[10px] text-slate-400 block mt-0.5 leading-snug">{group.description}</span>
                           </div>
                           <button
                             type="button"
                             onClick={toggleGroupAll}
-                            className="text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                            className="text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer shrink-0 whitespace-nowrap"
                           >
                             {allSelected ? '取消全组' : '全选本组'}
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div className={`grid ${isMobile ? 'grid-cols-1 gap-1.5' : 'grid-cols-1 md:grid-cols-2 gap-2'}`}>
                           {group.permissions.map(perm => {
                             const isSelected = editPermissions.includes(perm.key);
                             const isAssignable = currentUser.role === 'HEADQUARTERS' || assignableKeys.has(perm.key);
@@ -1147,7 +1305,7 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                             return (
                               <label
                                 key={perm.key}
-                                className={`p-2 rounded border flex items-start gap-2 text-xs transition-colors cursor-pointer ${
+                                className={`p-2 rounded-lg border flex items-start gap-2 text-xs transition-colors cursor-pointer ${
                                   !isAssignable
                                     ? 'opacity-40 bg-slate-50 border-slate-200 cursor-not-allowed'
                                     : isSelected
@@ -1160,15 +1318,15 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                                   checked={isSelected}
                                   disabled={!isAssignable}
                                   onChange={() => handleToggleEditPermission(perm.key)}
-                                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+                                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer shrink-0"
                                 />
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center justify-between">
-                                    <span className={`font-semibold ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
+                                    <span className={`font-semibold text-xs ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
                                       {perm.name}
                                     </span>
                                   </div>
-                                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">
                                     {perm.description}
                                   </p>
                                 </div>
@@ -1183,7 +1341,11 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
               </div>
 
               {/* Action buttons */}
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
+              <div
+                className={`pt-3 border-t border-slate-200 flex ${
+                  isMobile ? 'flex-col gap-2' : 'items-center justify-between'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -1193,26 +1355,32 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
                       onClose();
                     }
                   }}
-                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-lg transition-colors cursor-pointer"
+                  className={`${
+                    isMobile ? 'w-full py-2 text-center' : 'px-3 py-2'
+                  } bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap`}
                 >
                   保存并以该账号登录体验
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className={`flex items-center gap-2 ${isMobile ? 'w-full' : ''}`}>
                   <button
                     type="button"
                     onClick={() => {
                       setActiveTab('LIST');
                       setEditingAccountId(null);
                     }}
-                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                    className={`${
+                      isMobile ? 'flex-1 py-2' : 'px-4 py-2'
+                    } text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap`}
                   >
                     取消
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveEdit}
-                    className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                    className={`${
+                      isMobile ? 'flex-1 py-2 justify-center' : 'px-4 py-2'
+                    } bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap`}
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span>保存修改</span>
@@ -1225,14 +1393,18 @@ export const AccountPermissionModal: React.FC<AccountPermissionModalProps> = ({
 
         {/* Modal Bottom Close for List View */}
         {activeTab === 'LIST' && (
-          <div className="px-6 py-3 border-t border-slate-200 flex items-center justify-between shrink-0 bg-white">
-            <div className="text-xs text-slate-500">
-              机构现有 <strong>{allAssignedAccounts.length}</strong> 个有效账号，权限修改实时生效。
+          <div
+            className={`${
+              isMobile ? 'px-3.5 py-2.5' : 'px-6 py-3'
+            } border-t border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-white`}
+          >
+            <div className={`${isMobile ? 'text-[11px]' : 'text-xs'} text-slate-500 truncate`}>
+              机构现有 <strong>{allAssignedAccounts.length}</strong> 个有效账号，权限实时生效
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-lg transition-colors cursor-pointer"
+              className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
               关闭
             </button>

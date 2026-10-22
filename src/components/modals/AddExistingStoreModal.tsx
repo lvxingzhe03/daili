@@ -304,12 +304,20 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className={`bg-white rounded-2xl shadow-xl border border-slate-200 flex flex-col overflow-hidden text-slate-800 ${
+    <div
+      className={`fixed inset-0 z-50 flex justify-center bg-slate-900/50 backdrop-blur-xs ${
         isMobile
-          ? 'max-w-[390px] w-[calc(100%-16px)] max-h-[82vh] text-xs'
-          : 'max-w-3xl w-full max-h-[90vh]'
-      }`}>
+          ? 'items-end p-0 mobile-bottom-sheet-overlay'
+          : 'items-center p-2 sm:p-4'
+      }`}
+    >
+      <div
+        className={`bg-white shadow-xl border border-slate-200 flex flex-col overflow-hidden text-slate-800 ${
+          isMobile
+            ? 'w-full max-w-full h-[95%] max-h-[95%] rounded-t-3xl rounded-b-none text-xs'
+            : 'max-w-3xl w-full max-h-[90vh] rounded-2xl'
+        }`}
+      >
         {/* Header */}
         <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-200 flex items-center justify-between bg-white shrink-0">
           <div className="flex items-center gap-3">

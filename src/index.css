@@ -130,6 +130,22 @@
   border-radius: 1.25rem !important;
 }
 
+/* Bottom Sheet Modals (入驻门店 / 开设下级 / 银盛申请): 95% visible height, top gap, bottom flush */
+.mobile-phone-screen .fixed.inset-0.mobile-bottom-sheet-overlay {
+  padding: 0 !important;
+  align-items: flex-end !important;
+}
+
+.mobile-phone-screen .fixed.inset-0.mobile-bottom-sheet-overlay > div:not(.fixed):not(.absolute) {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: 95% !important;
+  max-height: 95% !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 1.5rem 1.5rem 0 0 !important;
+}
+
 /* Slide-over drawer inside phone screen */
 .mobile-phone-screen .fixed aside {
   max-width: 100% !important;
@@ -149,7 +165,8 @@
   grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
 }
 
-.mobile-phone-screen .grid-cols-2.sm\:grid-cols-3 {
+.mobile-phone-screen .grid-cols-2.sm\:grid-cols-3,
+.mobile-phone-screen .grid-cols-2.sm\:grid-cols-5 {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 
