@@ -1973,6 +1973,17 @@ export const initialSystemLogs: SystemLogItem[] = [
 
 export const initialWithdrawals: WithdrawalRecord[] = [
   {
+    id: 'wd_20261023_000',
+    userId: 'usr_l1_sz',
+    userName: '深圳福田总代 (深圳市华盛代理运营中心)',
+    role: 'LEVEL_1',
+    amount: 100.0,
+    channel: '银行卡',
+    accountNo: '平安银行 (尾号 0834)',
+    createdAt: '2026-10-23 16:18:12',
+    status: 'completed',
+  },
+  {
     id: 'wd_20260924_001',
     userId: 'usr_l1_sz',
     userName: '深圳福田总代 (深圳市华盛代理运营中心)',
