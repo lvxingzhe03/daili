@@ -584,14 +584,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({ isOpen, onClose })
               </div>
             </div>
 
-            <div className="mt-7 pt-3 border-t border-gray-100 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => handleOpenRecords(selectedAccount)}
-                className="px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
-              >
-                查看提现记录
-              </button>
+            <div className="mt-7 pt-3 border-t border-gray-100 flex justify-end">
               <button
                 type="button"
                 onClick={() => setCurrentView('OVERVIEW')}

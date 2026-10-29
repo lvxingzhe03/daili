@@ -1,25 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UnifiedAuditItem, AuditCategory } from '../../types';
+import { AuditDetailModal } from '../modals/AuditDetailModal';
 import {
   ShieldCheck,
   CheckCircle2,
   XCircle,
-  Clock,
-  FileText,
   Store,
   Search,
-  Check,
   X,
   Sliders,
   Users,
   Unlink,
-  Eye,
-  Filter,
-  Info,
-  Calendar,
-  User,
-  ArrowRight
+  Eye
 } from 'lucide-react';
 
 export const MobilePlatformAuditView: React.FC = () => {
@@ -113,15 +106,18 @@ export const MobilePlatformAuditView: React.FC = () => {
       if (activeStatus !== 'all' && item.status !== activeStatus) {
         return false;
       }
-      // 3. Search query
+      // 3. Search query (搜索代理商/门店名称和编号)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.toLowerCase().trim();
+        const agentOrStoreCode = String(
+          item.dataPayload?.agentCode || item.dataPayload?.storeCode || item.targetId || ''
+        ).toLowerCase();
         const matchName = item.targetName?.toLowerCase().includes(q);
+        const matchCode = agentOrStoreCode.includes(q) || item.id?.toLowerCase().includes(q);
         const matchTitle = item.title?.toLowerCase().includes(q);
         const matchApplicant = item.applicantName?.toLowerCase().includes(q);
         const matchDetail = item.targetDetail?.toLowerCase().includes(q);
-        const matchId = item.id?.toLowerCase().includes(q);
-        if (!matchName && !matchTitle && !matchApplicant && !matchDetail && !matchId) {
+        if (!matchName && !matchCode && !matchTitle && !matchApplicant && !matchDetail) {
           return false;
         }
       }
@@ -259,67 +255,39 @@ export const MobilePlatformAuditView: React.FC = () => {
         </button>
       </div>
 
-      {/* Category Pills Slider */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+      {/* 全部大类 + 右侧加长搜索框 */}
+      <div className="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-gray-200">
         <button
           type="button"
           onClick={() => setActiveCategory('ALL')}
-          className={`px-2.5 py-1 rounded-lg font-bold shrink-0 text-[11px] transition-colors ${
+          className={`px-3 py-1.5 rounded-lg font-bold shrink-0 text-xs transition-colors ${
             activeCategory === 'ALL'
               ? 'bg-gray-900 text-white'
-              : 'bg-white border border-gray-200 text-gray-600'
+              : 'bg-gray-100 text-gray-600'
           }`}
         >
-          全部类别 ({totalCount})
+          全部大类 ({totalCount})
         </button>
-        {(['AGENT_AUDIT', 'SPLIT_AUDIT', 'STORE_ONBOARD_AUDIT', 'STORE_UNBIND_AUDIT'] as AuditCategory[]).map(catKey => {
-          const meta = categoryMeta[catKey];
-          const Icon = meta.icon;
-          const isSelected = activeCategory === catKey;
-          const pendingCnt = getCategoryPendingCount(catKey);
 
-          return (
+        <div className="relative flex-1">
+          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="搜索代理商/门店名称和编号"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            className="w-full pl-8 pr-7 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-orange-500 placeholder-gray-400"
+          />
+          {searchQuery && (
             <button
-              key={catKey}
               type="button"
-              onClick={() => setActiveCategory(catKey)}
-              className={`px-2.5 py-1 rounded-lg font-bold shrink-0 text-[11px] transition-colors flex items-center gap-1 border ${
-                isSelected
-                  ? 'bg-orange-600 text-white border-orange-600 shadow-2xs'
-                  : 'bg-white border-gray-200 text-gray-600'
-              }`}
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5"
             >
-              <Icon className="w-3 h-3" />
-              <span>{meta.name}</span>
-              {pendingCnt > 0 && (
-                <span className={`px-1 py-0.2 rounded-full text-[9px] ${isSelected ? 'bg-white/30 text-white' : 'bg-amber-100 text-amber-800'}`}>
-                  {pendingCnt}
-                </span>
-              )}
+              <X className="w-3.5 h-3.5" />
             </button>
-          );
-        })}
-      </div>
-
-      {/* Search Bar */}
-      <div className="relative">
-        <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          placeholder="搜索申请对象、事项、申请人或编号..."
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          className="w-full pl-8 pr-7 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-orange-500 placeholder-gray-400"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Audits List */}
@@ -408,7 +376,7 @@ export const MobilePlatformAuditView: React.FC = () => {
                     <span className="text-gray-700 text-right line-clamp-2">{item.targetDetail}</span>
                   </div>
                   <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/50 text-[10px]">
-                    <span className="text-gray-400">申请人 / 机构:</span>
+                    <span className="text-gray-400">归属代理:</span>
                     <span className="text-gray-800 font-medium">
                       {item.applicantName} ({item.applicantRole})
                     </span>
@@ -472,211 +440,14 @@ export const MobilePlatformAuditView: React.FC = () => {
         )}
       </div>
 
-      {/* Audit Detail & Approval Sheet / Modal */}
+      {/* Upgraded 4-Category Audit Detail Modal */}
       {selectedAudit && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-2xs animate-in fade-in p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95">
-            {/* Modal Header */}
-            <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-orange-600 flex items-center justify-center text-white shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-xs text-white leading-tight">
-                    风控审核办理 · {categoryMeta[selectedAudit.category].name}
-                  </h4>
-                  <p className="text-[10px] text-slate-300 font-mono mt-0.5">
-                    单号: {selectedAudit.id}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedAudit(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Modal Scrollable Body */}
-            <div className="p-4 space-y-3 overflow-y-auto text-xs flex-1">
-              {/* Target & Title Summary */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-gray-200 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-bold text-gray-900 text-xs">
-                    {selectedAudit.title}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
-                      categoryMeta[selectedAudit.category].badgeClass
-                    }`}
-                  >
-                    {categoryMeta[selectedAudit.category].name}
-                  </span>
-                </div>
-
-                <div className="text-gray-600 leading-relaxed text-[11px] bg-white p-2 rounded-lg border border-slate-100">
-                  {selectedAudit.targetDetail}
-                </div>
-
-                <div className="pt-2 border-t border-gray-200/60 grid grid-cols-2 gap-1.5 text-[10px] text-gray-500">
-                  <div>
-                    申请人: <strong className="text-gray-800">{selectedAudit.applicantName}</strong>
-                  </div>
-                  <div>
-                    角色: <strong className="text-gray-800">{selectedAudit.applicantRole}</strong>
-                  </div>
-                  <div>
-                    目标对象: <strong className="text-gray-800">{selectedAudit.targetName}</strong>
-                  </div>
-                  <div>
-                    提交时间: <span className="font-mono">{selectedAudit.createdAt}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Specific Data Payload Display */}
-              {selectedAudit.dataPayload && (
-                <div className="p-3 bg-orange-50/60 rounded-xl border border-orange-200 space-y-2">
-                  <h5 className="font-bold text-orange-950 text-xs flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-orange-600" />
-                    <span>审核申报明细与资质参数</span>
-                  </h5>
-                  <div className="grid grid-cols-1 gap-1.5 text-[11px]">
-                    {Object.entries(selectedAudit.dataPayload).map(([k, v]) => (
-                      <div key={k} className="p-2 bg-white rounded-lg border border-orange-100 flex items-center justify-between gap-2">
-                        <span className="text-gray-400 text-[10px] shrink-0">{k}:</span>
-                        <strong className="text-gray-800 text-right truncate">{String(v)}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Already Audited Feedback */}
-              {selectedAudit.status !== 'pending' && (
-                <div
-                  className={`p-3 rounded-xl border ${
-                    selectedAudit.status === 'approved'
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      : 'bg-rose-50 border-rose-200 text-rose-900'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 font-bold mb-1 text-xs">
-                    {selectedAudit.status === 'approved' ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    ) : (
-                      <XCircle className="w-4 h-4 text-rose-600" />
-                    )}
-                    <span>
-                      {selectedAudit.status === 'approved' ? '审核通过决议' : '审核驳回说明'}
-                    </span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed mb-1">{selectedAudit.auditComment}</p>
-                  <div className="text-[10px] text-gray-500 font-mono text-right">
-                    {selectedAudit.auditedAt} · 审核人: {selectedAudit.auditorName || '平台总监'}
-                  </div>
-                </div>
-              )}
-
-              {/* Pending Approval Controls */}
-              {selectedAudit.status === 'pending' && (
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between">
-                    <label className="font-bold text-gray-800 text-xs">
-                      风控审核意见与批复说明：
-                    </label>
-                    <span className="text-[10px] text-gray-400">快速填入模板</span>
-                  </div>
-
-                  {/* Preset quick buttons */}
-                  <div className="flex gap-1 overflow-x-auto pb-1 no-scrollbar">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAuditComment(
-                          '经拼就乐平台风控中心核验，资质完备真实，资金清算与分账链路合规，准予通过。'
-                        )
-                      }
-                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-[10px] whitespace-nowrap active:scale-95"
-                    >
-                      ✓ 资质完备准予通过
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAuditComment(
-                          '申报材料缺少关键资质（食品经营许可证/营业执照清晰件），请补正后重新提交。'
-                        )
-                      }
-                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-[10px] whitespace-nowrap active:scale-95"
-                    >
-                      ✗ 资料缺漏驳回
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAuditComment(
-                          '分润比例测算超出平台安全红线，请重新调整各业务分成费率后再报审。'
-                        )
-                      }
-                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-[10px] whitespace-nowrap active:scale-95"
-                    >
-                      ✗ 分润超限驳回
-                    </button>
-                  </div>
-
-                  <textarea
-                    rows={3}
-                    value={auditComment}
-                    onChange={e => setAuditComment(e.target.value)}
-                    placeholder="请输入审核批语或驳回原因..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
-                  />
-                  <div className="text-[10px] text-gray-400 leading-tight">
-                    审批结果将实时推送至申请人工作台，并在银盛商户分账中心同步生效。
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-4 py-3 border-t border-gray-200 bg-slate-50 flex items-center justify-between shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedAudit(null)}
-                className="px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-200 rounded-xl transition-colors"
-              >
-                关闭
-              </button>
-
-              {selectedAudit.status === 'pending' ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleAuditAction(selectedAudit.id, false)}
-                    className="px-3 py-1.5 text-xs font-bold text-red-700 bg-red-100 hover:bg-red-200 rounded-xl transition-colors flex items-center gap-1 active:scale-95"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span>驳回申请</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAuditAction(selectedAudit.id, true)}
-                    className="px-3.5 py-1.5 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition-colors flex items-center gap-1 active:scale-95"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>通过审核并下发</span>
-                  </button>
-                </div>
-              ) : (
-                <span className="text-[11px] text-gray-500">工单已办结归档</span>
-              )}
-            </div>
-          </div>
-        </div>
+        <AuditDetailModal
+          audit={selectedAudit}
+          onClose={() => setSelectedAudit(null)}
+          onApprove={(auditId, note) => handleAuditAction(auditId, true, note)}
+          onReject={(auditId, note) => handleAuditAction(auditId, false, note)}
+        />
       )}
     </div>
   );

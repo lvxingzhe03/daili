@@ -361,24 +361,6 @@ export const RecruitmentPolicyView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Quick sync from actual stores in Hierarchy */}
-          <div className="flex items-center gap-1.5 bg-gray-50 px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs">
-            <Layers className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-            <span className="text-gray-600 font-medium whitespace-nowrap">同步门店规则:</span>
-            <select
-              value={selectedStoreTemplateId}
-              onChange={e => handleLoadStorePolicy(e.target.value)}
-              className="bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-bold text-gray-800 focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer"
-            >
-              <option value="">-- 选择商户门店快速对齐 --</option>
-              {stores.map(s => (
-                <option key={s.id} value={s.id}>
-                  {s.storeName} ({s.category})
-                </option>
-              ))}
-            </select>
-          </div>
-
           <button
             type="button"
             onClick={handleResetCurrentRole}
