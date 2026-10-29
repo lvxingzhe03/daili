@@ -928,7 +928,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           status: approved ? 'approved' : 'rejected',
           auditComment: commentText,
           auditedAt: nowStr,
-          auditorName: currentUser.name,
+          auditorName: currentUser.username ? `${currentUser.name} (${currentUser.username})` : currentUser.name,
         };
       }
       return it;

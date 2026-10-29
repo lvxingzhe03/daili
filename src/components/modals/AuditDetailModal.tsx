@@ -792,7 +792,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
       <div className="space-y-4">
         {/* 顶部分润主体与规则栏 (黑白灰 GPT 风格) */}
         <div className="bg-[#f7f7f8] rounded-2xl p-4 border border-neutral-200/80">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0">
                 <Percent size={18} />
@@ -826,44 +826,6 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
               </button>
             </div>
           </div>
-
-          {/* 顶部分润方切换栏 */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 border-t border-neutral-200/70">
-            <button
-              type="button"
-              onClick={() => setSelectedSplitPartyId('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                selectedSplitPartyId === 'ALL'
-                  ? 'bg-neutral-900 text-white'
-                  : 'bg-white text-neutral-600 border border-neutral-200/70 hover:bg-neutral-100'
-              }`}
-            >
-              全部总览 ({beneficiaries.length}方)
-            </button>
-            {beneficiaries.map((b: any) => (
-              <button
-                key={b.accountId}
-                type="button"
-                onClick={() => setSelectedSplitPartyId(b.accountId)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                  selectedSplitPartyId === b.accountId
-                    ? 'bg-neutral-900 text-white'
-                    : 'bg-white text-neutral-600 border border-neutral-200/70 hover:bg-neutral-100'
-                }`}
-              >
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded ${
-                    selectedSplitPartyId === b.accountId
-                      ? 'bg-white/20 text-white'
-                      : 'bg-neutral-100 text-neutral-600'
-                  }`}
-                >
-                  {b.roleLabel.split(' ')[0]}
-                </span>
-                <span>{b.accountName}</span>
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* 多层级分润配置总览表 (到店与外卖为固定金额 0.3~1.5元，收银机为比例) */}
@@ -894,7 +856,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
-                {filteredBeneficiaries.map((b: any, index: number) => {
+                {beneficiaries.map((b: any, index: number) => {
                   const prev =
                     beforeBeneficiaries.find((x: any) => x.accountId === b.accountId) ||
                     beforeBeneficiaries[index] ||
@@ -944,151 +906,6 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                 })}
               </tbody>
             </table>
-          </div>
-        </div>
-
-        {/* 三大业务模块分润卡片 (黑白灰极简风格，到店与外卖为固定金额 0.3~1.5元) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {/* 1. 到店业务分润 (固定金额) */}
-          <div className="rounded-2xl border border-neutral-200/80 bg-[#f7f7f8] p-4 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white text-xs font-bold">
-                  到店业务分润
-                </span>
-                <span className="text-[11px] font-medium text-neutral-500">
-                  按单固定金额 (0.3~1.5元)
-                </span>
-              </div>
-              <div className="bg-white rounded-xl p-3 border border-neutral-200/70 mb-3">
-                <div className="text-[11px] text-neutral-500 font-medium mb-1">
-                  单笔固定分润总计 (原 ¥{sumBeforeInStoreFixed.toFixed(2)} ➔ 现 ¥{sumInStoreFixed.toFixed(2)})
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-bold font-mono text-neutral-900">
-                    ¥{sumInStoreFixed.toFixed(2)}
-                    <span className="text-xs font-normal text-neutral-500 ml-1">/单</span>
-                  </span>
-                  <span className="text-[11px] font-bold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
-                    定额直清
-                  </span>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                {beneficiaries.map((b: any) => (
-                  <div
-                    key={b.accountId}
-                    className="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-neutral-200/60"
-                  >
-                    <span className="text-neutral-700 font-medium truncate max-w-[155px]">
-                      {b.roleLabel.split(' ')[0]} · {b.accountName}
-                    </span>
-                    <span className="font-mono font-bold text-neutral-900">
-                      ¥{Number(b.inStoreAmount).toFixed(2)}/单
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-3 pt-2.5 border-t border-neutral-200/80 flex items-center justify-between text-xs">
-              <span className="font-medium text-neutral-500">各方固定分润合计：</span>
-              <span className="font-mono font-bold text-neutral-900">
-                ¥{sumInStoreFixed.toFixed(2)} / 单
-              </span>
-            </div>
-          </div>
-
-          {/* 2. 外卖业务分润 (固定金额) */}
-          <div className="rounded-2xl border border-neutral-200/80 bg-[#f7f7f8] p-4 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white text-xs font-bold">
-                  外卖业务分润
-                </span>
-                <span className="text-[11px] font-medium text-neutral-500">
-                  按份固定金额 (0.3~1.5元)
-                </span>
-              </div>
-              <div className="bg-white rounded-xl p-3 border border-neutral-200/70 mb-3">
-                <div className="text-[11px] text-neutral-500 font-medium mb-1">
-                  单份固定分润总计 (原 ¥{sumBeforeDeliveryFixed.toFixed(2)} ➔ 现 ¥{sumDeliveryFixed.toFixed(2)})
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-bold font-mono text-neutral-900">
-                    ¥{sumDeliveryFixed.toFixed(2)}
-                    <span className="text-xs font-normal text-neutral-500 ml-1">/份</span>
-                  </span>
-                  <span className="text-[11px] font-bold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
-                    定额直清
-                  </span>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                {beneficiaries.map((b: any) => (
-                  <div
-                    key={b.accountId}
-                    className="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-neutral-200/60"
-                  >
-                    <span className="text-neutral-700 font-medium truncate max-w-[155px]">
-                      {b.roleLabel.split(' ')[0]} · {b.accountName}
-                    </span>
-                    <span className="font-mono font-bold text-neutral-900">
-                      ¥{Number(b.deliveryAmount).toFixed(2)}/份
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-3 pt-2.5 border-t border-neutral-200/80 flex items-center justify-between text-xs">
-              <span className="font-medium text-neutral-500">各方固定分润合计：</span>
-              <span className="font-mono font-bold text-neutral-900">
-                ¥{sumDeliveryFixed.toFixed(2)} / 份
-              </span>
-            </div>
-          </div>
-
-          {/* 3. 收银机点单业务 */}
-          <div className="rounded-2xl border border-neutral-200/80 bg-[#f7f7f8] p-4 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white text-xs font-bold">
-                  收银机点单业务
-                </span>
-                <span className="text-[11px] font-medium text-neutral-500">聚合收银扣点</span>
-              </div>
-              <div className="bg-white rounded-xl p-3 border border-neutral-200/70 mb-3">
-                <div className="text-[11px] text-neutral-500 font-medium mb-1">
-                  平台总抽成比例 (原 {beforePosRate}% ➔ 现 {sumPosRate}%)
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-bold font-mono text-neutral-900">
-                    {sumPosRate}%
-                  </span>
-                  <span className="text-[11px] font-bold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
-                    商户到账 {(100 - sumPosRate).toFixed(1)}%
-                  </span>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                {beneficiaries.map((b: any) => (
-                  <div
-                    key={b.accountId}
-                    className="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-neutral-200/60"
-                  >
-                    <span className="text-neutral-700 font-medium truncate max-w-[155px]">
-                      {b.roleLabel.split(' ')[0]} · {b.accountName}
-                    </span>
-                    <span className="font-mono font-bold text-neutral-900">{b.posOrderRate}%</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-3 pt-2.5 border-t border-neutral-200/80 flex items-center justify-between text-xs">
-              <span className="font-medium text-neutral-500">各方比例合计：</span>
-              <span className="font-mono font-bold text-neutral-900">
-                {sumPosRate}%
-              </span>
-            </div>
           </div>
         </div>
       </div>
@@ -2065,7 +1882,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
               </span>
             </div>
 
-            {isPending && (
+            {isPending ? (
               <div className="flex items-center gap-1.5 flex-wrap">
                 {[
                   '资质与分润核验无误，准予通过',
@@ -2082,6 +1899,12 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                     +{quickText}
                   </button>
                 ))}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-neutral-600 font-medium">
+                <span className="px-2.5 py-1 rounded-lg bg-white border border-neutral-200/80 text-neutral-700">
+                  审核人：<strong className="text-neutral-900 font-bold">{currentUser.username ? `${currentUser.name} (${currentUser.username})` : currentUser.name}</strong>
+                </span>
               </div>
             )}
           </div>
@@ -2111,7 +1934,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                 </span>
               </div>
               <div className="text-right text-[11px] opacity-80 shrink-0">
-                <div>审批人：{audit.auditorName || '总平台风控中心'}</div>
+                <div>审核人：{currentUser.username ? `${currentUser.name} (${currentUser.username})` : (audit.auditorName || currentUser.name)}</div>
                 <div className="font-mono">{audit.auditedAt}</div>
               </div>
             </div>
