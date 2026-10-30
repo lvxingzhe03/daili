@@ -475,7 +475,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                     </td>
 
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <div className="flex items-start justify-end gap-1.5 whitespace-nowrap flex-nowrap">
+                      <div className="flex items-center justify-end gap-2 whitespace-nowrap flex-nowrap">
                         {/* Store Detail */}
                         <button
                           type="button"
@@ -520,15 +520,19 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                                 a.dataPayload?.storeCode === formatStoreId(store.id))
                           );
                           const splitAuditStatus = latestSplitAudit?.status;
+                          const isSplitAuditingOrRejected =
+                            splitAuditStatus === 'pending' || splitAuditStatus === 'rejected';
                           return (
-                            <div className="inline-flex flex-col items-center gap-1 shrink-0">
+                            <div className="relative inline-flex items-center shrink-0">
                               <button
                                 type="button"
                                 disabled={!isYinshengActive}
                                 onClick={() => isYinshengActive && setSplitConfigStore(store)}
                                 className={
                                   !isYinshengActive
-                                    ? 'px-2.5 py-1 text-xs font-semibold text-gray-400 bg-gray-100 rounded-lg border border-gray-200 cursor-not-allowed flex items-center gap-1 opacity-60 select-none whitespace-nowrap shrink-0'
+                                    ? 'px-2.5 py-1 text-xs font-semibold text-gray-400 bg-gray-100 rounded-lg border border-gray-200 cursor-not-allowed flex items-center gap-1 opacity-30 select-none whitespace-nowrap shrink-0'
+                                    : isSplitAuditingOrRejected
+                                    ? 'px-2.5 py-1 text-xs font-semibold text-gray-600 bg-gray-100 rounded-lg border border-gray-300 flex items-center gap-1 opacity-30 hover:opacity-50 transition-opacity cursor-pointer whitespace-nowrap shrink-0'
                                     : 'px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1 shadow-2xs cursor-pointer whitespace-nowrap shrink-0'
                                 }
                                 title={
@@ -536,6 +540,8 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                                     ? '银盛进件/分账未开通，暂不可进行分润设置（需先完成银盛进件开通）'
                                     : splitAuditStatus === 'pending'
                                     ? '分润审核中，点击查看（暂不可操作）'
+                                    : splitAuditStatus === 'rejected'
+                                    ? '上次分润申请已驳回，点击可重新配置并提交分润'
                                     : '配置该商户门店的分润方与到店/外卖/收银业务分账规则'
                                 }
                               >
@@ -543,15 +549,13 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                                 <span>分润设置</span>
                               </button>
                               {splitAuditStatus === 'pending' && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-0.5 whitespace-nowrap leading-none">
-                                  <Clock className="w-2.5 h-2.5 text-amber-600 shrink-0" />
-                                  <span>审核中</span>
+                                <span className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500 text-white shadow-xs ring-1 ring-white whitespace-nowrap leading-none">
+                                  审核中
                                 </span>
                               )}
                               {splitAuditStatus === 'rejected' && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-0.5 whitespace-nowrap leading-none">
-                                  <AlertCircle className="w-2.5 h-2.5 text-red-600 shrink-0" />
-                                  <span>已驳回</span>
+                                <span className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-600 text-white shadow-xs ring-1 ring-white whitespace-nowrap leading-none">
+                                  已驳回
                                 </span>
                               )}
                             </div>

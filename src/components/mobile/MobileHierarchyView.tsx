@@ -38,7 +38,8 @@ import {
   UserCheck,
   Eye,
   FileText,
-  Calendar
+  Calendar,
+  AlertCircle
 } from 'lucide-react';
 
 // 高亮关键词组件
@@ -117,6 +118,14 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
   const [editHierarchyTarget, setEditHierarchyTarget] = useState<UserAccount | null>(null);
   const [referralTargetAgent, setReferralTargetAgent] = useState<UserAccount | null>(null);
   const [isAddOperatorOpen, setIsAddOperatorOpen] = useState(false);
+  const [rejectedAgentDetail, setRejectedAgentDetail] = useState<{
+    agent: UserAccount;
+    audit?: any;
+  } | null>(null);
+  const [pendingAgentDetail, setPendingAgentDetail] = useState<{
+    agent: UserAccount;
+    audit?: any;
+  } | null>(null);
 
   // Yinsheng Onboarding modal
   const [yinshengTargetAgent, setYinshengTargetAgent] = useState<UserAccount | null>(null);
@@ -420,7 +429,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
               </button>
             )}
 
-            <div className="flex items-start gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => setSelectedStoreDetail(store)}
@@ -438,27 +447,31 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                       a.dataPayload?.storeCode === formatStoreId(store.id))
                 );
                 const splitAuditStatus = latestSplitAudit?.status;
+                const isSplitAuditingOrRejected =
+                  splitAuditStatus === 'pending' || splitAuditStatus === 'rejected';
                 return (
-                  <div className="inline-flex flex-col items-center gap-0.5 shrink-0">
+                  <div className="relative inline-flex items-center shrink-0">
                     <button
                       type="button"
                       disabled={!isYinshengActive}
                       onClick={() => isYinshengActive && setSplitConfigStore(store)}
                       className={
                         !isYinshengActive
-                          ? 'px-2 py-1 bg-gray-100 text-gray-400 font-semibold rounded-lg cursor-not-allowed opacity-60 whitespace-nowrap shrink-0'
+                          ? 'px-2 py-1 bg-gray-100 text-gray-400 font-semibold rounded-lg cursor-not-allowed opacity-30 whitespace-nowrap shrink-0'
+                          : isSplitAuditingOrRejected
+                          ? 'px-2 py-1 bg-gray-100 text-gray-600 font-semibold rounded-lg border border-gray-300 opacity-30 whitespace-nowrap shrink-0 cursor-pointer'
                           : 'px-2 py-1 bg-orange-50 text-orange-700 font-bold rounded-lg border border-orange-200 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer'
                       }
                     >
                       分润设置
                     </button>
                     {splitAuditStatus === 'pending' && (
-                      <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap leading-none">
+                      <span className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-amber-500 text-white shadow-xs ring-1 ring-white whitespace-nowrap leading-none">
                         审核中
                       </span>
                     )}
                     {splitAuditStatus === 'rejected' && (
-                      <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap leading-none">
+                      <span className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-red-600 text-white shadow-xs ring-1 ring-white whitespace-nowrap leading-none">
                         已驳回
                       </span>
                     )}
@@ -536,7 +549,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
     const baseTheme = isRootNode
       ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/30 shadow-md ring-1 ring-white/5'
       : isAgentGrayedOut
-      ? 'bg-gray-100/90 border-l-4 border-l-gray-400 border-gray-300 text-gray-400 opacity-75 grayscale-[30%] shadow-none'
+      ? 'bg-white/80 border-l-4 border-l-gray-300 border-gray-200 shadow-none'
       : agent.role === 'LEVEL_1'
       ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 shadow-2xs'
       : agent.role === 'LEVEL_2'
@@ -550,12 +563,40 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
       : baseTheme;
 
     return (
-      <div key={agent.id} className="relative select-none my-1.5">
+      <div key={agent.id} className="relative select-none my-2">
         {depth > 0 && (
           <div className="absolute -left-2.5 top-5 w-2 h-5 border-b-2 border-l-2 border-dashed border-gray-300 rounded-bl-lg pointer-events-none" />
         )}
 
-        <div className={`p-3 rounded-2xl border transition-all ${cardTheme}`}>
+        <div
+          className={`relative p-3 ${
+            !isRootNode && (isAgentRejected || isAgentNewPending) ? 'pt-8' : ''
+          } rounded-2xl border transition-all ${cardTheme}`}
+        >
+          {/* 右上角醒目提示（严格在卡片线框内部）：新开设下级待审 或 红色“已驳回”（点击弹窗查看驳回详细说明） */}
+          {!isRootNode && isAgentRejected && (
+            <button
+              type="button"
+              onClick={() => setRejectedAgentDetail({ agent, audit: latestAgentAudit })}
+              className="absolute top-2 right-2.5 z-20 flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-600 hover:bg-red-700 text-white shadow-xs cursor-pointer"
+            >
+              <AlertCircle className="w-3 h-3 shrink-0" />
+              <span>已驳回</span>
+            </button>
+          )}
+          {!isRootNode && !isAgentRejected && isAgentNewPending && (
+            <button
+              type="button"
+              onClick={() => setPendingAgentDetail({ agent, audit: latestAgentAudit })}
+              className="absolute top-2 right-2.5 z-20 flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs cursor-pointer"
+            >
+              <Clock className="w-3 h-3 animate-pulse shrink-0" />
+              <span>新开代理 审核中</span>
+            </button>
+          )}
+
+          {/* 代理卡片主体内容：待审或被驳回时呈现 30% 透明度半透明置灰状态 */}
+          <div className={isAgentGrayedOut ? 'opacity-30 transition-opacity' : ''}>
           {/* 头部信息 */}
           <div className="flex items-start justify-between gap-1.5">
             <div className="flex items-start gap-1.5 min-w-0 flex-1">
@@ -592,7 +633,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   )}
 
                   {/* 代理名称 */}
-                  <span className={`font-bold text-xs break-all line-clamp-1 ${depth === 0 ? 'text-white' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-900'}`}>
+                  <span className={`font-bold text-xs break-all line-clamp-1 ${depth === 0 ? 'text-white' : 'text-gray-900'}`}>
                     <HighlightText text={agent.name} search={searchTerm} />
                   </span>
 
@@ -601,8 +642,6 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                     className={`font-mono text-[9px] font-semibold px-1 py-0.2 rounded border tracking-wide select-all whitespace-nowrap shrink-0 ${
                       depth === 0
                         ? 'bg-slate-800 text-slate-200 border-slate-700'
-                        : isAgentGrayedOut
-                        ? 'bg-gray-200/70 text-gray-500 border-gray-300'
                         : 'bg-gray-100 text-gray-800 border-gray-300'
                     }`}
                     title="代理商编号"
@@ -618,9 +657,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   )}
 
                   {/* 级别标签 */}
-                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold shadow-2xs whitespace-nowrap shrink-0 ${
-                    isAgentGrayedOut ? 'bg-gray-300 text-gray-600' : `${badge.bg} ${badge.color}`
-                  }`}>
+                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold shadow-2xs whitespace-nowrap shrink-0 ${badge.bg} ${badge.color}`}>
                     {agent.levelName}
                   </span>
 
@@ -635,33 +672,27 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
             </div>
 
             {/* 状态徽标 */}
-            <div className="shrink-0 flex items-center gap-1">
-              {isAgentRejected ? (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-gray-200 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
-                  开设已驳回
-                </span>
-              ) : isAgentNewPending ? (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-gray-200 text-gray-700 border border-gray-300 whitespace-nowrap shrink-0">
-                  开设审核中
-                </span>
-              ) : isPendingDel ? (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
-                  审批中
-                </span>
-              ) : isYinshengPassed ? (
-                <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold whitespace-nowrap shrink-0 ${depth === 0 ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
-                  正常
-                </span>
-              ) : isYinshengAuditing ? (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap shrink-0">
-                  银盛审
-                </span>
-              ) : (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap shrink-0">
-                  未进件
-                </span>
-              )}
-            </div>
+            {!isAgentGrayedOut && (
+              <div className="shrink-0 flex items-center gap-1">
+                {isPendingDel ? (
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
+                    审批中
+                  </span>
+                ) : isYinshengPassed ? (
+                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold whitespace-nowrap shrink-0 ${depth === 0 ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                    正常
+                  </span>
+                ) : isYinshengAuditing ? (
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap shrink-0">
+                    银盛审
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap shrink-0">
+                    未进件
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* 属性详情 */}
@@ -855,6 +886,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 </button>
               )}
             </div>
+          </div>
           </div>
         </div>
 
@@ -1358,6 +1390,172 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
         targetAgent={referralTargetAgent}
         onClose={() => setReferralTargetAgent(null)}
       />
+
+      {/* 已驳回详细说明弹窗 */}
+      {rejectedAgentDetail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-2xs p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-150">
+            <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between bg-red-50/60">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0">
+                  <AlertCircle className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold text-gray-900">开设下级代理 · 驳回详细说明</h3>
+                  <p className="text-[10px] text-gray-500">平台风控审批中心审核决议</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRejectedAgentDetail(null)}
+                className="w-6 h-6 rounded-full bg-white text-gray-500 flex items-center justify-center border border-gray-200 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 text-xs">
+              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5 text-[11px]">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">代理商名称：</span>
+                  <span className="font-bold text-gray-900">{rejectedAgentDetail.agent.name}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">代理商编号：</span>
+                  <span className="font-mono font-bold text-gray-800">
+                    {formatAgentId(rejectedAgentDetail.agent.id)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">申报层级 / 区域：</span>
+                  <span className="font-semibold text-gray-800">
+                    {rejectedAgentDetail.agent.levelName} · {rejectedAgentDetail.agent.region}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">审批状态：</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-600 text-white">
+                    已驳回
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-red-50/70 border border-red-200 space-y-1">
+                <div className="font-bold text-red-700 flex items-center gap-1 text-[11px]">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>风控驳回原因说明</span>
+                </div>
+                <p className="text-[11px] text-gray-800 leading-relaxed font-medium">
+                  {rejectedAgentDetail.audit?.auditComment ||
+                    '提交的营业执照扫描件与法人实名信息核验不一致，或合作保证金打款凭证未上传完整，请核实补充后再重新发起开设下级申请。'}
+                </p>
+                {rejectedAgentDetail.audit?.auditedAt && (
+                  <div className="text-[10px] text-gray-500 pt-1 border-t border-red-200/60">
+                    审批时间：{rejectedAgentDetail.audit.auditedAt}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="px-4 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setRejectedAgentDetail(null)}
+                className="px-3.5 py-1.5 rounded-xl bg-gray-900 text-white text-xs font-bold cursor-pointer"
+              >
+                我知道了
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 新开代理 审核中详情弹窗 */}
+      {pendingAgentDetail && (() => {
+        const ag = pendingAgentDetail.agent;
+        const aud = pendingAgentDetail.audit;
+        const parentAcc = accounts.find(a => a.id === ag.parentId);
+        const creatorName =
+          aud?.applicantName ||
+          (parentAcc ? parentAcc.name : ag.parentName || '拼就乐平台总部');
+        const creatorRole =
+          aud?.applicantRole ||
+          (parentAcc ? parentAcc.levelName : '平台总部');
+        const creatorCode = parentAcc ? formatAgentId(parentAcc.id) : 'P10001';
+        const applyTime = aud?.createdAt || `${ag.joinDate || '2026-07-16'} 10:30`;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-2xs p-4 animate-in fade-in duration-150">
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-150">
+              <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between bg-amber-50/70">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-gray-900">新开代理 · 审核详情</h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingAgentDetail(null)}
+                  className="w-6 h-6 rounded-full bg-white text-gray-500 flex items-center justify-center border border-gray-200 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="p-4 space-y-3 text-xs">
+                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-1.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-gray-600 shrink-0">开设发起方：</span>
+                    <span className="font-bold text-gray-900 text-right">
+                      {creatorName} ({creatorRole} · {creatorCode})
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">申请时间：</span>
+                    <span className="font-mono font-bold text-gray-900">{applyTime}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">当前状态：</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white">
+                      新开代理 审核中
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5 text-[11px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">新开代理名称：</span>
+                    <span className="font-bold text-gray-900">{ag.name}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">代理商编号：</span>
+                    <span className="font-mono font-bold text-gray-800">
+                      {formatAgentId(ag.id)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">申报代理层级：</span>
+                    <span className="font-semibold text-gray-800">{ag.levelName}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-4 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setPendingAgentDetail(null)}
+                  className="px-3.5 py-1.5 rounded-xl bg-gray-900 text-white text-xs font-bold cursor-pointer"
+                >
+                  我知道了
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

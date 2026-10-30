@@ -487,7 +487,7 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                   )}
 
                   {/* 操作按钮组: 详情 / 分润设置 / 解绑 */}
-                  <div className="flex items-start flex-wrap gap-1 shrink-0">
+                  <div className="flex items-center flex-wrap gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setSelectedStoreDetail(store)}
@@ -506,15 +506,19 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                             a.dataPayload?.storeCode === formatStoreId(store.id))
                       );
                       const splitAuditStatus = latestSplitAudit?.status;
+                      const isSplitAuditingOrRejected =
+                        splitAuditStatus === 'pending' || splitAuditStatus === 'rejected';
                       return (
-                        <div className="inline-flex flex-col items-center gap-0.5 shrink-0">
+                        <div className="relative inline-flex items-center shrink-0">
                           <button
                             type="button"
                             disabled={!isYinshengActive}
                             onClick={() => isYinshengActive && setSplitConfigStore(store)}
                             className={
                               !isYinshengActive
-                                ? 'px-2 py-1 bg-gray-100 text-gray-400 rounded-lg text-[11px] font-semibold border border-gray-200 cursor-not-allowed opacity-60'
+                                ? 'px-2 py-1 bg-gray-100 text-gray-400 rounded-lg text-[11px] font-semibold border border-gray-200 cursor-not-allowed opacity-30'
+                                : isSplitAuditingOrRejected
+                                ? 'px-2 py-1 bg-gray-100 text-gray-600 rounded-lg text-[11px] font-semibold border border-gray-300 opacity-30 cursor-pointer'
                                 : 'px-2 py-1 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-lg text-[11px] font-bold border border-orange-200 cursor-pointer shadow-2xs'
                             }
                             title={!isYinshengActive ? '需先开通银盛进件后方可配置分润' : '配置分账规则'}
@@ -522,12 +526,12 @@ export const MobileStoresView: React.FC<MobileStoresViewProps> = ({ onOpenAddSto
                             分润设置
                           </button>
                           {splitAuditStatus === 'pending' && (
-                            <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap leading-none">
+                            <span className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-amber-500 text-white shadow-xs ring-1 ring-white whitespace-nowrap leading-none">
                               审核中
                             </span>
                           )}
                           {splitAuditStatus === 'rejected' && (
-                            <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap leading-none">
+                            <span className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-red-600 text-white shadow-xs ring-1 ring-white whitespace-nowrap leading-none">
                               已驳回
                             </span>
                           )}
