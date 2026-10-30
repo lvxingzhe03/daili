@@ -318,11 +318,18 @@ export const MobilePlatformAuditView: React.FC = () => {
             const meta = categoryMeta[item.category];
             const Icon = meta.icon;
             const isPending = item.status === 'pending';
+            const targetCode = String(
+              item.dataPayload?.agentCode || item.dataPayload?.storeCode || item.targetId || ''
+            );
+            const auditorDisplay = item.auditorName
+              ? `${item.auditorName} (${currentUser.username || 'admin_hq'})`
+              : `${currentUser.name} (${currentUser.username || 'admin_hq'})`;
 
             return (
               <div
                 key={item.id}
-                className="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2 hover:border-orange-200 transition-colors"
+                onClick={() => openAuditModal(item)}
+                className="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2 hover:border-orange-200 transition-colors cursor-pointer"
               >
                 {/* Header: Category Badge + Status Badge */}
                 <div className="flex items-center justify-between gap-2">
@@ -347,14 +354,12 @@ export const MobilePlatformAuditView: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Title & Tag */}
+                {/* Title & Tag (Removed 工单 ID) */}
                 <div>
-                  <div className="font-bold text-gray-900 text-xs leading-snug">
+                  <div className="font-bold text-gray-900 text-xs leading-snug break-words">
                     {item.title}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-gray-400 font-mono mt-0.5">
-                    <span>ID: {item.id}</span>
-                    <span>•</span>
+                  <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-gray-400 font-mono mt-0.5">
                     <span>{item.createdAt}</span>
                     {item.tag && (
                       <>
@@ -366,18 +371,27 @@ export const MobilePlatformAuditView: React.FC = () => {
                 </div>
 
                 {/* Target & Applicant Card */}
-                <div className="p-2.5 bg-slate-50 rounded-xl text-[11px] text-gray-600 space-y-1 border border-slate-100">
-                  <div className="flex items-start justify-between gap-1">
+                <div className="p-2.5 bg-slate-50 rounded-xl text-[11px] text-gray-600 space-y-1.5 border border-slate-100">
+                  <div className="flex items-start justify-between gap-2">
                     <span className="text-gray-400 shrink-0">申请对象:</span>
-                    <strong className="text-gray-900 text-right truncate">{item.targetName}</strong>
+                    <div className="flex items-center flex-wrap justify-end gap-1 min-w-0 text-right">
+                      <strong className="text-gray-900 break-words">{item.targetName}</strong>
+                      {targetCode && (
+                        <span className="px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200/70 font-mono text-[9px] font-bold shrink-0">
+                          {targetCode}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-start justify-between gap-1">
-                    <span className="text-gray-400 shrink-0">申请事项:</span>
-                    <span className="text-gray-700 text-right line-clamp-2">{item.targetDetail}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/50 text-[10px]">
-                    <span className="text-gray-400">归属代理:</span>
-                    <span className="text-gray-800 font-medium">
+                  {item.category !== 'SPLIT_AUDIT' && item.targetDetail && (
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-gray-400 shrink-0">申请事项:</span>
+                      <span className="text-gray-700 text-right break-words line-clamp-2">{item.targetDetail}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/50 text-[10px]">
+                    <span className="text-gray-400 shrink-0">归属代理:</span>
+                    <span className="text-gray-800 font-medium text-right break-words">
                       {item.applicantName} ({item.applicantRole})
                     </span>
                   </div>
@@ -390,18 +404,21 @@ export const MobilePlatformAuditView: React.FC = () => {
                       item.status === 'approved' ? 'bg-emerald-50/70 text-emerald-800' : 'bg-rose-50/70 text-rose-800'
                     }`}
                   >
-                    <div className="font-bold flex items-center justify-between">
+                    <div className="font-bold flex items-center justify-between gap-1 flex-wrap">
                       <span>{item.status === 'approved' ? '已核准决议' : '驳回原因'}:</span>
-                      <span className="text-gray-400 font-mono text-[9px]">
-                        {item.auditedAt} · {item.auditorName || '平台总监'}
+                      <span className="text-gray-500 font-mono text-[9px]">
+                        审核人：{auditorDisplay} · {item.auditedAt}
                       </span>
                     </div>
-                    <div className="line-clamp-2">{item.auditComment}</div>
+                    <div className="line-clamp-2 break-words">{item.auditComment}</div>
                   </div>
                 )}
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                <div
+                  className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100"
+                  onClick={e => e.stopPropagation()}
+                >
                   <button
                     type="button"
                     onClick={() => openAuditModal(item)}
@@ -411,7 +428,7 @@ export const MobilePlatformAuditView: React.FC = () => {
                     <span>查看明细</span>
                   </button>
 
-                  {isPending && (
+                  {isPending && isHQ && (
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"

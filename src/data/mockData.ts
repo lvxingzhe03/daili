@@ -1896,20 +1896,10 @@ export const initialUnifiedAudits: UnifiedAuditItem[] = [
       changeType: 'RATE_ADJUST',
       changeReason: '商户进入月度大促期，到店与外卖业务按固定金额（0.3~1.5元/单）精准拆账，二级代理主动下调每单固定抽成让利商户。',
       beforeSettings: {
-        inStoreTotalFixed: 3.4,
-        deliveryTotalFixed: 3.5,
-        posOrderTotalRate: 5,
+        inStoreTotalFixed: 3.0,
+        deliveryTotalFixed: 3.1,
+        posOrderTotalRate: 4,
         beneficiaries: [
-          {
-            roleType: 'PLATFORM',
-            roleLabel: '顶层平台 (总部)',
-            accountId: 'usr_hq_admin',
-            accountCode: 'P10001',
-            accountName: '拼就乐总平台 (官方总部)',
-            inStoreAmount: 0.4,
-            deliveryAmount: 0.4,
-            posOrderRate: 1.0,
-          },
           {
             roleType: 'LEVEL_1',
             roleLabel: '一级代理商 (城市总代)',
@@ -1943,20 +1933,10 @@ export const initialUnifiedAudits: UnifiedAuditItem[] = [
         ],
       },
       afterSettings: {
-        inStoreTotalFixed: 2.9,
-        deliveryTotalFixed: 3.0,
-        posOrderTotalRate: 4,
+        inStoreTotalFixed: 2.5,
+        deliveryTotalFixed: 2.7,
+        posOrderTotalRate: 3,
         beneficiaries: [
-          {
-            roleType: 'PLATFORM',
-            roleLabel: '顶层平台 (总部)',
-            accountId: 'usr_hq_admin',
-            accountCode: 'P10001',
-            accountName: '拼就乐总平台 (官方总部)',
-            inStoreAmount: 0.4,
-            deliveryAmount: 0.3,
-            posOrderRate: 1.0,
-          },
           {
             roleType: 'LEVEL_1',
             roleLabel: '一级代理商 (城市总代)',
@@ -2016,22 +1996,12 @@ export const initialUnifiedAudits: UnifiedAuditItem[] = [
       yinshengStatus: 'PASSED',
       deficitSplitPolicy: 'PRIORITY_UPPER',
       changeType: 'ADD_BENEFICIARY',
-      changeReason: '该门店由个人创业者林联盟引荐促成签约，按合作协议增列为第4方分润主体，按单笔固定金额参与实时分账。',
+      changeReason: '该门店由个人创业者林联盟引荐促成签约，按合作协议增列为分润主体，按单笔固定金额参与实时分账。',
       beforeSettings: {
-        inStoreTotalFixed: 2.3,
-        deliveryTotalFixed: 2.4,
-        posOrderTotalRate: 3.5,
+        inStoreTotalFixed: 2.0,
+        deliveryTotalFixed: 2.1,
+        posOrderTotalRate: 2.5,
         beneficiaries: [
-          {
-            roleType: 'PLATFORM',
-            roleLabel: '顶层平台 (总部)',
-            accountId: 'usr_hq_admin',
-            accountCode: 'P10001',
-            accountName: '拼就乐总平台 (官方总部)',
-            inStoreAmount: 0.3,
-            deliveryAmount: 0.3,
-            posOrderRate: 1.0,
-          },
           {
             roleType: 'LEVEL_1',
             roleLabel: '一级代理商 (城市总代)',
@@ -2065,20 +2035,10 @@ export const initialUnifiedAudits: UnifiedAuditItem[] = [
         ],
       },
       afterSettings: {
-        inStoreTotalFixed: 2.5,
-        deliveryTotalFixed: 2.7,
-        posOrderTotalRate: 4.0,
+        inStoreTotalFixed: 2.2,
+        deliveryTotalFixed: 2.4,
+        posOrderTotalRate: 3.0,
         beneficiaries: [
-          {
-            roleType: 'PLATFORM',
-            roleLabel: '顶层平台 (总部)',
-            accountId: 'usr_hq_admin',
-            accountCode: 'P10001',
-            accountName: '拼就乐总平台 (官方总部)',
-            inStoreAmount: 0.3,
-            deliveryAmount: 0.3,
-            posOrderRate: 1.0,
-          },
           {
             roleType: 'LEVEL_1',
             roleLabel: '一级代理商 (城市总代)',
@@ -2126,7 +2086,7 @@ export const initialUnifiedAudits: UnifiedAuditItem[] = [
     applicantRole: 'LEVEL_2',
     createdAt: '2026-09-11 14:10:00',
     status: 'rejected',
-    auditComment: '经风控中心核查驳回：二级代理申请将单笔固定分润上调至 1.5元/单后，叠加平台(0.4元)、一级总代(1.3元)及拓店BD(0.6元)合计达 3.8元/单，超出该商户签约的 3.0元/单封顶阈值，且未附商户法人签章同意函。',
+    auditComment: '经风控中心核查驳回：二级代理申请将单笔固定分润上调至 1.5元/单后，叠加一级总代(1.3元)及拓店BD(0.6元)合计达 3.4元/单，超出该商户签约的 3.0元/单封顶阈值，且未附商户法人签章同意函。',
     auditedAt: '2026-09-11 17:05:00',
     auditorName: '平台风控审核专员-李审',
     tag: '超出单笔分润封顶阈值 · 缺商户签章已驳回',
@@ -2140,20 +2100,10 @@ export const initialUnifiedAudits: UnifiedAuditItem[] = [
       changeType: 'RATE_ADJUST',
       changeReason: '华强北商圈线下运维人力成本增加，申请上调二级代理到店与外卖单笔固定分润至 1.5元。',
       beforeSettings: {
-        inStoreTotalFixed: 2.9,
-        deliveryTotalFixed: 3.0,
-        posOrderTotalRate: 4.0,
+        inStoreTotalFixed: 2.5,
+        deliveryTotalFixed: 2.6,
+        posOrderTotalRate: 3.0,
         beneficiaries: [
-          {
-            roleType: 'PLATFORM',
-            roleLabel: '顶层平台 (总部)',
-            accountId: 'usr_hq_admin',
-            accountCode: 'P10001',
-            accountName: '拼就乐总平台 (官方总部)',
-            inStoreAmount: 0.4,
-            deliveryAmount: 0.4,
-            posOrderRate: 1.0,
-          },
           {
             roleType: 'LEVEL_1',
             roleLabel: '一级代理商 (城市总代)',
@@ -2187,20 +2137,10 @@ export const initialUnifiedAudits: UnifiedAuditItem[] = [
         ],
       },
       afterSettings: {
-        inStoreTotalFixed: 3.8,
-        deliveryTotalFixed: 3.8,
-        posOrderTotalRate: 5.0,
+        inStoreTotalFixed: 3.4,
+        deliveryTotalFixed: 3.4,
+        posOrderTotalRate: 4.0,
         beneficiaries: [
-          {
-            roleType: 'PLATFORM',
-            roleLabel: '顶层平台 (总部)',
-            accountId: 'usr_hq_admin',
-            accountCode: 'P10001',
-            accountName: '拼就乐总平台 (官方总部)',
-            inStoreAmount: 0.4,
-            deliveryAmount: 0.4,
-            posOrderRate: 1.0,
-          },
           {
             roleType: 'LEVEL_1',
             roleLabel: '一级代理商 (城市总代)',

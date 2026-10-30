@@ -389,9 +389,11 @@ export const PlatformAuditView: React.FC = () => {
                             {item.dataPayload?.agentCode || item.dataPayload?.storeCode || item.targetId}
                           </span>
                         </div>
-                        <div className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
-                          {item.targetDetail}
-                        </div>
+                        {item.category !== 'SPLIT_AUDIT' && item.targetDetail && (
+                          <div className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
+                            {item.targetDetail}
+                          </div>
+                        )}
                       </td>
 
                       {/* Applicant */}
