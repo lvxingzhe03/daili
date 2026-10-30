@@ -117,7 +117,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
   onClose,
   presetParent
 }) => {
-  const { currentUser, accounts, addAccount, viewMode, getAgentPolicyDefault } = useApp();
+  const { currentUser, accounts, addAccount, addUnifiedAudit, viewMode, getAgentPolicyDefault } = useApp();
   const isMobile = viewMode === 'MOBILE';
   const isHQ = currentUser.role === 'HEADQUARTERS';
 
@@ -555,14 +555,52 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       agentPolicy: policy,
       commissionRate: role === 'LEVEL_1' ? 0.018 : role === 'LEVEL_2' ? 0.006 : role === 'INVESTMENT_AGENT' ? 0.004 : 0.003,
       serviceFeeShareRate: 0.50,
-      status: 'active',
+      status: 'pending_audit',
       dataScope: dataScope,
       joinDate: new Date().toISOString().split('T')[0],
       agencyDuration: agencyDuration.trim() || '1年',
-      yinshengStatus: 'NOT_SUBMITTED',
+      yinshengStatus: 'AUDITING',
     };
 
     addAccount(newAccount);
+
+    addUnifiedAudit({
+      category: 'AGENT_AUDIT',
+      title: `${name} 代理商入驻准入申报`,
+      targetId: newAgentId,
+      targetName: name,
+      targetDetail: `申请级别: ${getLevelName(role)} | 拟开拓区域: ${region} | 负责人电话: ${phone}`,
+      applicantId: currentUser.id,
+      applicantName: currentUser.name,
+      applicantRole: currentUser.role,
+      tag: '新开设下级代理 · 待风控审核',
+      dataPayload: {
+        agentCode: formatAgentId(newAgentId),
+        role,
+        levelName: getLevelName(role),
+        agencyDuration: agencyDuration.trim() || '1年',
+        mercName: name,
+        legalPerson: name,
+        phone,
+        region,
+        parentId: finalParentId,
+        parentName: finalParentName,
+        parentCode: formatAgentId(finalParentId),
+        username: username.trim(),
+        initialPassword: password.trim(),
+        operatorRoleName: newAccount.operatorRoleName,
+        dataScope,
+        cooperationFee: policy.cooperationFee,
+        cooperationFeeStatus: policy.cooperationFeeStatus,
+        depositAmount: policy.depositAmount,
+        depositStatus: policy.depositStatus,
+        productAllocationDesc: policy.productAllocation?.desc || '标准配货方案',
+        deviceCount: policy.productAllocation?.deviceCount || 100,
+        annualTargetBenefit: policy.annualTargetBenefit,
+        cooperationRights: policy.cooperationRights,
+      },
+    });
+
     onClose();
   };
 

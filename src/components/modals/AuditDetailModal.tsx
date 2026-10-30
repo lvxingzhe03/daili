@@ -375,78 +375,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                     {roleLabel} · {region}
                   </span>
                 </div>
-                <div className="pl-14 flex items-center gap-2 text-neutral-600 font-medium font-sans text-[11px]">
-                  <span className="text-neutral-300 font-mono">└──</span>
-                  <span>关联/拟挂靠实体门店：</span>
-                  <span className="font-bold text-neutral-900">
-                    共 {associatedStores.length} 家实体门店
-                  </span>
-                </div>
               </div>
-            </div>
-
-            {/* 3. 关联门店与首批拟挂靠门店清单 */}
-            <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                  <Store size={15} className="text-neutral-700" />
-                  3. 代理商关联/拟挂靠门店清单 ({associatedStores.length} 家)
-                </h5>
-                <span className="text-[11px] text-neutral-500">
-                  点击“核验门店档案”可二次弹窗查看门店详情
-                </span>
-              </div>
-
-              {associatedStores.length > 0 ? (
-                <div className="overflow-x-auto bg-white border border-neutral-200/70 rounded-xl">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-neutral-100/80 text-neutral-500 text-[11px] font-bold border-b border-neutral-200/70">
-                        <th className="py-2.5 px-3">门店编号</th>
-                        <th className="py-2.5 px-3">门店名称</th>
-                        <th className="py-2.5 px-3">所属行业</th>
-                        <th className="py-2.5 px-3">所在区域</th>
-                        <th className="py-2.5 px-3">综合服务扣点</th>
-                        <th className="py-2.5 px-3">关联状态</th>
-                        <th className="py-2.5 px-3 text-right">操作</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
-                      {associatedStores.map((st: any, idx: number) => (
-                        <tr key={st.id || idx} className="hover:bg-neutral-50">
-                          <td className="py-2.5 px-3 font-mono font-bold text-neutral-800">
-                            {st.code || `M10${idx + 1}88`}
-                          </td>
-                          <td className="py-2.5 px-3 font-bold text-neutral-900">{st.name}</td>
-                          <td className="py-2.5 px-3 text-neutral-600">{st.industry}</td>
-                          <td className="py-2.5 px-3 text-neutral-600">{st.district}</td>
-                          <td className="py-2.5 px-3 font-bold text-neutral-900">
-                            {st.splitRate}%
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-neutral-700 border border-neutral-200">
-                              {st.status}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewStoreArchive(st)}
-                              className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold text-[11px] transition-colors"
-                            >
-                              核验门店档案
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="text-xs text-neutral-400 py-4 text-center bg-white rounded-xl border border-neutral-200/60">
-                  当前为新开设代理商，暂未预挂靠存量门店
-                </div>
-              )}
             </div>
 
             {/* 4. 可折叠：代理商政策与权益配置 */}
@@ -579,19 +508,9 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                     <span className="text-[11px] text-neutral-400 font-medium">
                       初始登录密码 (敏感字段默认隐藏)
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowSensitivePassword(!showSensitivePassword)}
-                      className="text-[11px] font-bold text-neutral-700 hover:text-neutral-900 underline flex items-center gap-1"
-                    >
-                      {showSensitivePassword ? <EyeOff size={12} /> : <Eye size={12} />}
-                      {showSensitivePassword ? '隐藏密码' : '查看明文'}
-                    </button>
                   </div>
                   <span className="font-mono text-sm font-bold text-neutral-900">
-                    {showSensitivePassword
-                      ? revealMaskedDemo(initialPassword, 'Pjl@2026#888')
-                      : '••••••••••••'}
+                    ••••••••••••
                   </span>
                 </div>
                 <div className="bg-white p-3.5 rounded-xl border border-neutral-200/60">
@@ -607,61 +526,6 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                   <span className="text-xs font-bold text-neutral-800">{dataScope}</span>
                 </div>
               </div>
-            </div>
-
-            {/* 可折叠 RBAC 权限列表 */}
-            <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 overflow-hidden">
-              <div
-                onClick={() => setExpandRbacPermissions(!expandRbacPermissions)}
-                className="p-4 hover:bg-neutral-200/40 transition-colors cursor-pointer flex items-center justify-between"
-              >
-                <div className="flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-neutral-700" />
-                  <div>
-                    <h5 className="text-xs font-bold text-neutral-900">
-                      2. 角色默认 RBAC 功能权限清单 (已开启 {permissionKeys.length} 项核心功能权限)
-                    </h5>
-                    <p className="text-[11px] text-neutral-500">
-                      点击展开核查该代理商账号开通的具体菜单与操作权限
-                    </p>
-                  </div>
-                </div>
-                <span className="p-1 rounded-lg bg-white border border-neutral-200 text-neutral-600">
-                  {expandRbacPermissions ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                </span>
-              </div>
-
-              {expandRbacPermissions && (
-                <div className="p-4 border-t border-neutral-200/70 grid grid-cols-1 md:grid-cols-2 gap-2.5 bg-white">
-                  {ALL_PERMISSIONS.map(perm => {
-                    const isGranted = permissionKeys.includes(perm.key);
-                    return (
-                      <div
-                        key={perm.key}
-                        className={`p-2.5 rounded-xl border flex items-start gap-2.5 text-xs ${
-                          isGranted
-                            ? 'bg-[#f7f7f8] border-neutral-300 text-neutral-900'
-                            : 'bg-neutral-50 border-neutral-200/60 text-neutral-400 opacity-60'
-                        }`}
-                      >
-                        <div
-                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 mt-0.5 ${
-                            isGranted
-                              ? 'bg-neutral-900 text-white'
-                              : 'bg-neutral-200 text-neutral-400'
-                          }`}
-                        >
-                          {isGranted ? <Check size={11} /> : <X size={11} />}
-                        </div>
-                        <div>
-                          <div className="font-bold text-xs">{perm.name}</div>
-                          <div className="text-[11px] text-neutral-500">{perm.description}</div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -807,7 +671,10 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-neutral-500 mt-0.5">
-                  所属区域：{storeDistrict} · 变更说明：{payload.changeReason || payload.reason || audit.targetDetail}
+                  所属区域：{storeDistrict}
+                  {payload.changeReason || payload.reason
+                    ? ` · 变更说明：${payload.changeReason || payload.reason}`
+                    : ''}
                 </p>
               </div>
             </div>
@@ -816,14 +683,6 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
               <span className="px-3 py-1.5 rounded-xl bg-white border border-neutral-200 text-xs font-bold text-neutral-700">
                 共 {beneficiaries.length} 方分润主体
               </span>
-              <button
-                type="button"
-                onClick={() => setShowSplitRulesModal(true)}
-                className="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
-              >
-                <Calculator size={13} />
-                分润规则 & 固定分账测算
-              </button>
             </div>
           </div>
         </div>
@@ -1375,65 +1234,31 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
               </div>
             </div>
 
-            {/* 智能硬件配发与上级代理归属链 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-4">
-                <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5 mb-2.5">
-                  <Cpu size={15} className="text-neutral-700" />
-                  门店智能收银/语音播报硬件设备绑定清单
-                </h5>
-                <div className="space-y-2">
-                  {hardwareList.map((hw: any, i: number) => (
-                    <div
-                      key={i}
-                      className="p-2.5 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <div className="font-bold text-neutral-900">{hw.name}</div>
-                        <div className="font-mono text-[11px] text-neutral-500">SN: {hw.sn}</div>
-                      </div>
-                      <div className="text-right">
-                        <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 border border-neutral-200 text-[10px] font-bold block">
-                          {hw.status}
-                        </span>
-                        <span className="text-[10px] text-neutral-500 font-medium">{hw.reward}</span>
-                      </div>
-                    </div>
-                  ))}
+            {/* 上级代理归属链 */}
+            <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-4">
+              <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5 mb-2.5">
+                <GitBranch size={15} className="text-neutral-700" />
+                门店入驻归属代理商与推荐拓店关系
+              </h5>
+              <div className="space-y-2 text-xs">
+                <div className="p-2.5 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between">
+                  <span className="text-neutral-500 font-medium">上上级代理 (城市总代)：</span>
+                  <span className="font-bold text-neutral-900">
+                    {payload.upperUpperAgentName ||
+                      payload.level1AgentName ||
+                      matchedStore?.level1AgentName ||
+                      '深圳福田总代 (P10789)'}
+                  </span>
                 </div>
-              </div>
-
-              <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-4">
-                <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5 mb-2.5">
-                  <GitBranch size={15} className="text-neutral-700" />
-                  门店入驻归属代理商与推荐拓店关系
-                </h5>
-                <div className="space-y-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between">
-                    <span className="text-neutral-500 font-medium">上上级代理 (城市总代)：</span>
-                    <span className="font-bold text-neutral-900">
-                      {payload.upperUpperAgentName ||
-                        payload.level1AgentName ||
-                        matchedStore?.level1AgentName ||
-                        '深圳福田总代 (P10789)'}
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between">
-                    <span className="text-neutral-500 font-medium">直属上级代理 (区域代理)：</span>
-                    <span className="font-bold text-neutral-900">
-                      {payload.boundAgentName ||
-                        payload.level2AgentName ||
-                        matchedStore?.level2AgentName ||
-                        audit.applicantName}{' '}
-                      ({payload.boundAgentCode || payload.level2AgentCode || 'P20881'})
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between">
-                    <span className="text-neutral-500 font-medium">入驻后默认分润方案：</span>
-                    <span className="font-bold text-neutral-900">
-                      到店 ¥1.00/单 · 外卖 ¥1.00/份 · 收银 5%
-                    </span>
-                  </div>
+                <div className="p-2.5 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between">
+                  <span className="text-neutral-500 font-medium">直属上级代理 (区域代理)：</span>
+                  <span className="font-bold text-neutral-900">
+                    {payload.boundAgentName ||
+                      payload.level2AgentName ||
+                      matchedStore?.level2AgentName ||
+                      audit.applicantName}{' '}
+                    ({payload.boundAgentCode || payload.level2AgentCode || 'P20881'})
+                  </span>
                 </div>
               </div>
             </div>
@@ -1540,9 +1365,6 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-neutral-500">
-                  当前分润：<strong className="text-neutral-900">{chain.hq.splitRate ?? 1.0}%</strong>
-                </span>
                 <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 text-[11px] font-medium">
                   {chain.hq.impactAfterUnbind || chain.hq.unbindImpact}
                 </span>
@@ -1580,10 +1402,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-mono font-bold text-neutral-900 text-xs">
-                  原享跨级分润：{chain.upperUpperAgent.splitRate ?? 2.0}%
-                </div>
-                <div className="text-[11px] font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200 mt-1">
+                <div className="text-[11px] font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
                   解绑影响：{chain.upperUpperAgent.impactAfterUnbind || chain.upperUpperAgent.unbindImpact}
                 </div>
               </div>
@@ -1620,10 +1439,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-mono font-bold text-neutral-900 text-xs">
-                  原享门店直属分润：{chain.upperAgent.splitRate ?? 2.0}% ➔ 解绑后归 0%
-                </div>
-                <div className="text-[11px] font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200 mt-1">
+                <div className="text-[11px] font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
                   解绑影响：{chain.upperAgent.impactAfterUnbind || chain.upperAgent.unbindImpact}
                 </div>
               </div>
@@ -1651,9 +1467,6 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="font-mono font-bold text-neutral-900 mr-2">
-                      原享推荐分润 {chain.directPartner.splitRate ?? 1.0}% ➔ 0%
-                    </span>
                     <span className="text-[11px] text-neutral-500 font-medium">
                       {chain.directPartner.impactAfterUnbind || chain.directPartner.unbindImpact}
                     </span>
@@ -1703,48 +1516,6 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
               >
                 查看门店完整档案
               </button>
-            </div>
-          </div>
-        </div>
-
-        {/* 解绑前置财务清算与硬件回收核查项 */}
-        <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-4">
-          <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5 mb-3 pb-2.5 border-b border-neutral-200/70">
-            <ShieldAlert size={15} className="text-neutral-700" />
-            解绑前置财务结清、在途订单与硬件设备回收核验
-          </h5>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
-              <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
-                1. 未结清分账账单核查
-              </span>
-              <span className="font-bold text-neutral-900">{unbindCheck.unsettledAmount}</span>
-            </div>
-            <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
-              <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
-                2. 在途未核销团购/外卖订单
-              </span>
-              <span className="font-bold text-neutral-900">{unbindCheck.activeOrdersCount}</span>
-            </div>
-            <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
-              <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
-                3. 拼就乐智能云音箱/收银硬件回收状态
-              </span>
-              <span className="font-bold text-neutral-900">
-                {unbindCheck.hardwareRecoveryStatus}
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
-              <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
-                4. 协议解约与违约金核定
-              </span>
-              <span className="font-bold text-neutral-900">{unbindCheck.depositDeductStatus}</span>
-            </div>
-            <div className="p-3 rounded-xl bg-white border border-neutral-200/60 md:col-span-2">
-              <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
-                5. 解绑申请详细说明与上下级会签意见
-              </span>
-              <span className="font-bold text-neutral-900">{unbindCheck.unbindReason}</span>
             </div>
           </div>
         </div>
@@ -1859,7 +1630,9 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                 (编号：{payload.agentCode || payload.storeCode || audit.targetId})
               </span>
             </div>
-            <div className="text-neutral-600 font-medium">{audit.targetDetail}</div>
+            {audit.category !== 'SPLIT_AUDIT' && (
+              <div className="text-neutral-600 font-medium">{audit.targetDetail}</div>
+            )}
           </div>
 
           {/* 四大类专属精细化内容 */}

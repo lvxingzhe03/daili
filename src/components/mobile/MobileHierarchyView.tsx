@@ -83,7 +83,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
   onOpenAddAgent,
   onOpenAddStore,
 }) => {
-  const { currentUser, accounts, stores } = useApp();
+  const { currentUser, accounts, stores, unifiedAudits } = useApp();
 
   // Tab: 树状架构 vs 机构子账号
   const [subTab, setSubTab] = useState<'tree' | 'operators'>('tree');
@@ -420,7 +420,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
               </button>
             )}
 
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-start gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => setSelectedStoreDetail(store)}
@@ -428,18 +428,43 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
               >
                 详情
               </button>
-              <button
-                type="button"
-                disabled={!isYinshengActive}
-                onClick={() => isYinshengActive && setSplitConfigStore(store)}
-                className={
-                  !isYinshengActive
-                    ? 'px-2 py-1 bg-gray-100 text-gray-400 font-semibold rounded-lg cursor-not-allowed opacity-60 whitespace-nowrap shrink-0'
-                    : 'px-2 py-1 bg-orange-50 text-orange-700 font-bold rounded-lg border border-orange-200 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer'
-                }
-              >
-                分润
-              </button>
+              {(() => {
+                const latestSplitAudit = unifiedAudits.find(
+                  a =>
+                    a.category === 'SPLIT_AUDIT' &&
+                    (a.targetId === store.id ||
+                      a.dataPayload?.storeId === store.id ||
+                      a.targetId === formatStoreId(store.id) ||
+                      a.dataPayload?.storeCode === formatStoreId(store.id))
+                );
+                const splitAuditStatus = latestSplitAudit?.status;
+                return (
+                  <div className="inline-flex flex-col items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={!isYinshengActive}
+                      onClick={() => isYinshengActive && setSplitConfigStore(store)}
+                      className={
+                        !isYinshengActive
+                          ? 'px-2 py-1 bg-gray-100 text-gray-400 font-semibold rounded-lg cursor-not-allowed opacity-60 whitespace-nowrap shrink-0'
+                          : 'px-2 py-1 bg-orange-50 text-orange-700 font-bold rounded-lg border border-orange-200 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer'
+                      }
+                    >
+                      分润设置
+                    </button>
+                    {splitAuditStatus === 'pending' && (
+                      <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap leading-none">
+                        审核中
+                      </span>
+                    )}
+                    {splitAuditStatus === 'rejected' && (
+                      <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap leading-none">
+                        已驳回
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
               <button
                 type="button"
                 disabled={isPendingDel}
@@ -494,8 +519,24 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
     const isRootNode = depth === 0;
 
+    // 新“开设下级”代理商（待风控审核）或“开设下级”代理被系统驳回：在列表中置灰展示
+    const latestAgentAudit = unifiedAudits.find(
+      a =>
+        a.category === 'AGENT_AUDIT' &&
+        (a.targetId === agent.id ||
+          a.targetId === formatAgentId(agent.id) ||
+          a.dataPayload?.agentCode === formatAgentId(agent.id))
+    );
+    const isAgentNewPending =
+      agent.status === 'pending_audit' || latestAgentAudit?.status === 'pending';
+    const isAgentRejected =
+      agent.status === 'rejected' || latestAgentAudit?.status === 'rejected';
+    const isAgentGrayedOut = !isRootNode && (isAgentNewPending || isAgentRejected);
+
     const baseTheme = isRootNode
       ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/30 shadow-md ring-1 ring-white/5'
+      : isAgentGrayedOut
+      ? 'bg-gray-100/90 border-l-4 border-l-gray-400 border-gray-300 text-gray-400 opacity-75 grayscale-[30%] shadow-none'
       : agent.role === 'LEVEL_1'
       ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 shadow-2xs'
       : agent.role === 'LEVEL_2'
@@ -551,7 +592,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   )}
 
                   {/* 代理名称 */}
-                  <span className={`font-bold text-xs break-all line-clamp-1 ${depth === 0 ? 'text-white' : 'text-gray-900'}`}>
+                  <span className={`font-bold text-xs break-all line-clamp-1 ${depth === 0 ? 'text-white' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-900'}`}>
                     <HighlightText text={agent.name} search={searchTerm} />
                   </span>
 
@@ -560,6 +601,8 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                     className={`font-mono text-[9px] font-semibold px-1 py-0.2 rounded border tracking-wide select-all whitespace-nowrap shrink-0 ${
                       depth === 0
                         ? 'bg-slate-800 text-slate-200 border-slate-700'
+                        : isAgentGrayedOut
+                        ? 'bg-gray-200/70 text-gray-500 border-gray-300'
                         : 'bg-gray-100 text-gray-800 border-gray-300'
                     }`}
                     title="代理商编号"
@@ -575,7 +618,9 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   )}
 
                   {/* 级别标签 */}
-                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold shadow-2xs whitespace-nowrap shrink-0 ${badge.bg} ${badge.color}`}>
+                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold shadow-2xs whitespace-nowrap shrink-0 ${
+                    isAgentGrayedOut ? 'bg-gray-300 text-gray-600' : `${badge.bg} ${badge.color}`
+                  }`}>
                     {agent.levelName}
                   </span>
 
@@ -591,7 +636,15 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
             {/* 状态徽标 */}
             <div className="shrink-0 flex items-center gap-1">
-              {isPendingDel ? (
+              {isAgentRejected ? (
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-gray-200 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
+                  开设已驳回
+                </span>
+              ) : isAgentNewPending ? (
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-gray-200 text-gray-700 border border-gray-300 whitespace-nowrap shrink-0">
+                  开设审核中
+                </span>
+              ) : isPendingDel ? (
                 <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
                   审批中
                 </span>

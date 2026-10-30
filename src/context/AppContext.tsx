@@ -64,7 +64,7 @@ interface AppContextType {
   logout: () => void;
 
   // Agent & Account Operations
-  addAccount: (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'>) => void;
+  addAccount: (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'> & { id?: string; status?: UserAccount['status'] }) => void;
   updateAccountCommission: (id: string, newRate: number, feeShareRate?: number) => void;
   updateAccountCredentials: (
     id: string,
@@ -73,7 +73,7 @@ interface AppContextType {
       password?: string;
       permissions?: string[];
       dataScope?: DataPermissionScope;
-      status?: 'active' | 'disabled' | 'pending_deletion';
+      status?: UserAccount['status'];
       operatorRoleName?: string;
       name?: string;
       phone?: string;
@@ -499,7 +499,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const addAccount = (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'> & { id?: string }) => {
+  const addAccount = (accountData: Omit<UserAccount, 'id' | 'balance' | 'totalIncome' | 'frozenBalance' | 'monthGMV' | 'storeCount' | 'deviceCount' | 'joinDate' | 'status'> & { id?: string; status?: UserAccount['status'] }) => {
     const newId = accountData.id || generatePCodeId(accounts.map(a => a.id));
     const newAcc: UserAccount = {
       ...accountData,
@@ -511,7 +511,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       storeCount: 0,
       deviceCount: 0,
       joinDate: new Date().toISOString().split('T')[0],
-      status: 'active',
+      status: accountData.status || 'pending_audit',
       dataScope: accountData.dataScope || '全部',
       accountType: accountData.accountType || 'MAIN_AGENT',
       operatorRoleName: accountData.operatorRoleName || (accountData.role === 'INVESTMENT_AGENT' ? '招商拓店专员' : accountData.role === 'PARTNER' ? '渠道合作专员' : '服务商负责人'),
@@ -545,7 +545,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       password?: string;
       permissions?: string[];
       dataScope?: DataPermissionScope;
-      status?: 'active' | 'disabled' | 'pending_deletion';
+      status?: UserAccount['status'];
       operatorRoleName?: string;
       name?: string;
       phone?: string;
@@ -941,16 +941,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteAgentAndReassignStores(item.targetId);
     } else if (item.category === 'STORE_ONBOARD_AUDIT' && approved) {
       setStores(prev => prev.map(s => s.id === item.targetId ? { ...s, status: 'active', yinshengStatus: 'PASSED' } : s));
-    } else if (item.category === 'AGENT_AUDIT' && approved) {
-      setAccounts(prev => prev.map(a => a.id === item.targetId ? { ...a, status: 'active', yinshengStatus: 'PASSED' } : a));
+    } else if (item.category === 'AGENT_AUDIT') {
+      setAccounts(prev =>
+        prev.map(a => {
+          if (
+            a.id === item.targetId ||
+            a.id === item.dataPayload?.agentCode ||
+            a.name === item.targetName
+          ) {
+            return approved
+              ? { ...a, status: 'active', yinshengStatus: 'PASSED' }
+              : { ...a, status: 'rejected', yinshengStatus: 'REJECTED' };
+          }
+          return a;
+        })
+      );
     } else if (item.category === 'SPLIT_AUDIT' && approved) {
       // If this split audit was for removing a beneficiary from a store
-      if (item.dataPayload?.storeId && item.dataPayload?.beneficiaryId) {
+      if (item.dataPayload?.storeId && item.dataPayload?.beneficiaryId && item.tag === '分润方移除申请') {
         setStores(prev => prev.map(s => {
           if (s.id === item.dataPayload.storeId && s.splitBeneficiaries) {
             return {
               ...s,
               splitBeneficiaries: s.splitBeneficiaries.filter(b => b.id !== item.dataPayload.beneficiaryId),
+            };
+          }
+          return s;
+        }));
+      } else if (item.dataPayload?.storeId && item.dataPayload?.splitBeneficiariesSnapshot) {
+        setStores(prev => prev.map(s => {
+          if (s.id === item.dataPayload.storeId) {
+            return {
+              ...s,
+              splitBeneficiaries: item.dataPayload.splitBeneficiariesSnapshot,
+              deficitSplitPolicy: item.dataPayload.deficitSplitPolicy || s.deficitSplitPolicy,
             };
           }
           return s;

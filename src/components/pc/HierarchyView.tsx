@@ -100,6 +100,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     stores,
     deletionRequests,
     agentReferrals,
+    unifiedAudits,
   } = useApp();
 
   // Expanded nodes state
@@ -389,7 +390,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
           </div>
 
           {/* Store Actions: Detail, Yinsheng Status / Application, Split Config, Delete */}
-          <div className="flex items-center gap-2 self-end sm:self-center shrink-0 flex-wrap">
+          <div className="flex items-start gap-2 self-end sm:self-center shrink-0 flex-wrap">
             <button
               type="button"
               onClick={() => setSelectedStoreDetail(store)}
@@ -424,25 +425,50 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
             {(() => {
               const isYinshengActive = store.yinshengStatus === 'PASSED';
+              const latestSplitAudit = unifiedAudits.find(
+                a =>
+                  a.category === 'SPLIT_AUDIT' &&
+                  (a.targetId === store.id ||
+                    a.dataPayload?.storeId === store.id ||
+                    a.targetId === formatStoreId(store.id) ||
+                    a.dataPayload?.storeCode === formatStoreId(store.id))
+              );
+              const splitAuditStatus = latestSplitAudit?.status;
               return (
-                <button
-                  type="button"
-                  disabled={!isYinshengActive}
-                  onClick={() => isYinshengActive && setSplitConfigStore(store)}
-                  className={
-                    !isYinshengActive
-                      ? 'px-2.5 py-1.5 bg-gray-100 text-gray-400 rounded-lg text-xs font-semibold border border-gray-200 flex items-center gap-1 cursor-not-allowed opacity-60 select-none'
-                      : 'px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-lg text-xs font-semibold border border-orange-200 flex items-center gap-1 transition-colors shadow-2xs cursor-pointer'
-                  }
-                  title={
-                    !isYinshengActive
-                      ? '银盛进件/分账未开通，暂不可进行分润设置（需先完成银盛进件开通）'
-                      : '设置该商户门店的分润方与三大业务分账规则（到店/外卖/收银机）'
-                  }
-                >
-                  <Sliders className="w-3.5 h-3.5 text-orange-600" />
-                  <span>分润设置</span>
-                </button>
+                <div className="inline-flex flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!isYinshengActive}
+                    onClick={() => isYinshengActive && setSplitConfigStore(store)}
+                    className={
+                      !isYinshengActive
+                        ? 'px-2.5 py-1.5 bg-gray-100 text-gray-400 rounded-lg text-xs font-semibold border border-gray-200 flex items-center gap-1 cursor-not-allowed opacity-60 select-none'
+                        : 'px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-lg text-xs font-semibold border border-orange-200 flex items-center gap-1 transition-colors shadow-2xs cursor-pointer'
+                    }
+                    title={
+                      !isYinshengActive
+                        ? '银盛进件/分账未开通，暂不可进行分润设置（需先完成银盛进件开通）'
+                        : splitAuditStatus === 'pending'
+                        ? '分润审核中，点击查看（暂不可操作）'
+                        : '设置该商户门店的分润方与三大业务分账规则（到店/外卖/收银机）'
+                    }
+                  >
+                    <Sliders className="w-3.5 h-3.5 text-orange-600" />
+                    <span>分润设置</span>
+                  </button>
+                  {splitAuditStatus === 'pending' && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-0.5 whitespace-nowrap leading-none">
+                      <Clock className="w-2.5 h-2.5 text-amber-600 shrink-0" />
+                      <span>审核中</span>
+                    </span>
+                  )}
+                  {splitAuditStatus === 'rejected' && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-0.5 whitespace-nowrap leading-none">
+                      <AlertCircle className="w-2.5 h-2.5 text-red-600 shrink-0" />
+                      <span>已驳回</span>
+                    </span>
+                  )}
+                </div>
               );
             })()}
 
@@ -528,6 +554,20 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
     // Whether this node is the top root node of the current view (HQ or the agent currently switched to)
     const isRootNode = depth === 0;
 
+    // 新“开设下级”代理商（待风控审核）或“开设下级”代理被系统驳回：在列表中置灰展示
+    const latestAgentAudit = unifiedAudits.find(
+      a =>
+        a.category === 'AGENT_AUDIT' &&
+        (a.targetId === agent.id ||
+          a.targetId === formatAgentId(agent.id) ||
+          a.dataPayload?.agentCode === formatAgentId(agent.id))
+    );
+    const isAgentNewPending =
+      agent.status === 'pending_audit' || latestAgentAudit?.status === 'pending';
+    const isAgentRejected =
+      agent.status === 'rejected' || latestAgentAudit?.status === 'rejected';
+    const isAgentGrayedOut = !isRootNode && (isAgentNewPending || isAgentRejected);
+
     // 用户需求 2：平台总部的账号下，新加入的层级或者编辑层级后的，要和默认的树形结构里面的层级结构在空间隶属上保持一致
     // 比如：加入一个“龙岗某二级代理商”属于“拼就乐平台总部”，显示界面中，“龙岗某二级代理商”和现有的“南山智联餐饮服务商二级”在树状结构上保持一样的宽度和维度（右对齐，左侧梯次缩进与同级完全一致）
     const viewRootRole = currentUser.role === 'HEADQUARTERS' ? 'HEADQUARTERS' : currentUser.role;
@@ -541,8 +581,11 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
     // Requirement 1: Restore dark executive background when switching to any agent level (depth === 0)
     // Requirement 4: When mouse hovers over a tier, border is thickened and highlighted
+    // 新开设下级待审或被系统驳回：置灰展示
     const baseTheme = isRootNode
       ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/30 shadow-md ring-1 ring-white/5 hover:border-2 hover:border-indigo-400 hover:ring-2 hover:ring-indigo-400/50 hover:shadow-lg'
+      : isAgentGrayedOut
+      ? 'bg-gray-100/90 border-l-4 border-l-gray-400 border-gray-300 text-gray-400 opacity-75 grayscale-[30%] shadow-none'
       : agent.role === 'LEVEL_1'
       ? 'bg-white border-l-4 border-l-orange-500 border-gray-200 hover:border-2 hover:border-orange-500 hover:border-l-8 hover:border-l-orange-600 hover:ring-2 hover:ring-orange-300/60 hover:shadow-md shadow-2xs'
       : agent.role === 'LEVEL_2'
@@ -605,7 +648,11 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                   {/* Prominent Agent Name with search keyword highlighting */}
                   <span
                     className={`font-bold text-sm ${
-                      depth === 0 ? 'text-white' : 'text-gray-900'
+                      depth === 0
+                        ? 'text-white'
+                        : isAgentGrayedOut
+                        ? 'text-gray-500'
+                        : 'text-gray-900'
                     }`}
                   >
                     <HighlightText text={agent.name} search={searchTerm} />
@@ -616,6 +663,8 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     className={`font-mono text-xs font-semibold px-2 py-0.5 rounded border tracking-wide select-all ${
                       depth === 0
                         ? 'bg-slate-800 text-slate-200 border-slate-700'
+                        : isAgentGrayedOut
+                        ? 'bg-gray-200/70 text-gray-500 border-gray-300'
                         : 'bg-gray-100 text-gray-800 border-gray-300'
                     }`}
                     title="代理商编号 (大写P+5位数字，如 P10789)"
@@ -640,10 +689,31 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
 
                   {/* Level Badge: Background is color + text is white to prominently highlight agent identity */}
                   <span
-                    className={`px-2.5 py-0.5 rounded text-[11px] font-bold shadow-2xs ${badge.bg} ${badge.color}`}
+                    className={`px-2.5 py-0.5 rounded text-[11px] font-bold shadow-2xs ${
+                      isAgentGrayedOut
+                        ? 'bg-gray-300 text-gray-600 border border-gray-400'
+                        : `${badge.bg} ${badge.color}`
+                    }`}
                   >
                     {agent.levelName}
                   </span>
+
+                  {/* 新开设下级待审 或 被系统驳回 状态徽标 */}
+                  {isAgentNewPending && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700 border border-gray-300 flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-gray-600" />
+                      <span>新开设下级 · 审核中</span>
+                    </span>
+                  )}
+                  {isAgentRejected && (
+                    <span
+                      className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-red-600 border border-red-200 flex items-center gap-1"
+                      title={latestAgentAudit?.auditComment || '开设下级代理申请已被平台驳回'}
+                    >
+                      <AlertCircle className="w-3 h-3 text-red-500" />
+                      <span>开设下级 · 已驳回</span>
+                    </span>
+                  )}
 
                   {/* HQ Direct Subordinate Badge */}
                   {agent.role !== 'HEADQUARTERS' && (agent.parentId === 'usr_hq_admin' || !agent.parentId) && agent.role !== 'LEVEL_1' && (
@@ -660,7 +730,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                   )}
 
                   {/* Yinsheng Onboarding Status Badge */}
-                  {isYinshengPassed ? null : isYinshengAuditing ? (
+                  {isAgentGrayedOut ? null : isYinshengPassed ? null : isYinshengAuditing ? (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1">
                       <Clock className="w-3 h-3 text-blue-600" />
                       银盛审核中 · 分润待生效
@@ -683,14 +753,14 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 {/* Subtitle: Region & Metrics (NO sub-accounts!) */}
                 <div
                   className={`flex items-center gap-3 text-xs flex-wrap ${
-                    depth === 0 ? 'text-slate-400' : 'text-gray-500'
+                    depth === 0 ? 'text-slate-400' : isAgentGrayedOut ? 'text-gray-400' : 'text-gray-500'
                   }`}
                 >
                   {agent.role !== 'HEADQUARTERS' && (
                     <>
                       <span>
                         隶属上级:{' '}
-                        <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>
+                        <strong className={depth === 0 ? 'text-slate-200' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-700'}>
                           {(() => {
                             const parentAcc = accounts.find(a => a.id === agent.parentId);
                             if (parentAcc) {
@@ -706,13 +776,17 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                       <span>·</span>
                     </>
                   )}
-                  <span>负责区域: <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>{agent.region}</strong></span>
+                  <span>负责区域: <strong className={depth === 0 ? 'text-slate-200' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-700'}>{agent.region}</strong></span>
                   <span>·</span>
-                  <span>负责人电话: <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>{agent.phone}</strong></span>
+                  <span>负责人电话: <strong className={depth === 0 ? 'text-slate-200' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-700'}>{agent.phone}</strong></span>
                   <span>·</span>
                   <span>
                     服务商状态:{' '}
-                    {agent.yinshengStatus === 'PASSED' ? (
+                    {isAgentRejected ? (
+                      <span className="text-gray-500 font-medium">已驳回 (未生效)</span>
+                    ) : isAgentNewPending ? (
+                      <span className="text-gray-500 font-medium">待平台审核</span>
+                    ) : agent.yinshengStatus === 'PASSED' ? (
                       <span className="text-emerald-600 font-medium">正常运行</span>
                     ) : (
                       <span className="text-red-500 font-normal">不可分账</span>
@@ -723,7 +797,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                       <span>·</span>
                       <span className="inline-flex items-center gap-1">
                         合作费:{' '}
-                        <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>
+                        <strong className={depth === 0 ? 'text-slate-200' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-700'}>
                           ¥{((agent.agentPolicy?.cooperationFee ?? (agent.role === 'LEVEL_1' ? 600000 : agent.role === 'LEVEL_2' ? 100000 : 30000)) / 10000).toFixed(0)}万
                         </strong>
                         <span
@@ -743,7 +817,7 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                       <span>·</span>
                       <span className="inline-flex items-center gap-1">
                         保证金:{' '}
-                        <strong className={depth === 0 ? 'text-slate-200' : 'text-gray-700'}>
+                        <strong className={depth === 0 ? 'text-slate-200' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-700'}>
                           ¥{((agent.depositAmount ?? (agent.role === 'LEVEL_1' ? 50000 : agent.role === 'LEVEL_2' ? 30000 : 10000)) / 10000).toFixed(0)}万
                         </strong>
                         <span
@@ -777,16 +851,18 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                 {agent.role !== 'HEADQUARTERS' && (
                   <div
                     className={`flex items-center gap-2.5 text-xs flex-wrap pt-0.5 ${
-                      depth === 0 ? 'text-slate-400' : 'text-gray-500'
+                      depth === 0 ? 'text-slate-400' : isAgentGrayedOut ? 'text-gray-400' : 'text-gray-500'
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <Calendar className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                      <Calendar className={`w-3.5 h-3.5 shrink-0 ${isAgentGrayedOut ? 'text-gray-400' : 'text-orange-500'}`} />
                       <span>代理期限:</span>
                       <strong
                         className={`px-2 py-0.5 rounded text-[11px] font-bold border tracking-wide ${
                           depth === 0
                             ? 'bg-slate-800 text-orange-400 border-slate-700'
+                            : isAgentGrayedOut
+                            ? 'bg-gray-200 text-gray-600 border-gray-300'
                             : 'bg-orange-50 text-orange-700 border-orange-200'
                         }`}
                       >
@@ -795,12 +871,22 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
                     </span>
                     <span>·</span>
                     <span className="text-[11px] text-gray-400">
-                      签约入驻日: <strong className={depth === 0 ? 'text-slate-300' : 'text-gray-600'}>{agent.joinDate || '2026-01-01'}</strong>
+                      签约入驻日: <strong className={depth === 0 ? 'text-slate-300' : isAgentGrayedOut ? 'text-gray-500' : 'text-gray-600'}>{agent.joinDate || '2026-01-01'}</strong>
                     </span>
                     <span>·</span>
-                    <span className="text-[11px] text-emerald-600 font-medium">
-                      ● 履约授权生效中
-                    </span>
+                    {isAgentRejected ? (
+                      <span className="text-[11px] text-gray-500 font-medium">
+                        ● 系统已驳回{latestAgentAudit?.auditComment ? ` (${latestAgentAudit.auditComment})` : ''}
+                      </span>
+                    ) : isAgentNewPending ? (
+                      <span className="text-[11px] text-gray-500 font-medium">
+                        ● 新开设下级风控审核中
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-emerald-600 font-medium">
+                        ● 履约授权生效中
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -812,13 +898,16 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
               {(currentUser.role === 'HEADQUARTERS' || agent.id === currentUser.id) && agent.role !== 'PARTNER' && (
                 <button
                   type="button"
-                  onClick={() => onOpenAddAgent(agent)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                    depth === 0
-                      ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-xs'
-                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200'
+                  disabled={isAgentGrayedOut}
+                  onClick={() => !isAgentGrayedOut && onOpenAddAgent(agent)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors ${
+                    isAgentGrayedOut
+                      ? 'bg-gray-200 text-gray-400 border border-gray-300 cursor-not-allowed'
+                      : depth === 0
+                      ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-xs cursor-pointer'
+                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 cursor-pointer'
                   }`}
-                  title={currentUser.role === 'HEADQUARTERS' ? `为【${agent.name}】开设直接下级层级` : '开设直接下级代理商'}
+                  title={isAgentGrayedOut ? '该代理商处于待审或已驳回状态，暂不可开设下级' : currentUser.role === 'HEADQUARTERS' ? `为【${agent.name}】开设直接下级层级` : '开设直接下级代理商'}
                 >
                   <Plus className={`w-3.5 h-3.5 ${depth === 0 ? 'text-white' : 'text-gray-500'}`} />
                   <span>开设下级</span>
@@ -829,11 +918,14 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setAgentAddStoreDropdownId(agentAddStoreDropdownId === agent.id ? null : agent.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors cursor-pointer ${
-                    depth === 0
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
+                  disabled={isAgentGrayedOut}
+                  onClick={() => !isAgentGrayedOut && setAgentAddStoreDropdownId(agentAddStoreDropdownId === agent.id ? null : agent.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors ${
+                    isAgentGrayedOut
+                      ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed'
+                      : depth === 0
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 cursor-pointer'
+                      : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 cursor-pointer'
                   }`}
                 >
                   <Store className="w-3.5 h-3.5 text-gray-500" />

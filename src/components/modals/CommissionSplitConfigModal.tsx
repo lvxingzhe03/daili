@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { StoreMerchant, StoreBeneficiarySplit, UserRole, OrderScopeType, DeficitSplitPolicy } from '../../types';
 import { defaultStoreBeneficiaries } from '../../data/mockData';
 import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
-import { formatAgentId } from '../../utils/permissionUtils';
+import { formatAgentId, formatStoreId } from '../../utils/permissionUtils';
 import {
   X,
   Sliders,
@@ -29,7 +29,8 @@ import {
   FileText,
   ShieldAlert,
   PauseCircle,
-  Play
+  Play,
+  Lock
 } from 'lucide-react';
 
 export const DEFICIT_POLICY_OPTIONS: {
@@ -300,6 +301,18 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
 
   if (!isOpen || !store) return null;
 
+  // Check if this store currently has a split audit in progress ('pending') or rejected ('rejected')
+  const latestSplitAudit = unifiedAudits.find(
+    a =>
+      a.category === 'SPLIT_AUDIT' &&
+      (a.targetId === store.id ||
+        a.dataPayload?.storeId === store.id ||
+        a.targetId === formatStoreId(store.id) ||
+        a.dataPayload?.storeCode === formatStoreId(store.id))
+  );
+  const isSplitAuditing = latestSplitAudit?.status === 'pending';
+  const isSplitRejected = latestSplitAudit?.status === 'rejected';
+
   // Handle adding a new beneficiary
   const handleAddBeneficiary = () => {
     let accName = '新分润合作方';
@@ -546,13 +559,60 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
     );
   };
 
-  // Save changes
+  // Save changes and submit to Platform Risk Control Audit Center
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSplitAuditing) return;
+
     updateStoreSplitConfig(store.id, {
       splitBeneficiaries: beneficiaries,
       deficitSplitPolicy: selectedPolicy,
     });
+
+    addUnifiedAudit({
+      category: 'SPLIT_AUDIT',
+      title: `门店多级分润规则变更审核: ${store.storeName}`,
+      targetId: store.id,
+      targetName: store.storeName,
+      targetDetail: `门店编号: ${formatStoreId(store.id)} | 共 ${beneficiaries.length} 方分润主体 (${beneficiaries.map(b => b.roleName).join(' + ')})`,
+      applicantId: currentUser.id,
+      applicantName: currentUser.name,
+      applicantRole: currentUser.role,
+      tag: '分润规则变更申请',
+      dataPayload: {
+        storeId: store.id,
+        storeCode: formatStoreId(store.id),
+        storeName: store.storeName,
+        merchantCode: store.yinshengMerchantNo || 'YS82900192831',
+        parentChain: `${store.level1AgentName || '总平台'}${store.level2AgentName ? ` → ${store.level2AgentName}` : ''}`,
+        splitBeneficiariesSnapshot: beneficiaries,
+        multiLevelNodes: beneficiaries.map(b => ({
+          roleType: b.role,
+          roleName: b.roleName,
+          entityName: b.accountName,
+          agentCode: formatAgentId(b.accountId),
+          yinshengNo: `YS_${formatAgentId(b.accountId)}`,
+          status: b.status === 'PAUSED' ? '暂停分润' : '正常分润',
+          dineInRule:
+            b.dineIn.calcMode === 'PERCENTAGE'
+              ? `${b.dineIn.value}%`
+              : b.dineIn.calcMode === 'ORDER_FIXED'
+              ? `¥${Number(b.dineIn.value).toFixed(2)}/单`
+              : `¥${Number(b.dineIn.value).toFixed(2)}/份`,
+          dineInScope: b.dineIn.orderScope === 'LOTTERY_AND_DIRECT' ? '抽奖+直购' : '仅抽奖订单',
+          takeawayRule:
+            b.takeaway.calcMode === 'PERCENTAGE'
+              ? `${b.takeaway.value}%`
+              : b.takeaway.calcMode === 'ORDER_FIXED'
+              ? `¥${Number(b.takeaway.value).toFixed(2)}/单`
+              : `¥${Number(b.takeaway.value).toFixed(2)}/份`,
+          takeawayScope: b.takeaway.orderScope === 'LOTTERY_AND_DIRECT' ? '抽奖+直购' : '仅抽奖订单',
+          cashierRule: `${b.cashier.value}%`,
+        })),
+        reason: '代理商提交门店分润规则变更申请，待平台风控审批中心复核生效。',
+      },
+    });
+
     setSavedSuccess(true);
     setTimeout(() => {
       setSavedSuccess(false);
@@ -642,6 +702,18 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                     银盛待激活
                   </span>
                 )}
+                {isSplitAuditing && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0 whitespace-nowrap">
+                    <Clock className="w-3 h-3 text-amber-700" />
+                    分润审核中
+                  </span>
+                )}
+                {isSplitRejected && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-bold bg-red-50 text-red-600 border border-red-200 shrink-0 whitespace-nowrap">
+                    <AlertCircle className="w-3 h-3 text-red-600" />
+                    上次审核已驳回 · 可重新提交
+                  </span>
+                )}
               </div>
               <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">
                 按到店、外卖、收银独立配置分成 · 银盛结算实时划拨
@@ -685,13 +757,20 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
             {currentUser.role === 'HEADQUARTERS' && (
               <button
                 type="button"
-                onClick={() => setIsRuleSettingsOpen(true)}
-                className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer whitespace-nowrap"
-                title="设置当平台毛收入低于分账总额时的兜底规则"
+                disabled={isSplitAuditing}
+                onClick={() => !isSplitAuditing && setIsRuleSettingsOpen(true)}
+                className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs whitespace-nowrap ${
+                  isSplitAuditing
+                    ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-60'
+                    : 'border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 cursor-pointer'
+                }`}
+                title={isSplitAuditing ? '分润审核中，暂不可修改分润规则' : '设置当平台毛收入低于分账总额时的兜底规则'}
               >
-                <Sliders className="w-3.5 h-3.5 text-purple-600" />
+                <Sliders className={`w-3.5 h-3.5 ${isSplitAuditing ? 'text-slate-400' : 'text-purple-600'}`} />
                 <span>分润规则</span>
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-purple-600 text-white whitespace-nowrap">
+                <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap ${
+                  isSplitAuditing ? 'bg-slate-300 text-slate-600' : 'bg-purple-600 text-white'
+                }`}>
                   {DEFICIT_POLICY_OPTIONS.find(o => o.value === selectedPolicy)?.label || '优先分上级'}
                 </span>
               </button>
@@ -755,8 +834,13 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
             {/* 添加分润方操作 */}
             <button
               type="button"
-              onClick={() => setIsAddingBeneficiary(true)}
-              className="px-2.5 py-1.5 text-xs font-bold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-xl border border-dashed border-orange-300 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              disabled={isSplitAuditing}
+              onClick={() => !isSplitAuditing && setIsAddingBeneficiary(true)}
+              className={`px-2.5 py-1.5 text-xs font-bold rounded-xl border border-dashed flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 ${
+                isSplitAuditing
+                  ? 'text-slate-400 border-slate-300 bg-slate-50 cursor-not-allowed opacity-60'
+                  : 'text-orange-600 hover:text-orange-700 hover:bg-orange-50 border-orange-300 cursor-pointer'
+              }`}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>添加分润方</span>
@@ -766,10 +850,43 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
 
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-4 bg-slate-50/70">
+          {/* 分润审核中锁定提示条 */}
+          {isSplitAuditing && (
+            <div className="p-3.5 bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl text-xs flex items-start gap-2.5 shadow-2xs">
+              <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-bold text-amber-900 flex items-center gap-2">
+                  <span>分润审核中 · 当前分润设置无法操作</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 text-amber-900">
+                    风控审批挂起
+                  </span>
+                </div>
+                <p className="text-[11px] text-amber-800 leading-relaxed">
+                  该门店的分润设置正处于【平台风控审批中心】审核中，审核期间所有分润参数已锁定无法修改。请等待平台审核通过或驳回恢复正常状态后，方可变更新的分润方案。
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* 分润审核已驳回提示条（已恢复可编辑状态） */}
+          {isSplitRejected && (
+            <div className="p-3.5 bg-red-50 border border-red-200 text-red-950 rounded-2xl text-xs flex items-start gap-2.5 shadow-2xs">
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-bold text-red-900">
+                  上次分润变更审核已驳回 · 现已恢复正常可编辑状态
+                </div>
+                <p className="text-[11px] text-red-700 leading-relaxed">
+                  驳回原因：{latestSplitAudit?.auditComment || '分润比例超出风控阈值，请重新核定后再提交'}。您现在可以重新修改下方分润设置并提交新的分润方案。
+                </p>
+              </div>
+            </div>
+          )}
+
           {savedSuccess && (
             <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>商户分润方案已成功保存并实时生效，银盛资金分账路由表已同步更新。</span>
+              <span>分润变更方案已提交至【平台风控审批中心】审核，门店已进入“分润审核中”状态。</span>
             </div>
           )}
 
@@ -1251,7 +1368,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
           )}
 
           {/* Beneficiary Detail Editing Cards */}
-          <div className="space-y-4">
+          <div className={`space-y-4 ${isSplitAuditing ? 'pointer-events-none opacity-60 select-none' : ''}`}>
             {displayedBeneficiaries.map(beneficiary => {
               const globalIdx = beneficiaries.findIndex(b => b.id === beneficiary.id);
               const bStatus = getBeneficiaryStatus(beneficiary);
@@ -1668,9 +1785,18 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
         {/* Pinned Footer (All Horizontal) */}
         <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
           <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
-            <span>已配置</span>
-            <strong className="text-slate-900 font-bold">{beneficiaries.length}</strong>
-            <span>个分润方 · 银盛支付多方实时分账结算</span>
+            {isSplitAuditing ? (
+              <span className="text-amber-700 font-bold flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-amber-600" />
+                <span>分润审核中 · 需等待审核通过或驳回后方可变更分润</span>
+              </span>
+            ) : (
+              <>
+                <span>已配置</span>
+                <strong className="text-slate-900 font-bold">{beneficiaries.length}</strong>
+                <span>个分润方 · 银盛支付多方实时分账结算</span>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -1679,16 +1805,27 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
               onClick={onClose}
               className="flex-1 sm:flex-initial px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors text-center cursor-pointer whitespace-nowrap"
             >
-              取消
+              {isSplitAuditing ? '关闭窗口' : '取消'}
             </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="flex-1 sm:flex-initial px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 active:scale-95 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Check className="w-4 h-4" />
-              <span>保存分润方案</span>
-            </button>
+            {isSplitAuditing ? (
+              <button
+                type="button"
+                disabled
+                className="flex-1 sm:flex-initial px-5 py-2 text-xs font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded-xl flex items-center justify-center gap-1.5 cursor-not-allowed whitespace-nowrap"
+              >
+                <Lock className="w-4 h-4 text-amber-700" />
+                <span>分润审核中</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSave}
+                className="flex-1 sm:flex-initial px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 active:scale-95 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Check className="w-4 h-4" />
+                <span>保存分润方案</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
