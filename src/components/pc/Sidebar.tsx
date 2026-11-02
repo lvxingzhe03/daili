@@ -12,7 +12,8 @@ import {
   UserPlus,
   PlusCircle,
   ScrollText,
-  Settings
+  Settings,
+  ClipboardCheck
 } from 'lucide-react';
 
 export type PCNavTab =
@@ -23,6 +24,7 @@ export type PCNavTab =
   | 'policy'
   | 'settings'
   | 'audit'
+  | 'my-audits'
   | 'system-logs';
 
 interface SidebarProps {
@@ -38,10 +40,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAddAgent,
   onOpenAddStore,
 }) => {
-  const { currentUser, accessibleSubAccounts, accessibleStores, deletionRequests, systemLogs } = useApp();
+  const { currentUser, accessibleSubAccounts, accessibleStores, deletionRequests, systemLogs, unifiedAudits } = useApp();
 
   const pendingAuditCount = deletionRequests.filter(
     r => r.status === 'pending_platform_approval'
+  ).length;
+
+  const myPendingAuditCount = unifiedAudits.filter(
+    a => a.status === 'pending' && (currentUser.role === 'HEADQUARTERS' || a.applicantId === currentUser.id)
   ).length;
 
   const pendingAnomalyCount = systemLogs.filter(
@@ -114,6 +120,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>开设下级代理/招商</span>
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('my-audits')}
+          className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors relative ${
+            activeTab === 'my-audits'
+              ? 'bg-orange-100 text-orange-800 border border-orange-300'
+              : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200'
+          }`}
+        >
+          <ClipboardCheck className="w-4 h-4" />
+          <span>我提交的审核</span>
+          {myPendingAuditCount > 0 && (
+            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-orange-200/80 text-orange-800">
+              {myPendingAuditCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Navigation List */}

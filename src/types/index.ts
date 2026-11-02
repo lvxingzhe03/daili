@@ -331,6 +331,8 @@ export interface StoreMerchant {
   legalPhone?: string; // 法人手机号（用于提现绑定和修改密码验证）
   merchantTags?: string[]; // 商家标签（店铺特色）
   merchantIntro?: string; // 商家介绍（300字以内）
+  loginUsername?: string; // 门店后台登录名（可用手机号）
+  loginPassword?: string; // 门店后台登录密码（至少6位）
   region: string; // 省市区
   address: string; // 门牌详细地址
   contactName: string; // 负责人/店长姓名

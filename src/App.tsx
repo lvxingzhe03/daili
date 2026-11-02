@@ -9,6 +9,7 @@ import { SettlementView } from './components/pc/SettlementView';
 import { RecruitmentPolicyView } from './components/pc/RecruitmentPolicyView';
 import { LevelSettingsView } from './components/pc/LevelSettingsView';
 import { PlatformAuditView } from './components/pc/PlatformAuditView';
+import { MySubmittedAuditsView } from './components/pc/MySubmittedAuditsView';
 import { SystemLogsView } from './components/pc/SystemLogsView';
 import { MobileAppView } from './components/mobile/MobileAppView';
 import { AddStoreModal } from './components/modals/AddStoreModal';
@@ -100,6 +101,12 @@ const MainLayout: React.FC = () => {
                 {activeTab === 'policy' && <RecruitmentPolicyView />}
                 {activeTab === 'settings' && <LevelSettingsView />}
                 {activeTab === 'audit' && <PlatformAuditView />}
+                {activeTab === 'my-audits' && (
+                  <MySubmittedAuditsView
+                    onOpenAddAgent={() => handleOpenAddAgent()}
+                    onOpenAddStore={() => handleOpenAddStore()}
+                  />
+                )}
                 {activeTab === 'system-logs' && <SystemLogsView />}
               </div>
             </main>

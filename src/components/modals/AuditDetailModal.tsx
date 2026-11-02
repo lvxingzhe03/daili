@@ -40,6 +40,7 @@ interface AuditDetailModalProps {
   onClose: () => void;
   onApprove: (auditId: string, note: string) => void;
   onReject: (auditId: string, note: string) => void;
+  readOnly?: boolean;
 }
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
@@ -69,10 +70,11 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
   audit,
   onClose,
   onApprove,
-  onReject
+  onReject,
+  readOnly = false
 }) => {
   const { accounts, stores, currentUser, viewMode } = useApp();
-  const isHQ = currentUser.role === 'HEADQUARTERS';
+  const isHQ = currentUser.role === 'HEADQUARTERS' && !readOnly;
   const isMobile = viewMode === 'MOBILE';
   const auditNoteInputRef = React.useRef<HTMLTextAreaElement>(null);
 
@@ -812,6 +814,10 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
     const legalPersonPhone =
       payload.legalPersonPhone || payload.legalPhone || matchedStore?.legalPhone || matchedStore?.phone || '13823196688';
     const storePhone = payload.storePhone || payload.merchantPhone || matchedStore?.merchantPhone || '0755-86996688';
+    const storeLoginUsername =
+      payload.loginUsername || matchedStore?.loginUsername || legalPersonPhone;
+    const storeLoginPassword =
+      payload.loginPassword || matchedStore?.loginPassword || '123456';
     const tags =
       payload.tags ||
       payload.merchantTags ||
@@ -1088,6 +1094,44 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                   #{t}
                 </span>
               ))}
+            </div>
+
+            {/* 门店后台登录名与密码配置展示 */}
+            <div
+              className={`grid ${
+                isMobile ? 'grid-cols-1' : 'grid-cols-2'
+              } gap-2.5 pt-2.5 border-t border-neutral-200/70 text-xs`}
+            >
+              <div className="p-3 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] text-neutral-400 font-medium block">
+                    13. 门店后台登录名（可用手机号）
+                  </span>
+                  <span className="font-mono font-bold text-neutral-900">
+                    {storeLoginUsername}
+                  </span>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-600 text-[10px] font-bold">
+                  门店主账号
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white border border-neutral-200/60 flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] text-neutral-400 font-medium block">
+                    14. 门店后台登录密码
+                  </span>
+                  <span className="font-mono font-bold text-neutral-900">
+                    {showSensitivePhone ? storeLoginPassword : '******'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSensitivePhone(!showSensitivePhone)}
+                  className="text-[10px] font-bold text-neutral-600 hover:text-neutral-900 underline whitespace-nowrap shrink-0"
+                >
+                  {showSensitivePhone ? '隐藏密码' : '查看密码'}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1634,23 +1678,29 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
             </div>
 
             {isPending ? (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0">
-                {[
-                  { label: '资质分润无误，准予通过', full: '资质与分润核验无误，准予通过' },
-                  { label: '证照进件一致，同意开通', full: '证照与银盛进件信息一致，同意开通' },
-                  { label: '关系核清，同意解绑', full: '上下级关系核验无误，同意解绑' },
-                  { label: '资料缺漏或超限，驳回', full: '资料缺漏或分润金额超限，予以驳回' }
-                ].map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setAuditNote(item.full)}
-                    className="px-2 py-0.5 rounded-lg bg-white hover:bg-neutral-200/80 text-neutral-700 border border-neutral-200/80 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0"
-                  >
-                    +{item.label}
-                  </button>
-                ))}
-              </div>
+              isHQ ? (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0">
+                  {[
+                    { label: '资质分润无误，准予通过', full: '资质与分润核验无误，准予通过' },
+                    { label: '证照进件一致，同意开通', full: '证照与银盛进件信息一致，同意开通' },
+                    { label: '关系核清，同意解绑', full: '上下级关系核验无误，同意解绑' },
+                    { label: '资料缺漏或超限，驳回', full: '资料缺漏或分润金额超限，予以驳回' }
+                  ].map((item, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setAuditNote(item.full)}
+                      className="px-2 py-0.5 rounded-lg bg-white hover:bg-neutral-200/80 text-neutral-700 border border-neutral-200/80 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0"
+                    >
+                      +{item.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-bold">
+                  待平台风控审批中
+                </span>
+              )
             ) : (
               <div className="flex items-center gap-1.5 text-[11px] text-neutral-600 font-medium min-w-0">
                 <span className="px-2.5 py-0.5 rounded-lg bg-white border border-neutral-200/80 text-neutral-700 truncate">
@@ -1661,63 +1711,81 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
           </div>
 
           {isPending ? (
-            <div className="space-y-2">
-              {/* 可填写的审核意见文本框：右上角带有一键清除图标 */}
-              <div className="relative">
-                <textarea
-                  ref={auditNoteInputRef}
-                  value={auditNote}
-                  onChange={e => setAuditNote(e.target.value)}
-                  rows={isMobile ? 2 : 2}
-                  placeholder="在此输入平台风控审批意见或驳回整改原因..."
-                  className="w-full pl-3 pr-8 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 font-medium focus:outline-none focus:border-neutral-400 transition-all resize-none leading-relaxed"
-                />
-                {auditNote.length > 0 && (
+            isHQ ? (
+              <div className="space-y-2">
+                {/* 可填写的审核意见文本框：右上角带有一键清除图标 */}
+                <div className="relative">
+                  <textarea
+                    ref={auditNoteInputRef}
+                    value={auditNote}
+                    onChange={e => setAuditNote(e.target.value)}
+                    rows={isMobile ? 2 : 2}
+                    placeholder="在此输入平台风控审批意见或驳回整改原因..."
+                    className="w-full pl-3 pr-8 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 font-medium focus:outline-none focus:border-neutral-400 transition-all resize-none leading-relaxed"
+                  />
+                  {auditNote.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuditNote('');
+                        auditNoteInputRef.current?.focus();
+                      }}
+                      title="一键清除当前审核意见"
+                      className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-400 hover:text-neutral-700 flex items-center justify-center transition-colors"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+
+                {/* 底部操作按钮行 */}
+                <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setAuditNote('');
-                      auditNoteInputRef.current?.focus();
-                    }}
-                    title="一键清除当前审核意见"
-                    className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-400 hover:text-neutral-700 flex items-center justify-center transition-colors"
+                    onClick={onClose}
+                    className="px-3.5 py-1.5 bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-xl text-xs font-bold transition-colors whitespace-nowrap"
                   >
-                    <X size={12} />
+                    关闭窗口
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setConfirmActionModal({ type: 'REJECT' })}
+                    className="flex-1 sm:flex-initial justify-center px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <XCircle size={13} className="shrink-0" />
+                    <span>驳回申请</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmActionModal({ type: 'APPROVE' })}
+                    className="flex-1 sm:flex-initial justify-center px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <CheckCircle2 size={13} className="shrink-0" />
+                    <span>通过审核并下发</span>
+                  </button>
+                </div>
               </div>
-
-              {/* 底部操作按钮行 */}
-              <div className="flex items-center justify-end gap-2">
+            ) : (
+              <div
+                className={`flex ${
+                  isMobile ? 'flex-col items-stretch' : 'items-center justify-between'
+                } gap-2`}
+              >
+                <div className="rounded-xl px-3 py-2 border bg-amber-50/70 border-amber-200 text-amber-900 text-xs flex-1 min-w-0 flex items-center gap-2">
+                  <Clock size={14} className="text-amber-600 shrink-0" />
+                  <span className="font-medium">
+                    该申请已提交至拼就乐平台总部风控中心，正在排队审核中，审核结果将实时同步更新。
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-1.5 bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-xl text-xs font-bold transition-colors whitespace-nowrap"
+                  className="px-4 py-2 bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-xl text-xs font-bold transition-colors whitespace-nowrap self-end shrink-0"
                 >
                   关闭窗口
                 </button>
-                {isHQ && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmActionModal({ type: 'REJECT' })}
-                      className="flex-1 sm:flex-initial justify-center px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 whitespace-nowrap"
-                    >
-                      <XCircle size={13} className="shrink-0" />
-                      <span>驳回申请</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmActionModal({ type: 'APPROVE' })}
-                      className="flex-1 sm:flex-initial justify-center px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 whitespace-nowrap"
-                    >
-                      <CheckCircle2 size={13} className="shrink-0" />
-                      <span>通过审核并下发</span>
-                    </button>
-                  </>
-                )}
               </div>
-            </div>
+            )
           ) : (
             <div
               className={`flex ${

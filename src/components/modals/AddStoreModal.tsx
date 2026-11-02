@@ -43,7 +43,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   onClose,
   presetAgent
 }) => {
-  const { currentUser, accounts, stores, addStore, viewMode } = useApp();
+  const { currentUser, accounts, stores, addStore, addUnifiedAudit, viewMode } = useApp();
   const isMobile = viewMode === 'MOBILE';
   const boundAgent = presetAgent || currentUser;
 
@@ -77,6 +77,9 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
   const [merchantTags, setMerchantTags] = useState<string[]>(['标签一', '标签二', '标签三', '标签四']);
   const [merchantIntro, setMerchantIntro] = useState('');
   const [storeLogo, setStoreLogo] = useState('');
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [confirmLoginPassword, setConfirmLoginPassword] = useState('');
 
   // Tab 2: 法人及营业执照 (仅保留营业执照、食品许可证与身份证上传)
   const [licenseImageUrl, setLicenseImageUrl] = useState<string>('');
@@ -157,7 +160,10 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
     setMerchantTags(['粤式早茶', '明炉现蒸', '免费停车', '支持外卖']);
     setMerchantIntro('传承经典广府美味，主营传统广式点心与明炉烧腊，精选每日新鲜食材，坚持现蒸现做，为食客带来地道温润的南粤烟火风味。');
     setStoreLogo('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300&auto=format&fit=crop&q=80');
-    showToast('已填入标准门店基础信息样例');
+    setLoginUsername('13800138000');
+    setLoginPassword('123456');
+    setConfirmLoginPassword('123456');
+    showToast('已填入标准门店基础信息及门店后台账号样例');
   };
 
   // Preset sample images for Tab 2
@@ -185,7 +191,25 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
 
     if (!merchantName && !operatorLegalPerson) {
       setActiveTab(1);
-      alert('请完整填写门店基础信息（商家名称及经营者姓名）');
+      showToast('请完整填写门店基础信息（商家名称及经营者姓名）');
+      return;
+    }
+
+    if (!loginUsername.trim()) {
+      setActiveTab(1);
+      showToast('请设置门店后台登录名（可用手机号）');
+      return;
+    }
+
+    if (loginPassword.length < 6) {
+      setActiveTab(1);
+      showToast('设置门店后台登录密码至少需要6位');
+      return;
+    }
+
+    if (loginPassword !== confirmLoginPassword) {
+      setActiveTab(1);
+      showToast('两次输入的门店后台登录密码不一致，请确认');
       return;
     }
 
@@ -276,8 +300,13 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
     const finalRegion = `${province}·${city}·${district}`;
     const fullHours = `${businessHoursStart} - ${businessHoursEnd}`;
 
+    const finalStoreId = storeUniqueId || generateUniqueStoreId(stores);
+    const finalLicenseNo = licenseNumber || '91440300MA5H' + Math.floor(100000 + Math.random() * 900000) + 'X';
+    const finalAddr = address || '高新南七道2号高新工业村T3栋01铺';
+    const finalSpeakerSn = `PJS-SPK-${Math.floor(100000 + Math.random() * 900000)}`;
+
     addStore({
-      id: storeUniqueId || generateUniqueStoreId(stores),
+      id: finalStoreId,
       storeName: finalStoreName,
       merchantName: merchantName || finalStoreName,
       industry,
@@ -285,14 +314,14 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       isChain: isChain === 'chain',
       chainHeadStore: isChain === 'chain' && chainHeadStore !== '请选择所属总店' ? chainHeadStore : undefined,
       merchantType,
-      licenseNumber: licenseNumber || '91440300MA5H' + Math.floor(100000 + Math.random() * 900000) + 'X',
+      licenseNumber: finalLicenseNo,
       establishedDate,
       businessHours: fullHours,
       province,
       city,
       district,
       region: finalRegion,
-      address: address || '高新南七道2号高新工业村T3栋01铺',
+      address: finalAddr,
       contactName: finalContact,
       phone: finalPhone,
       operatorLegalPerson: finalContact,
@@ -301,6 +330,8 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       merchantTags,
       merchantIntro,
       storeLogo,
+      loginUsername: loginUsername.trim(),
+      loginPassword,
       legalPerson: finalContact,
       licenseImageUrl: licenseImageUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80',
       hygienePermitUrl: hygienePermitUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80',
@@ -311,7 +342,7 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       cashierImageUrl: cashierImageUrl || 'https://images.unsplash.com/photo-1556740758-90de374c12ad?w=800&auto=format&fit=crop&q=80',
       tableCount: 16,
       deviceCount: 16,
-      speakerSn: `PJS-SPK-${Math.floor(100000 + Math.random() * 900000)}`,
+      speakerSn: finalSpeakerSn,
       qrCodeStands: 16,
       printerCount: 2,
       hardwareDeposit: 0,
@@ -330,7 +361,62 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
       businessSplitRules: defaultSplitRules,
       dailyAverageOrders: 120,
       dailyAverageGMV: 3600,
-      status: '营业中',
+      status: '待开业',
+    });
+
+    addUnifiedAudit({
+      category: 'STORE_ONBOARD_AUDIT',
+      title: `${finalStoreName} 线下商户签约入驻初审`,
+      targetId: finalStoreId,
+      targetName: finalStoreName,
+      targetDetail: `门店编号: ${finalStoreId} | 行业: ${industry} | 门店登录账号: ${loginUsername.trim()} | 法人: ${finalContact} (${finalPhone})`,
+      applicantId: currentUser.id,
+      applicantName: currentUser.name,
+      applicantRole: currentUser.role,
+      tag: '新门店入驻签约 · 待风控审核',
+      dataPayload: {
+        storeCode: finalStoreId,
+        storeName: finalStoreName,
+        merchantName: merchantName || finalStoreName,
+        industry,
+        isChain: isChain === 'chain',
+        chainHeadStore: isChain === 'chain' && chainHeadStore !== '请选择所属总店' ? chainHeadStore : undefined,
+        merchantType,
+        licenseNumber: finalLicenseNo,
+        establishedDate,
+        businessHours: fullHours,
+        province,
+        city,
+        district,
+        address: finalAddr,
+        operatorLegalPerson: finalContact,
+        merchantPhone: merchantPhone || '0755-88886666',
+        legalPhone: legalPhone || '13800138000',
+        merchantTags,
+        merchantIntro,
+        storeLogo,
+        loginUsername: loginUsername.trim(),
+        loginPassword,
+        licenseImageUrl: licenseImageUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80',
+        hygienePermitUrl: hygienePermitUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80',
+        idCardFrontUrl,
+        idCardBackUrl,
+        storeFrontImageUrl: storeFrontImageUrl || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800&auto=format&fit=crop&q=80',
+        indoorImageUrl: indoorImageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&auto=format&fit=crop&q=80',
+        cashierImageUrl: cashierImageUrl || 'https://images.unsplash.com/photo-1556740758-90de374c12ad?w=800&auto=format&fit=crop&q=80',
+        tableCount: 16,
+        deviceCount: 16,
+        speakerSn: finalSpeakerSn,
+        qrCodeStands: 16,
+        printerCount: 2,
+        hardwareDeposit: '¥0.00 (0元免押金配发)',
+        level1AgentName: finalL1Name,
+        level1AgentCode: finalL1Id,
+        level2AgentName: finalL2Name,
+        level2AgentCode: finalL2Id,
+        partnerName: finalPartnerName,
+        partnerCode: finalPartnerId,
+      },
     });
 
     onClose();
@@ -896,6 +982,53 @@ export const AddStoreModal: React.FC<AddStoreModalProps> = ({
                         <div className="font-bold text-gray-700 text-xs">+ 上传LOGO</div>
                       </div>
                     )}
+                  </div>
+                </div>
+
+                {/* 15: 门店后台账号和密码设置 (最底端 - 1:1 还原参考图片) */}
+                <div className="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-2xs space-y-3.5">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-gray-800">
+                      <span className="text-red-500 font-bold mr-1">*</span>
+                      <span>设置门店后台登录名</span>
+                      <span className="text-gray-400 font-normal ml-2">（可用手机号）</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="请输入登录名"
+                      value={loginUsername}
+                      onChange={e => setLoginUsername(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-gray-100/80 border border-gray-200/80 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-gray-800">
+                      <span className="text-red-500 font-bold mr-1">*</span>
+                      <span>设置门店后台登录密码</span>
+                      <span className="text-gray-400 font-normal ml-2">（至少6位）</span>
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="请输入登录密码"
+                      value={loginPassword}
+                      onChange={e => setLoginPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-gray-100/80 border border-gray-200/80 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-gray-800">
+                      <span className="text-red-500 font-bold mr-1">*</span>
+                      <span>确认密码</span>
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="请输入登录密码"
+                      value={confirmLoginPassword}
+                      onChange={e => setConfirmLoginPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-gray-100/80 border border-gray-200/80 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                    />
                   </div>
                 </div>
               </div>

@@ -18,6 +18,7 @@ import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
 import { formatAgentId } from '../../utils/permissionUtils';
 import { MobileSystemSettingsView } from './MobileSystemSettingsView';
 import { MobilePlatformAuditView } from './MobilePlatformAuditView';
+import { MobileMySubmittedAuditsView } from './MobileMySubmittedAuditsView';
 import { MobileStoresView } from './MobileStoresView';
 import { MobileHierarchyView } from './MobileHierarchyView';
 import {
@@ -58,7 +59,8 @@ import {
   Calculator,
   Utensils,
   Bike,
-  Monitor
+  Monitor,
+  ClipboardCheck
 } from 'lucide-react';
 
 interface MobileAppViewProps {
@@ -109,8 +111,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   // Active navigation tab (Standard 5 Mobile Tabs)
   const [activeTab, setActiveTab] = useState<'home' | 'stores' | 'team' | 'settlement' | 'manage'>('home');
 
-  // Management Sub-tab: Policy / Level Rules / Audit / System Logs / Earnings Calculator
-  const [manageSubTab, setManageSubTab] = useState<'policy' | 'levels' | 'audit' | 'logs'>('policy');
+  // Management Sub-tab: Policy / Level Rules / Audit / My Audits / System Logs / Earnings Calculator
+  const [manageSubTab, setManageSubTab] = useState<'policy' | 'levels' | 'audit' | 'my-audits' | 'logs'>('policy');
 
   // Search queries
   const [settlementSearch, setSettlementSearch] = useState('');
@@ -681,6 +683,24 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     <span className="text-[10px] font-bold whitespace-nowrap">收益测算</span>
                   </button>
                 </div>
+
+                {/* Quick Button: 我提交的审核 (Synchronized with PC Sidebar below 新店入驻 & 开设下级代理) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('manage');
+                    setManageSubTab('my-audits');
+                  }}
+                  className="w-full py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition-colors cursor-pointer"
+                >
+                  <ClipboardCheck className="w-4 h-4" />
+                  <span>我提交的审核</span>
+                  {pendingAuditsCount > 0 && (
+                    <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-orange-200/80 text-orange-800">
+                      {pendingAuditsCount}
+                    </span>
+                  )}
+                </button>
 
                 {/* Earnings Calculator Card (Collapsible) */}
                 {showCalculator && (
@@ -1367,8 +1387,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             {/* ========================================================================= */}
             {activeTab === 'manage' && (
               <div className="space-y-3 w-full">
-                {/* 4-Tab Segmented Controller */}
-                <div className="w-full grid grid-cols-4 gap-1 bg-gray-200/80 p-1 rounded-xl text-xs font-semibold">
+                {/* 5-Tab Segmented Controller */}
+                <div className="w-full grid grid-cols-5 gap-1 bg-gray-200/80 p-1 rounded-xl text-[11px] font-semibold">
                   <button
                     type="button"
                     onClick={() => setManageSubTab('policy')}
@@ -1386,6 +1406,15 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     }`}
                   >
                     系统设置
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setManageSubTab('my-audits')}
+                    className={`py-1.5 rounded-lg text-center transition-all whitespace-nowrap ${
+                      manageSubTab === 'my-audits' ? 'bg-white text-orange-600 shadow-2xs font-bold' : 'text-gray-600'
+                    }`}
+                  >
+                    我的审核
                   </button>
                   <button
                     type="button"
@@ -1722,7 +1751,12 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </div>
                 )}
 
-                {/* Sub Tab 3: 平台审核 (Platform Audit Flow) */}
+                {/* Sub Tab 3: 我提交的审核 (My Submitted Audits) */}
+                {manageSubTab === 'my-audits' && (
+                  <MobileMySubmittedAuditsView />
+                )}
+
+                {/* Sub Tab 4: 平台审核 (Platform Audit Flow) */}
                 {manageSubTab === 'audit' && (
                   <MobilePlatformAuditView />
                 )}
