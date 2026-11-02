@@ -11,9 +11,7 @@ import {
   Sliders,
   Users,
   Unlink,
-  X,
-  ChevronRight,
-  RotateCcw
+  X
 } from 'lucide-react';
 
 interface MySubmittedAuditsViewProps {
@@ -29,56 +27,52 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
     accessibleSubAccounts,
   } = useApp();
 
-  const [activeCategory, setActiveCategory] = useState<AuditCategory | 'ALL'>('ALL');
-  const [activeStatus, setActiveStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('all');
+  // 1. 先分：本代理全部提交 / 仅我本人提交
   const [scopeMode, setScopeMode] = useState<'CHANNEL' | 'MINE_ONLY'>('CHANNEL');
+  // 2. 右上角筛选：待审 / 通过 / 驳回 / 全部
+  const [activeStatus, setActiveStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
+  // 3. 中间四大板块：代理商审核 / 分润审核 / 门店入驻审核 / 解绑门店审核 (或 ALL)
+  const [activeCategory, setActiveCategory] = useState<AuditCategory | 'ALL'>('ALL');
+  // 4. 下方搜索框
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAudit, setSelectedAudit] = useState<UnifiedAuditItem | null>(null);
 
-  // Minimalist monochrome category metadata (GPT Settings aesthetic)
   const categoryMeta: Record<
     AuditCategory,
     {
       name: string;
-      shortName: string;
+      indexLabel: string;
       icon: React.ElementType;
       desc: string;
     }
   > = {
     AGENT_AUDIT: {
       name: '代理商审核',
-      shortName: '代理商',
+      indexLabel: '1. 代理商审核',
       icon: Users,
-      desc: '下级渠道代理开设、资质申报与准入审核',
+      desc: '下级渠道代理准入与资质审核',
     },
     SPLIT_AUDIT: {
       name: '分润审核',
-      shortName: '分润规则',
+      indexLabel: '2. 分润审核',
       icon: Sliders,
-      desc: '门店到店、外卖、收银业务分账规则变更审核',
+      desc: '商户分润方及到店/外卖/收银规则',
     },
     STORE_ONBOARD_AUDIT: {
       name: '门店入驻审核',
-      shortName: '门店入驻',
+      indexLabel: '3. 门店入驻审核',
       icon: Store,
-      desc: '实体商户门店签约进件、营业执照及账号审核',
+      desc: '实体商户签约资料与资质进件',
     },
     STORE_UNBIND_AUDIT: {
       name: '解绑门店审核',
-      shortName: '门店解绑',
+      indexLabel: '4. 解绑门店审核',
       icon: Unlink,
-      desc: '商户撤机解绑、未结资金清算与硬件回收审核',
+      desc: '商户解绑/注销与硬件清退核验',
     },
   };
 
-  const statusLabels: Record<'pending' | 'approved' | 'rejected' | 'all', string> = {
-    pending: '待审核',
-    approved: '已通过',
-    rejected: '已驳回',
-    all: '全部状态',
-  };
-
-  // Base list of audits belonging to current user / their channel
+  // Step 1: Filter by Scope ("本代理全部提交" vs "仅我本人提交")
   const myBaseAudits = useMemo(() => {
     const subIds = new Set(accessibleSubAccounts.map(a => a.id));
     const effectiveMyId =
@@ -119,25 +113,58 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
     return channelMatched.length > 0 ? channelMatched : unifiedAudits;
   }, [unifiedAudits, currentUser, accessibleSubAccounts, scopeMode]);
 
+  // Status counts (scoped to current category if selected, or all categories)
+  const statusScopedList = useMemo(() => {
+    if (activeCategory === 'ALL') return myBaseAudits;
+    return myBaseAudits.filter(i => i.category === activeCategory);
+  }, [myBaseAudits, activeCategory]);
+
+  const totalPending = statusScopedList.filter(i => i.status === 'pending').length;
+  const totalApproved = statusScopedList.filter(i => i.status === 'approved').length;
+  const totalRejected = statusScopedList.filter(i => i.status === 'rejected').length;
+  const totalAll = statusScopedList.length;
+
+  // Category counts (reflecting the top-right status filter, plus pending count)
   const getCategoryStats = (cat: AuditCategory) => {
     const list = myBaseAudits.filter(i => i.category === cat);
+    const pending = list.filter(i => i.status === 'pending').length;
+    const approved = list.filter(i => i.status === 'approved').length;
+    const rejected = list.filter(i => i.status === 'rejected').length;
+    const matchedStatusCount =
+      activeStatus === 'all'
+        ? list.length
+        : activeStatus === 'pending'
+        ? pending
+        : activeStatus === 'approved'
+        ? approved
+        : rejected;
     return {
       total: list.length,
-      pending: list.filter(i => i.status === 'pending').length,
-      approved: list.filter(i => i.status === 'approved').length,
-      rejected: list.filter(i => i.status === 'rejected').length,
+      pending,
+      approved,
+      rejected,
+      matchedStatusCount,
     };
   };
 
-  // Filtered audit items driven directly by the 4 category cards & their status buttons + search
+  // Count for the "全部" button next to search bar under current status
+  const currentStatusAllCategoriesCount = useMemo(() => {
+    if (activeStatus === 'all') return myBaseAudits.length;
+    return myBaseAudits.filter(i => i.status === activeStatus).length;
+  }, [myBaseAudits, activeStatus]);
+
+  // Final filtered list
   const filteredAudits = useMemo(() => {
     return myBaseAudits.filter(item => {
+      // 1. Category filter
       if (activeCategory !== 'ALL' && item.category !== activeCategory) {
         return false;
       }
+      // 2. Status filter
       if (activeStatus !== 'all' && item.status !== activeStatus) {
         return false;
       }
+      // 3. Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const agentOrStoreCode = String(
@@ -156,201 +183,190 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
     });
   }, [myBaseAudits, activeCategory, activeStatus, searchQuery]);
 
-  const isFiltered = activeCategory !== 'ALL' || activeStatus !== 'all' || searchQuery.trim() !== '';
-
   return (
-    <div className="bg-white rounded-3xl border border-neutral-200/80 p-6 space-y-6 text-neutral-900 shadow-2xs">
-      {/* Minimalist Top Title Row (GPT Settings style) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-neutral-100">
-        <div>
-          <h2 className="text-xl font-bold text-neutral-900 tracking-tight">我提交的审核</h2>
-          <p className="text-xs text-neutral-500 mt-1">
-            点选上方四大审核板块及其状态（待审 / 通过 / 驳回 / 全部）筛选工单记录
-          </p>
+    <div className="space-y-5 text-neutral-900">
+      {/* ========================================================================= */}
+      {/* 1. 顶部栏：左侧先分「本代理全部提交 / 仅我本人提交」，右上角筛选「待审 / 通过 / 驳回 / 全部」 */}
+      {/* ========================================================================= */}
+      <div className="bg-white p-5 rounded-2xl border border-neutral-200/90 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
+          <div>
+            <h2 className="text-lg font-bold text-neutral-900 tracking-tight">
+              我提交的审核
+            </h2>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              统筹追踪「代理商审核、分润审核、门店入驻审核、解绑门店审核」四大类提审进度
+            </p>
+          </div>
+
+          {/* 左侧：本代理全部提交 / 仅我本人提交 */}
+          <div className="flex items-center bg-[#F4F4F5] p-1 rounded-xl self-start sm:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setScopeMode('CHANNEL')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                scopeMode === 'CHANNEL'
+                  ? 'bg-white text-neutral-900 shadow-2xs'
+                  : 'text-neutral-500 hover:text-neutral-900'
+              }`}
+            >
+              本代理全部提交
+            </button>
+            <button
+              type="button"
+              onClick={() => setScopeMode('MINE_ONLY')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                scopeMode === 'MINE_ONLY'
+                  ? 'bg-white text-neutral-900 shadow-2xs'
+                  : 'text-neutral-500 hover:text-neutral-900'
+              }`}
+            >
+              仅我本人提交
+            </button>
+          </div>
         </div>
 
-        {/* Scope Mode Segmented Pill (Minimalist Gray/White) */}
-        <div className="flex items-center bg-[#EFEFEF] p-1 rounded-full self-start sm:self-auto">
+        {/* 右上角：待审 / 通过 / 驳回 / 全部 */}
+        <div className="flex items-center bg-[#F4F4F5] p-1 rounded-xl self-start lg:self-center shrink-0">
           <button
             type="button"
-            onClick={() => setScopeMode('CHANNEL')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-              scopeMode === 'CHANNEL'
-                ? 'bg-white text-neutral-900 font-semibold shadow-2xs'
-                : 'text-neutral-500 hover:text-neutral-800'
+            onClick={() => setActiveStatus('pending')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeStatus === 'pending'
+                ? 'bg-white text-neutral-900 shadow-2xs'
+                : 'text-neutral-500 hover:text-neutral-900'
             }`}
           >
-            本机构及下属提交
+            <Clock className="w-3.5 h-3.5 text-neutral-700" />
+            <span>待审 ({totalPending})</span>
           </button>
           <button
             type="button"
-            onClick={() => setScopeMode('MINE_ONLY')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-              scopeMode === 'MINE_ONLY'
-                ? 'bg-white text-neutral-900 font-semibold shadow-2xs'
-                : 'text-neutral-500 hover:text-neutral-800'
+            onClick={() => setActiveStatus('approved')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeStatus === 'approved'
+                ? 'bg-white text-neutral-900 shadow-2xs'
+                : 'text-neutral-500 hover:text-neutral-900'
             }`}
           >
-            仅我本人提交
+            通过 ({totalApproved})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveStatus('rejected')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeStatus === 'rejected'
+                ? 'bg-white text-red-600 shadow-2xs'
+                : 'text-neutral-500 hover:text-neutral-900'
+            }`}
+          >
+            驳回 ({totalRejected})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveStatus('all')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeStatus === 'all'
+                ? 'bg-white text-neutral-900 shadow-2xs'
+                : 'text-neutral-500 hover:text-neutral-900'
+            }`}
+          >
+            全部 ({totalAll})
           </button>
         </div>
       </div>
 
-      {/* Section 1: 4 Major Audit Category Cards with Integrated Status Selectors */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-neutral-500">审核分类与状态</span>
-          {activeCategory !== 'ALL' && (
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCategory('ALL');
-                setActiveStatus('all');
-              }}
-              className="text-xs font-medium text-neutral-500 hover:text-neutral-900 flex items-center gap-1 transition-colors cursor-pointer"
+      {/* ========================================================================= */}
+      {/* 2. 中间：四大板块卡片（代理商审核 / 分润审核 / 门店入驻审核 / 解绑门店审核） */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {(
+          ['AGENT_AUDIT', 'SPLIT_AUDIT', 'STORE_ONBOARD_AUDIT', 'STORE_UNBIND_AUDIT'] as AuditCategory[]
+        ).map(catKey => {
+          const meta = categoryMeta[catKey];
+          const Icon = meta.icon;
+          const stats = getCategoryStats(catKey);
+          const isSelected = activeCategory === catKey;
+
+          return (
+            <div
+              key={catKey}
+              onClick={() => setActiveCategory(isSelected ? 'ALL' : catKey)}
+              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-[#F4F4F5] border-neutral-900 ring-1 ring-neutral-900 shadow-xs'
+                  : 'bg-white border-neutral-200/90 hover:bg-[#F4F4F5]/60 hover:border-neutral-300 shadow-2xs'
+              }`}
             >
-              <RotateCcw className="w-3 h-3" />
-              <span>显示全部板块 ({myBaseAudits.length})</span>
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {(
-            ['AGENT_AUDIT', 'SPLIT_AUDIT', 'STORE_ONBOARD_AUDIT', 'STORE_UNBIND_AUDIT'] as AuditCategory[]
-          ).map(catKey => {
-            const meta = categoryMeta[catKey];
-            const Icon = meta.icon;
-            const stats = getCategoryStats(catKey);
-            const isSelected = activeCategory === catKey;
-
-            return (
-              <div
-                key={catKey}
-                onClick={() => {
-                  if (isSelected && activeStatus === 'all') {
-                    setActiveCategory('ALL');
-                  } else {
-                    setActiveCategory(catKey);
-                    setActiveStatus('all');
-                  }
-                }}
-                className={`p-4 rounded-2xl transition-all cursor-pointer flex flex-col justify-between ${
-                  isSelected
-                    ? 'bg-[#F4F4F5] ring-1.5 ring-neutral-900 shadow-2xs'
-                    : 'bg-[#F4F4F5]/80 hover:bg-[#EFEFEF]/90 border border-transparent'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-                        isSelected
-                          ? 'bg-neutral-900 text-white'
-                          : 'bg-white text-neutral-700 shadow-2xs'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {stats.pending > 0 ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white text-neutral-900 border border-neutral-200/80 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                          {stats.pending} 待审
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/80 text-neutral-500">
-                          共 {stats.total} 单
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-baseline justify-between">
-                    <h3 className="font-bold text-neutral-900 text-sm">{meta.name}</h3>
-                    <span className="text-xs font-mono text-neutral-500">共 {stats.total} 单</span>
-                  </div>
-                  <p className="text-[11px] text-neutral-500 mt-1 line-clamp-1">{meta.desc}</p>
-                </div>
-
-                {/* 4 Status Filter Pills inside each Category Card */}
+              <div className="flex items-center justify-between">
                 <div
-                  className="grid grid-cols-4 gap-1.5 mt-3.5 pt-3 border-t border-neutral-200/70 text-[11px]"
-                  onClick={e => e.stopPropagation()}
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? 'bg-neutral-900 text-white'
+                      : 'bg-[#F4F4F5] text-neutral-700'
+                  }`}
                 >
-                  {(
-                    [
-                      { key: 'pending', label: '待审', count: stats.pending },
-                      { key: 'approved', label: '通过', count: stats.approved },
-                      { key: 'rejected', label: '驳回', count: stats.rejected },
-                      { key: 'all', label: '全部', count: stats.total },
-                    ] as const
-                  ).map(st => {
-                    const isBtnActive = isSelected && activeStatus === st.key;
-                    return (
-                      <button
-                        key={st.key}
-                        type="button"
-                        onClick={() => {
-                          if (isSelected && activeStatus === st.key && st.key !== 'all') {
-                            setActiveStatus('all');
-                          } else {
-                            setActiveCategory(catKey);
-                            setActiveStatus(st.key);
-                          }
-                        }}
-                        className={`py-1.5 rounded-xl text-center font-medium transition-all cursor-pointer ${
-                          isBtnActive
-                            ? 'bg-neutral-900 text-white font-semibold shadow-2xs'
-                            : 'bg-white/90 text-neutral-600 hover:bg-white hover:text-neutral-900'
-                        }`}
-                      >
-                        {st.label} {st.count}
-                      </button>
-                    );
-                  })}
+                  <Icon className="w-4 h-4" />
                 </div>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    activeStatus === 'pending'
+                      ? stats.pending > 0
+                        ? 'bg-neutral-900 text-white'
+                        : 'bg-[#F4F4F5] text-neutral-500'
+                      : activeStatus === 'rejected'
+                      ? stats.rejected > 0
+                        ? 'bg-red-50 text-red-600 border border-red-200'
+                        : 'bg-[#F4F4F5] text-neutral-500'
+                      : activeStatus === 'approved'
+                      ? 'bg-[#F4F4F5] text-neutral-700'
+                      : 'bg-[#F4F4F5] text-neutral-700'
+                  }`}
+                >
+                  {activeStatus === 'pending'
+                    ? `${stats.pending} 待审`
+                    : activeStatus === 'approved'
+                    ? `${stats.approved} 通过`
+                    : activeStatus === 'rejected'
+                    ? `${stats.rejected} 驳回`
+                    : `共 ${stats.total} 单`}
+                </span>
               </div>
-            );
-          })}
-        </div>
+              <div className="mt-3">
+                <div className="text-sm font-bold text-neutral-900">{meta.indexLabel}</div>
+                <p className="text-[11px] text-neutral-500 mt-0.5 line-clamp-1">
+                  {meta.desc}
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Section 2: Streamlined Search Bar & Current Filter Summary (No Duplicate Category/Status Tabs) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-neutral-500">工单列表</span>
-          <span className="px-2.5 py-1 rounded-full bg-[#F4F4F5] text-neutral-800 text-xs font-medium">
-            {activeCategory === 'ALL' ? '全部四大板块' : categoryMeta[activeCategory].name}
-            {' · '}
-            {statusLabels[activeStatus]}
-            {' '}
-            <span className="font-mono text-neutral-500">({filteredAudits.length})</span>
-          </span>
-          {isFiltered && (
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCategory('ALL');
-                setActiveStatus('all');
-                setSearchQuery('');
-              }}
-              className="px-2.5 py-1 rounded-full text-xs text-neutral-500 hover:text-neutral-900 hover:bg-[#F4F4F5] transition-colors cursor-pointer"
-            >
-              清除筛选
-            </button>
-          )}
-        </div>
+      {/* ========================================================================= */}
+      {/* 3. 下方：「全部」按钮 + 搜索框 */}
+      {/* ========================================================================= */}
+      <div className="flex flex-col sm:flex-row items-center gap-3 bg-white p-4 rounded-2xl border border-neutral-200/90 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => setActiveCategory('ALL')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
+            activeCategory === 'ALL'
+              ? 'bg-neutral-900 text-white shadow-xs'
+              : 'bg-[#F4F4F5] text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-900'
+          }`}
+        >
+          全部 ({currentStatusAllCategoriesCount})
+        </button>
 
-        {/* Minimalist Gray Search Input */}
-        <div className="relative w-full sm:w-80">
+        <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="搜索代理商/门店名称、编号或事项..."
+            placeholder="搜索代理商/门店名称和编号"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 text-xs bg-[#F4F4F5] hover:bg-[#EFEFEF] focus:bg-white border border-transparent focus:border-neutral-300 rounded-2xl text-neutral-900 placeholder-neutral-400 focus:outline-none transition-all"
+            className="w-full pl-10 pr-8 py-2 text-xs bg-[#F4F4F5] border border-transparent rounded-xl text-neutral-900 placeholder-neutral-400 focus:outline-hidden focus:bg-white focus:border-neutral-300 transition-all"
           />
           {searchQuery && (
             <button
@@ -364,141 +380,133 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
         </div>
       </div>
 
-      {/* Section 3: Minimalist GPT-style Gray Cards List */}
-      <div className="space-y-2.5">
+      {/* ========================================================================= */}
+      {/* 4. 列表数据（与平台风控审批中心一致的表结构，极简黑白灰样式） */}
+      {/* ========================================================================= */}
+      <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-2xs overflow-hidden">
         {filteredAudits.length === 0 ? (
-          <div className="bg-[#F4F4F5]/70 p-12 rounded-2xl text-center space-y-2">
-            <Clock className="w-8 h-8 mx-auto text-neutral-400" />
-            <div className="font-semibold text-neutral-800 text-sm">当前筛选条件下暂无审核记录</div>
-            <p className="text-xs text-neutral-500">
-              您可以点击上方其它审核板块或状态按钮切换查看
-            </p>
-            {isFiltered && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveCategory('ALL');
-                  setActiveStatus('all');
-                  setSearchQuery('');
-                }}
-                className="mt-2 px-4 py-1.5 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-medium rounded-full border border-neutral-200/80 transition-colors cursor-pointer shadow-2xs"
-              >
-                查看全部记录
-              </button>
-            )}
+          <div className="text-center py-16 text-neutral-400 space-y-2">
+            <CheckCircle2 className="w-10 h-10 mx-auto text-neutral-300" />
+            <h4 className="font-bold text-neutral-700 text-sm">暂无符合条件的审核事项</h4>
+            <p className="text-xs text-neutral-400">可切换上方状态或分类查看其他记录</p>
           </div>
         ) : (
-          filteredAudits.map(item => {
-            const meta = categoryMeta[item.category];
-            const Icon = meta.icon;
-            const isPending = item.status === 'pending';
-            const targetCode =
-              item.dataPayload?.agentCode || item.dataPayload?.storeCode || item.targetId;
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-neutral-100 bg-[#F4F4F5]/70 text-neutral-600 font-semibold">
+                  <th className="py-3 px-4">审核类别</th>
+                  <th className="py-3 px-4">申请事项 / 编号</th>
+                  <th className="py-3 px-4">审核目标对象</th>
+                  <th className="py-3 px-3">提交代理</th>
+                  <th className="py-3 px-3">状态</th>
+                  <th className="py-3 px-3">提交时间</th>
+                  <th className="py-3 px-4 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {filteredAudits.map(item => {
+                  const meta = categoryMeta[item.category];
+                  const Icon = meta.icon;
 
-            return (
-              <div
-                key={item.id}
-                onClick={() => setSelectedAudit(item)}
-                className="bg-[#F4F4F5]/80 hover:bg-[#EFEFEF] rounded-2xl p-4 transition-colors cursor-pointer"
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  {/* Left Content */}
-                  <div className="space-y-2.5 flex-1 min-w-0">
-                    {/* Top Row: Category, Title, Status */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-white text-neutral-700 flex items-center gap-1.5 shadow-2xs">
-                        <Icon className="w-3.5 h-3.5 text-neutral-500" />
-                        {meta.name}
-                      </span>
-
-                      <span className="font-bold text-neutral-900 text-sm">{item.title}</span>
-
-                      {item.tag && (
-                        <span className="px-2 py-0.5 rounded-md bg-neutral-200/70 text-neutral-600 font-medium text-[11px]">
-                          {item.tag}
+                  return (
+                    <tr
+                      key={item.id}
+                      onClick={() => setSelectedAudit(item)}
+                      className="hover:bg-[#F4F4F5]/60 transition-colors cursor-pointer"
+                    >
+                      {/* Category Badge */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#F4F4F5] text-neutral-800 border border-neutral-200/80 inline-flex items-center gap-1.5">
+                          <Icon className="w-3.5 h-3.5 text-neutral-600" />
+                          <span>{meta.name}</span>
                         </span>
-                      )}
+                      </td>
 
-                      {/* Restrained Status Pill */}
-                      {item.status === 'pending' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white text-neutral-800 flex items-center gap-1.5 shadow-2xs">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                          待审核
-                        </span>
-                      )}
-                      {item.status === 'approved' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white text-neutral-600 flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3 text-neutral-500" />
-                          已通过
-                        </span>
-                      )}
-                      {item.status === 'rejected' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white text-red-600 flex items-center gap-1">
-                          <XCircle className="w-3 h-3 text-red-500" />
-                          已驳回
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Middle Metadata Strip */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600 pt-0.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-neutral-400">审核对象</span>
-                        <span className="font-semibold text-neutral-900">{item.targetName}</span>
-                        {targetCode && (
-                          <span className="px-2 py-0.2 rounded-md bg-white text-neutral-500 font-mono text-[11px]">
-                            {targetCode}
+                      {/* Title & Info */}
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-neutral-900 text-xs">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-neutral-400 font-mono mt-0.5">
+                          ID: {item.id}
+                        </div>
+                        {item.tag && (
+                          <span className="inline-block mt-1 px-1.5 py-0.5 bg-[#F4F4F5] text-neutral-600 rounded text-[10px]">
+                            {item.tag}
                           </span>
                         )}
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] text-neutral-500">
-                        <span>提交人: {item.applicantName}</span>
-                        <span>·</span>
-                        <span className="font-mono">{item.createdAt}</span>
-                      </div>
-                    </div>
+                      </td>
 
-                    {item.category !== 'SPLIT_AUDIT' && item.targetDetail && (
-                      <div className="text-xs text-neutral-500 leading-relaxed">
-                        {item.targetDetail}
-                      </div>
-                    )}
-
-                    {item.category === 'STORE_ONBOARD_AUDIT' && item.dataPayload?.loginUsername && (
-                      <div className="text-[11px] text-neutral-600">
-                        门店后台登录名：<span className="font-mono font-semibold text-neutral-800">{item.dataPayload.loginUsername}</span>
-                      </div>
-                    )}
-
-                    {/* Audit Feedback if already audited */}
-                    {!isPending && item.auditComment && (
-                      <div className="pt-2 border-t border-neutral-200/80 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-neutral-600">
-                        <div>
-                          <span className="font-semibold text-neutral-800">
-                            {item.status === 'approved' ? '审批批复：' : '驳回说明：'}
-                          </span>
-                          <span className={item.status === 'rejected' ? 'text-red-600' : 'text-neutral-600'}>
-                            {item.auditComment}
+                      {/* Target Info */}
+                      <td className="py-3.5 px-4 max-w-xs">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-neutral-900">{item.targetName}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-[#F4F4F5] text-neutral-600 border border-neutral-200/80 font-mono text-[10px] font-bold">
+                            {item.dataPayload?.agentCode || item.dataPayload?.storeCode || item.targetId}
                           </span>
                         </div>
-                        <span className="text-[11px] text-neutral-400 font-mono shrink-0">
-                          {item.auditorName || '平台风控中心'} · {item.auditedAt}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                        {item.category !== 'SPLIT_AUDIT' && item.targetDetail && (
+                          <div className="text-[11px] text-neutral-500 line-clamp-1 mt-0.5">
+                            {item.targetDetail}
+                          </div>
+                        )}
+                      </td>
 
-                  {/* Right Minimalist Action */}
-                  <div className="flex items-center justify-end shrink-0">
-                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white text-neutral-700 hover:text-neutral-900 text-xs font-medium shadow-2xs transition-colors">
-                      <span>查看详情</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })
+                      {/* Applicant */}
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <div className="font-medium text-neutral-900">{item.applicantName}</div>
+                        <div className="text-[10px] text-neutral-400">
+                          {item.applicantRole}
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        {item.status === 'pending' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F4F4F5] text-neutral-800 border border-neutral-200 flex items-center gap-1.5 w-fit">
+                            <span className="w-1.5 h-1.5 rounded-full bg-neutral-900 animate-pulse" />
+                            待审
+                          </span>
+                        )}
+                        {item.status === 'approved' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F4F4F5] text-neutral-700 border border-neutral-200 flex items-center gap-1 w-fit">
+                            <CheckCircle2 className="w-3 h-3 text-neutral-600" />
+                            通过
+                          </span>
+                        )}
+                        {item.status === 'rejected' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-1 w-fit">
+                            <XCircle className="w-3 h-3 text-red-600" />
+                            驳回
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Date */}
+                      <td className="py-3.5 px-3 text-[11px] text-neutral-500 whitespace-nowrap font-mono">
+                        {item.createdAt}
+                      </td>
+
+                      {/* Actions */}
+                      <td
+                        className="py-3.5 px-4 text-right whitespace-nowrap"
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedAudit(item)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-2xs bg-white border border-neutral-300 text-neutral-800 hover:bg-[#F4F4F5] cursor-pointer"
+                        >
+                          查看详情
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
