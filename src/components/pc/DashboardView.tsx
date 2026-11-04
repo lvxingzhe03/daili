@@ -109,14 +109,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <Wallet className="w-4 h-4" />
               <span>收益提现</span>
             </button>
-            <button
-              type="button"
-              onClick={onOpenAddStore}
-              className="px-3.5 py-2 bg-orange-950/40 hover:bg-orange-950/60 text-white font-bold text-xs rounded-xl border border-white/20 backdrop-blur-md transition-all flex items-center gap-1.5"
-            >
-              <Store className="w-4 h-4" />
-              <span>新增签约门店</span>
-            </button>
+            {currentUser.role !== 'HEADQUARTERS' && (
+              <button
+                type="button"
+                onClick={onOpenAddStore}
+                className="px-3.5 py-2 bg-orange-950/40 hover:bg-orange-950/60 text-white font-bold text-xs rounded-xl border border-white/20 backdrop-blur-md transition-all flex items-center gap-1.5"
+              >
+                <Store className="w-4 h-4" />
+                <span>新增签约门店</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

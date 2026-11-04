@@ -637,28 +637,30 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   </div>
                 </div>
 
-                {/* 4 Key Action Launchers (金刚区) */}
-                <div className="grid grid-cols-4 gap-1.5 w-full bg-white p-2.5 rounded-2xl border border-gray-200 shadow-2xs">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAddStore()}
-                    className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition-all text-gray-800"
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
-                      <Plus className="w-4 h-4" />
-                    </div>
-                    <span className="text-[10px] font-bold whitespace-nowrap">新店入驻</span>
-                  </button>
+                {/* Key Action Launchers (金刚区) */}
+                <div className={`grid ${currentUser.role === 'HEADQUARTERS' ? 'grid-cols-3' : 'grid-cols-4'} gap-1.5 w-full bg-white p-2.5 rounded-2xl border border-gray-200 shadow-2xs`}>
+                  {currentUser.role !== 'HEADQUARTERS' && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAddStore()}
+                      className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition-all text-gray-800"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+                        <Plus className="w-4 h-4" />
+                      </div>
+                      <span className="text-[10px] font-bold whitespace-nowrap">新店入驻</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => onOpenAddAgent()}
-                    className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-blue-50 active:scale-95 transition-all text-gray-800"
+                    className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition-all text-gray-800"
                   >
-                    <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                    <div className={`w-8 h-8 rounded-xl ${currentUser.role === 'HEADQUARTERS' ? 'bg-orange-600 text-white shadow-xs' : 'bg-blue-100 text-blue-600'} flex items-center justify-center`}>
                       <Users className="w-4 h-4" />
                     </div>
-                    <span className="text-[10px] font-bold whitespace-nowrap">开设代理</span>
+                    <span className={`text-[10px] ${currentUser.role === 'HEADQUARTERS' ? 'font-black text-orange-700' : 'font-bold'} whitespace-nowrap`}>开设代理</span>
                   </button>
 
                   <button

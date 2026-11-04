@@ -161,7 +161,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
           </p>
         </div>
 
-        {/* 添加门店下拉菜单 (已有门店添加 / 本地上传添加) */}
+        {/* 添加门店下拉菜单 (本地上传添加 / 添加未绑定的门店) */}
         <div className="relative">
           <button
             type="button"
@@ -179,30 +179,7 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                 className="fixed inset-0 z-20"
                 onClick={() => setIsAddStoreMenuOpen(false)}
               />
-              <div className="absolute right-0 top-full mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAddStoreMenuOpen(false);
-                    setIsAddExistingStoreOpen(true);
-                  }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 transition-colors flex items-center gap-3 cursor-pointer text-slate-800 group"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 group-hover:bg-blue-100 transition-colors">
-                    <Building2 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                      已有门店添加
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      从连锁库/公海池直接选择绑定
-                    </div>
-                  </div>
-                </button>
-
-                <div className="my-1 border-t border-slate-100" />
-
+              <div className="absolute right-0 top-full mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
                 <button
                   type="button"
                   onClick={() => {
@@ -220,6 +197,29 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                     </div>
                     <div className="text-[11px] text-slate-400">
                       填写执照法人上传资料新开门店
+                    </div>
+                  </div>
+                </button>
+
+                <div className="my-1 border-t border-slate-100" />
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddStoreMenuOpen(false);
+                    setIsAddExistingStoreOpen(true);
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 transition-colors flex items-center gap-3 cursor-pointer text-slate-800 group"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 group-hover:bg-blue-100 transition-colors">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                      添加未绑定的门店
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      通过拼就乐APP直接入驻的门店，通过这里做个绑定
                     </div>
                   </div>
                 </button>

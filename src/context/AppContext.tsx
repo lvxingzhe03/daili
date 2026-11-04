@@ -135,6 +135,13 @@ interface AppContextType {
   // Platform Risk Control Audit Center (4 Categories)
   auditUnifiedItem: (id: string, approved: boolean, auditComment?: string) => void;
   addUnifiedAudit: (item: Omit<UnifiedAuditItem, 'id' | 'createdAt' | 'status'>) => void;
+  resubmitUnifiedAudit: (id: string, updatedData?: {
+    title?: string;
+    targetName?: string;
+    targetDetail?: string;
+    dataPayload?: any;
+    resubmitNote?: string;
+  }) => void;
 
   // Deletion & Platform Approval Flow
   requestDeletion: (targetType: 'LEVEL_1' | 'LEVEL_2' | 'INVESTMENT_AGENT' | 'PARTNER' | 'STORE', targetId: string, targetName: string, targetDetail: string, reason: string) => { success: boolean; directDeleted: boolean };
@@ -1003,6 +1010,92 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const resubmitUnifiedAudit = (id: string, updatedData?: {
+    title?: string;
+    targetName?: string;
+    targetDetail?: string;
+    dataPayload?: any;
+    resubmitNote?: string;
+  }) => {
+    const item = unifiedAudits.find(i => i.id === id);
+    if (!item) return;
+    const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
+    const noteText = updatedData?.resubmitNote ? `【重新提交说明: ${updatedData.resubmitNote}】` : '【已修改并重新提交审核】';
+
+    setUnifiedAudits(prev => prev.map(it => {
+      if (it.id === id) {
+        return {
+          ...it,
+          status: 'pending',
+          title: updatedData?.title || it.title,
+          targetName: updatedData?.targetName || it.targetName,
+          targetDetail: updatedData?.targetDetail ? updatedData.targetDetail : it.targetDetail,
+          dataPayload: updatedData?.dataPayload ? { ...it.dataPayload, ...updatedData.dataPayload } : it.dataPayload,
+          auditComment: undefined,
+          auditedAt: undefined,
+          auditorName: undefined,
+          createdAt: nowStr,
+        };
+      }
+      return it;
+    }));
+
+    if (item.category === 'AGENT_AUDIT') {
+      setAccounts(prev => prev.map(a => {
+        if (a.id === item.targetId || a.id === item.dataPayload?.agentCode || a.name === item.targetName) {
+          const payload = updatedData?.dataPayload || {};
+          return {
+            ...a,
+            status: 'pending_audit',
+            yinshengStatus: 'AUDITING',
+            name: payload.name || updatedData?.targetName || a.name,
+            phone: payload.phone || a.phone,
+            region: payload.region || a.region,
+            agencyDuration: payload.agencyDuration || a.agencyDuration,
+            depositAmount: payload.depositAmount !== undefined ? payload.depositAmount : a.depositAmount,
+          };
+        }
+        return a;
+      }));
+    } else if (item.category === 'STORE_ONBOARD_AUDIT') {
+      setStores(prev => prev.map(s => {
+        if (s.id === item.targetId || s.storeName === item.targetName) {
+          const payload = updatedData?.dataPayload || {};
+          return {
+            ...s,
+            status: 'pending_audit',
+            storeName: payload.storeName || updatedData?.targetName || s.storeName,
+            category: payload.category || s.category,
+            region: payload.region || s.region,
+            address: payload.address || s.address,
+            legalPerson: payload.legalPerson || s.legalPerson,
+            phone: payload.contactPhone || payload.phone || s.phone,
+            contactPhone: payload.contactPhone || s.contactPhone || s.phone,
+            loginUsername: payload.loginUsername || s.loginUsername,
+            loginPassword: payload.loginPassword || s.loginPassword,
+          };
+        }
+        return s;
+      }));
+    }
+
+    addSystemLog({
+      accountId: currentUser.id,
+      accountName: currentUser.name,
+      accountRole: currentUser.role,
+      logType: 'OPERATION',
+      level: 'INFO',
+      module: '平台风控审批',
+      action: `重新编辑提交: ${item.title}`,
+      detail: `申请人【${currentUser.name}】对被驳回的工单【${item.id}】重新编辑并提交审核。${noteText}`,
+      ipAddress: '113.88.23.102',
+      device: 'Chrome 128 / macOS',
+      status: 'SUCCESS',
+      riskScore: 0,
+      metadata: { auditId: item.id, category: item.category },
+    });
+  };
+
   const addSystemLog = (item: Omit<SystemLogItem, 'id' | 'traceId' | 'timestamp'> & { timestamp?: string; traceId?: string }) => {
     const now = new Date();
     const timestamp = item.timestamp || now.toLocaleString('zh-CN', { hour12: false });
@@ -1525,6 +1618,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unifiedAudits,
         auditUnifiedItem,
         addUnifiedAudit,
+        resubmitUnifiedAudit,
         requestDeletion,
         auditDeletionRequest,
         requestWithdrawal,

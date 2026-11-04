@@ -282,9 +282,17 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   // 1. 系统内全层级代理商统一列表 (涵盖平台直属、一级总代、二级区域代理、普通代理/BD)
   const allAgentOptions: UnifiedAgentItem[] = useMemo(() => {
     const list: UnifiedAgentItem[] = [];
+    const seenIds = new Set<string>();
+
+    const pushUnique = (item: UnifiedAgentItem) => {
+      if (!seenIds.has(item.id)) {
+        seenIds.add(item.id);
+        list.push(item);
+      }
+    };
 
     // ① 平台直辖选项 (直接归属拼就乐平台总部)
-    list.push({
+    pushUnique({
       id: 'usr_hq_admin',
       name: '拼就乐平台总部 (直辖直管)',
       role: 'HEADQUARTERS',
@@ -296,22 +304,24 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
       username: 'pjl_admin',
     });
 
-    // ② 基层普通代理 / 创业者 / 招商BD
+    // ② 基层普通代理 / 创业者 / 招商BD (排除一级、二级主代理，避免“城市合伙人”字样误判为基层BD)
     accounts
       .filter(
         a =>
+          a.status !== 'disabled' &&
+          a.id !== 'usr_hq_admin' &&
+          a.role !== 'HEADQUARTERS' &&
+          a.role !== 'LEVEL_1' &&
+          a.role !== 'LEVEL_2' &&
           (a.role === 'INVESTMENT_AGENT' ||
             a.role === 'PARTNER' ||
             a.levelName?.includes('创业') ||
             a.levelName?.includes('普通') ||
             a.levelName?.includes('BD') ||
-            a.levelName?.includes('合伙') ||
-            a.operatorRoleName?.includes('拓店') ||
-            a.operatorRoleName?.includes('合伙')) &&
-          a.status !== 'disabled'
+            a.operatorRoleName?.includes('拓店'))
       )
       .forEach(a => {
-        list.push({
+        pushUnique({
           id: a.id,
           name: a.name,
           role: a.role,
@@ -332,10 +342,11 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
       .filter(
         a =>
           (a.role === 'LEVEL_2' || a.levelName?.includes('二级')) &&
+          a.accountType !== 'SUB_OPERATOR' &&
           a.status !== 'disabled'
       )
       .forEach(a => {
-        list.push({
+        pushUnique({
           id: a.id,
           name: a.name,
           role: a.role,
@@ -356,11 +367,12 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
       .filter(
         a =>
           (a.role === 'LEVEL_1' || a.levelName?.includes('一级')) &&
+          a.accountType !== 'SUB_OPERATOR' &&
           a.id !== 'usr_hq_admin' &&
           a.status !== 'disabled'
       )
       .forEach(a => {
-        list.push({
+        pushUnique({
           id: a.id,
           name: a.name,
           role: a.role,

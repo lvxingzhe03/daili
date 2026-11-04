@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { UserAccount, StoreMerchant, YinshengStatus } from '../../types';
+import { UserAccount, YinshengStatus } from '../../types';
 import {
   X,
   Store,
@@ -9,9 +9,7 @@ import {
   Building2,
   MapPin,
   ShieldCheck,
-  AlertCircle,
   Plus,
-  Filter,
   Check
 } from 'lucide-react';
 
@@ -26,6 +24,9 @@ interface CandidateStore {
   storeName: string;
   merchantName: string;
   category: string;
+  province: string;
+  city: string;
+  district: string;
   region: string;
   address: string;
   creditCode: string;
@@ -42,6 +43,9 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '探鱼·鲜青椒爽麻烤鱼 (万象天地店)',
     merchantName: '深圳市探鱼餐饮管理有限公司',
     category: '特色烧烤',
+    province: '广东省',
+    city: '深圳市',
+    district: '南山区',
     region: '广东省 深圳市 南山区',
     address: '粤海街道大冲社区万象天地NL419号',
     creditCode: '91440300MA5EX00188',
@@ -56,6 +60,9 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '小龙坎老火锅 (车公庙旗舰店)',
     merchantName: '深圳小龙坎餐饮服务有限公司',
     category: '火锅餐饮',
+    province: '广东省',
+    city: '深圳市',
+    district: '福田区',
     region: '广东省 深圳市 福田区',
     address: '沙头街道车公庙泰然九路皇冠科技园首层',
     creditCode: '91440300MA5FY00299',
@@ -70,6 +77,9 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '西贝莜面村 (益田假日广场店)',
     merchantName: '深圳西贝餐饮管理有限责任公司',
     category: '快餐简餐',
+    province: '广东省',
+    city: '深圳市',
+    district: '南山区',
     region: '广东省 深圳市 南山区',
     address: '深南大道9028号益田假日广场B2层',
     creditCode: '91440300MA5GZ00310',
@@ -84,6 +94,9 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '木屋烧烤 (高新园中区店)',
     merchantName: '深圳正品木屋餐饮服务部',
     category: '特色烧烤',
+    province: '广东省',
+    city: '深圳市',
+    district: '南山区',
     region: '广东省 深圳市 南山区',
     address: '高新南一道科技园商业街08号商铺',
     creditCode: '92440300MA5HA00422',
@@ -98,6 +111,9 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '喜茶 HEYTEA (深圳万象城黑金店)',
     merchantName: '深圳喜茶餐饮管理服务有限公司',
     category: '饮品甜品',
+    province: '广东省',
+    city: '深圳市',
+    district: '罗湖区',
     region: '广东省 深圳市 罗湖区',
     address: '宝安南路1881号华润万象城一期一层188号',
     creditCode: '91440300MA5IB00533',
@@ -112,6 +128,9 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '费大厨辣椒炒肉 (华强北九方店)',
     merchantName: '深圳费大厨餐饮管理服务有限公司',
     category: '快餐简餐',
+    province: '广东省',
+    city: '深圳市',
+    district: '福田区',
     region: '广东省 深圳市 福田区',
     address: '中航路1号华强北九方购物中心L5层',
     creditCode: '91440300MA5JC00644',
@@ -126,6 +145,9 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '八合里牛肉火锅 (南山海岸城店)',
     merchantName: '深圳市八合里海记餐饮管理有限公司',
     category: '火锅餐饮',
+    province: '广东省',
+    city: '深圳市',
+    district: '南山区',
     region: '广东省 深圳市 南山区',
     address: '文心五路33号海岸城购物中心B1层023号',
     creditCode: '91440300MA5LE00755',
@@ -140,12 +162,49 @@ const CANDIDATE_EXISTING_STORES: CandidateStore[] = [
     storeName: '奈雪的茶 (深业上城旗舰店)',
     merchantName: '深圳市奈雪餐饮管理有限公司',
     category: '饮品甜品',
+    province: '广东省',
+    city: '深圳市',
+    district: '福田区',
     region: '广东省 深圳市 福田区',
     address: '皇岗路5001号深业上城小镇南区二楼',
     creditCode: '91440300MA5KD00866',
     legalPerson: '彭心',
     contactPhone: '13144556608',
     deviceCount: 2,
+    yinshengStatus: 'PASSED',
+    merchantType: '企业商户',
+  },
+  {
+    id: 'cand_store_09',
+    storeName: '陶陶居酒家 (广州天河正佳广场店)',
+    merchantName: '广州陶陶居饮食有限公司',
+    category: '快餐简餐',
+    province: '广东省',
+    city: '广州市',
+    district: '天河区',
+    region: '广东省 广州市 天河区',
+    address: '天河路228号正佳广场六楼6C059铺',
+    creditCode: '91440101MA59B8821N',
+    legalPerson: '尹江波',
+    contactPhone: '13922110099',
+    deviceCount: 4,
+    yinshengStatus: 'PASSED',
+    merchantType: '企业商户',
+  },
+  {
+    id: 'cand_store_10',
+    storeName: '蛙来哒炭烧牛蛙 (宝安壹方城店)',
+    merchantName: '深圳市蛙来哒餐饮管理有限公司',
+    category: '特色烧烤',
+    province: '广东省',
+    city: '深圳市',
+    district: '宝安区',
+    region: '广东省 深圳市 宝安区',
+    address: '新安街道新湖路99号壹方城购物中心L4层032号',
+    creditCode: '91440300MA5MN9920K',
+    legalPerson: '罗清',
+    contactPhone: '13688776610',
+    deviceCount: 3,
     yinshengStatus: 'PASSED',
     merchantType: '企业商户',
   },
@@ -156,25 +215,50 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
   onClose,
   presetAgent,
 }) => {
-  const { currentUser, accounts, addStore, accessibleStores, viewMode } = useApp();
+  const { currentUser, accounts, stores, addStore, addUnifiedAudit, accessibleStores, viewMode } = useApp();
   const isMobile = viewMode === 'MOBILE';
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [selectedProvince, setSelectedProvince] = useState('ALL');
+  const [selectedCity, setSelectedCity] = useState('ALL');
+  const [selectedDistrict, setSelectedDistrict] = useState('ALL');
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
-  const [boundAgentId, setBoundAgentId] = useState<string>(
-    presetAgent?.id || currentUser.id
-  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Sync bound agent when modal opens or preset changes
+  // Sync state when modal opens or preset changes
   useEffect(() => {
     if (isOpen) {
-      setBoundAgentId(presetAgent?.id || currentUser.id);
       setSelectedCandidateId(null);
       setSearchTerm('');
+      setSelectedCategory('ALL');
+      setSelectedProvince('ALL');
+      setSelectedCity('ALL');
+      setSelectedDistrict('ALL');
     }
   }, [isOpen, presetAgent, currentUser.id]);
+
+  // Cascading province / city / district options
+  const provinceOptions = useMemo(() => {
+    const set = new Set(CANDIDATE_EXISTING_STORES.map(s => s.province));
+    return Array.from(set);
+  }, []);
+
+  const cityOptions = useMemo(() => {
+    const filtered = selectedProvince === 'ALL'
+      ? CANDIDATE_EXISTING_STORES
+      : CANDIDATE_EXISTING_STORES.filter(s => s.province === selectedProvince);
+    return Array.from(new Set(filtered.map(s => s.city)));
+  }, [selectedProvince]);
+
+  const districtOptions = useMemo(() => {
+    const filtered = CANDIDATE_EXISTING_STORES.filter(s => {
+      const matchP = selectedProvince === 'ALL' || s.province === selectedProvince;
+      const matchC = selectedCity === 'ALL' || s.city === selectedCity;
+      return matchP && matchC;
+    });
+    return Array.from(new Set(filtered.map(s => s.district)));
+  }, [selectedProvince, selectedCity]);
 
   if (!isOpen) return null;
 
@@ -189,19 +273,20 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
       store.creditCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
       store.address.toLowerCase().includes(searchTerm.toLowerCase());
     const matchCategory = selectedCategory === 'ALL' || store.category === selectedCategory;
-    return matchSearch && matchCategory && !isAlreadyAdded;
+    const matchProvince = selectedProvince === 'ALL' || store.province === selectedProvince;
+    const matchCity = selectedCity === 'ALL' || store.city === selectedCity;
+    const matchDistrict = selectedDistrict === 'ALL' || store.district === selectedDistrict;
+    return matchSearch && matchCategory && matchProvince && matchCity && matchDistrict && !isAlreadyAdded;
   });
 
   const categories = ['ALL', '饮品甜品', '特色烧烤', '火锅餐饮', '快餐简餐'];
 
   // Identify selected candidate and target agent
   const selectedCandidate = CANDIDATE_EXISTING_STORES.find(c => c.id === selectedCandidateId);
-  const effectiveAgentId = boundAgentId || presetAgent?.id || currentUser.id;
-  const targetAgent = accounts.find(a => a.id === effectiveAgentId) || presetAgent || currentUser;
+  const targetAgent = presetAgent || currentUser;
 
   const handleConfirmAdd = () => {
     if (!selectedCandidate) {
-      alert('请先选择一家已有门店');
       return;
     }
 
@@ -214,7 +299,6 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
     let finalPartnerName: string | undefined = undefined;
 
     if (targetAgent.role === 'LEVEL_1') {
-      // Level 1 develops store directly under itself without Level 2 intermediary
       finalL1Id = targetAgent.id;
       finalL1Name = targetAgent.name;
     } else if (targetAgent.role === 'LEVEL_2') {
@@ -248,7 +332,6 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
         }
       }
     } else {
-      // Headquarters directly binds store
       finalL1Id = 'usr_hq_admin';
       finalL1Name = '拼就乐总部直营';
     }
@@ -259,7 +342,10 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
       finalL1Name = fallbackL1 ? fallbackL1.name : targetAgent.name;
     }
 
+    const newStoreId = `M${Math.floor(10820 + stores.length + Math.random() * 100)}`;
+
     addStore({
+      id: newStoreId,
       storeName: selectedCandidate.storeName,
       merchantName: selectedCandidate.merchantName,
       industry: selectedCandidate.category,
@@ -267,6 +353,9 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
       isChain: false,
       merchantType: selectedCandidate.merchantType,
       licenseNumber: selectedCandidate.creditCode,
+      province: selectedCandidate.province,
+      city: selectedCandidate.city,
+      district: selectedCandidate.district,
       region: selectedCandidate.region,
       address: selectedCandidate.address,
       contactName: selectedCandidate.legalPerson,
@@ -279,7 +368,7 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
       printerCount: 1,
       hardwareDeposit: 0,
       yinshengStatus: selectedCandidate.yinshengStatus,
-      status: 'active',
+      status: 'pending_audit',
       level1AgentId: finalL1Id,
       level1AgentName: finalL1Name,
       level2AgentId: finalL2Id,
@@ -296,7 +385,49 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
       dailyAverageGMV: 3000,
     });
 
-    setToastMessage(`已成功将【${selectedCandidate.storeName}】关联到【${targetAgent.name}】！`);
+    // Submit store binding audit to Platform Audit Center & My Submitted Audits
+    addUnifiedAudit({
+      category: 'STORE_ONBOARD_AUDIT',
+      title: `${selectedCandidate.storeName} 未绑定门店归属绑定审核`,
+      targetId: newStoreId,
+      targetName: selectedCandidate.storeName,
+      targetDetail: `门店编号: ${newStoreId} | 业务类型: APP自主入驻门店绑定 | 申请绑定代理: ${targetAgent.name} | 区域: ${selectedCandidate.region} | 法人: ${selectedCandidate.legalPerson} (${selectedCandidate.contactPhone})`,
+      applicantId: currentUser.id,
+      applicantName: currentUser.name,
+      applicantRole: currentUser.role,
+      tag: 'APP未绑定门店 · 申请归属绑定待审',
+      dataPayload: {
+        bindType: 'STORE_BIND',
+        storeCode: newStoreId,
+        storeName: selectedCandidate.storeName,
+        merchantName: selectedCandidate.merchantName,
+        industry: selectedCandidate.category,
+        category: selectedCandidate.category,
+        isChain: false,
+        merchantType: selectedCandidate.merchantType,
+        licenseNumber: selectedCandidate.creditCode,
+        province: selectedCandidate.province,
+        city: selectedCandidate.city,
+        district: selectedCandidate.district,
+        region: selectedCandidate.region,
+        address: selectedCandidate.address,
+        operatorLegalPerson: selectedCandidate.legalPerson,
+        legalPerson: selectedCandidate.legalPerson,
+        legalPhone: selectedCandidate.contactPhone,
+        contactPhone: selectedCandidate.contactPhone,
+        merchantPhone: selectedCandidate.contactPhone,
+        boundAgentId: targetAgent.id,
+        boundAgentName: targetAgent.name,
+        level1AgentName: finalL1Name,
+        level1AgentCode: finalL1Id,
+        level2AgentName: finalL2Name,
+        level2AgentCode: finalL2Id,
+        partnerName: finalPartnerName,
+        partnerCode: finalPartnerId,
+      },
+    });
+
+    setToastMessage(`已提交【${selectedCandidate.storeName}】绑定至【${targetAgent.name}】的申请，等待平台风控审核！`);
     setTimeout(() => {
       setToastMessage(null);
       onClose();
@@ -325,16 +456,16 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
               <Building2 className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-bold text-base text-slate-900">
-                  从已有门店库添加关联
+                  添加未绑定的门店
                 </h3>
                 <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                  公海池 / 连锁餐饮库
+                  APP自主入驻池
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                支持从平台连锁商户库与公海池中直接认领门店，无需重复填写企业与法人执照资料
+                通过拼就乐APP直接入驻的商户门店，通过这里做个归属代理绑定并提交平台审核
               </p>
             </div>
           </div>
@@ -355,10 +486,10 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
           </div>
         )}
 
-        {/* Filter & Target Agent Row */}
+        {/* Filter & Province/City/District Row */}
         <div className="px-3.5 py-2.5 sm:px-6 sm:py-3 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
           {/* Search Box */}
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
@@ -369,18 +500,49 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
             />
           </div>
 
-          {/* Bound Agent Selector */}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-600 font-medium whitespace-nowrap">归属代理商:</span>
+          {/* 省市区 筛选 */}
+          <div className="flex items-center gap-1.5 text-xs flex-wrap">
+            <span className="text-slate-600 font-medium whitespace-nowrap flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+              省市区:
+            </span>
             <select
-              value={boundAgentId}
-              onChange={e => setBoundAgentId(e.target.value)}
-              className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+              value={selectedProvince}
+              onChange={e => {
+                setSelectedProvince(e.target.value);
+                setSelectedCity('ALL');
+                setSelectedDistrict('ALL');
+              }}
+              className="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer"
             >
-              {accounts.map(acc => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name} ({acc.levelName})
-                </option>
+              <option value="ALL">全部省份</option>
+              {provinceOptions.map(p => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+
+            <select
+              value={selectedCity}
+              onChange={e => {
+                setSelectedCity(e.target.value);
+                setSelectedDistrict('ALL');
+              }}
+              className="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer"
+            >
+              <option value="ALL">全部城市</option>
+              {cityOptions.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+
+            <select
+              value={selectedDistrict}
+              onChange={e => setSelectedDistrict(e.target.value)}
+              className="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none cursor-pointer"
+            >
+              <option value="ALL">全部区县</option>
+              {districtOptions.map(d => (
+                <option key={d} value={d}>{d}</option>
               ))}
             </select>
           </div>
@@ -413,9 +575,9 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
           {filteredCandidates.length === 0 ? (
             <div className="py-12 text-center text-slate-400">
               <Store className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-              <p className="text-sm font-medium text-slate-600">未找到符合条件的已有门店</p>
+              <p className="text-sm font-medium text-slate-600">未找到符合筛选条件的未绑定门店</p>
               <p className="text-xs text-slate-400 mt-1">
-                请尝试更换关键词搜索，或直接使用“本地上传添加”录入新门店资料
+                请尝试切换省市区或更换关键词搜索，或直接使用“本地上传添加”录入新门店资料
               </p>
             </div>
           ) : (
@@ -451,6 +613,9 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
                           <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">
                             {candidate.category}
                           </span>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600">
+                            {candidate.province}·{candidate.city}·{candidate.district}
+                          </span>
                           {candidate.yinshengStatus === 'PASSED' ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <ShieldCheck className="w-3 h-3 text-emerald-600" />
@@ -471,14 +636,9 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
 
                         <div className="text-[11px] text-slate-400 flex items-center gap-1 truncate">
                           <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate">{candidate.address}</span>
+                          <span className="truncate">{candidate.region} {candidate.address}</span>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="text-right shrink-0 text-xs">
-                      <span className="text-[11px] text-slate-400 block">智能设备</span>
-                      <span className="font-bold text-slate-800">{candidate.deviceCount} 台音箱</span>
                     </div>
                   </div>
                 </div>
@@ -488,21 +648,21 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-slate-500">
             {selectedCandidate ? (
               <span>
                 已选中: <strong className="text-slate-900">{selectedCandidate.storeName}</strong>
                 <span className="text-slate-400 ml-1">
-                  (将直接关联至 {targetAgent.name})
+                  (将绑定至 {targetAgent.name} 并提交风控审核)
                 </span>
               </span>
             ) : (
-              <span>请在上表中点击选择需要添加关联的已有门店</span>
+              <span>请在上表中选择需要添加绑定的未绑定门店 (目标代理：{targetAgent.name})</span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
@@ -518,7 +678,7 @@ export const AddExistingStoreModal: React.FC<AddExistingStoreModalProps> = ({
               className="px-4 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>确认关联添加到管辖门店</span>
+              <span>添加绑定提交平台审核</span>
             </button>
           </div>
         </div>

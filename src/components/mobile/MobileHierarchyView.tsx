@@ -748,63 +748,67 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 </button>
               )}
 
-              {/* 添加门店下拉 */}
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setAgentAddStoreDropdownId(agentAddStoreDropdownId === agent.id ? null : agent.id)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    depth === 0
-                      ? 'bg-slate-800 text-slate-200 border-slate-700'
-                      : 'bg-gray-50 text-gray-700 border-gray-200'
-                  }`}
-                >
-                  <Store className="w-3 h-3 text-gray-400 shrink-0" />
-                  <span>加店</span>
-                  <ChevronDown className="w-2.5 h-2.5 opacity-60 shrink-0" />
-                </button>
+              {/* 添加门店下拉 - 仅在非平台总部节点显示 */}
+              {!(currentUser.role === 'HEADQUARTERS' && agent.role === 'HEADQUARTERS') && (
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAgentAddStoreDropdownId(agentAddStoreDropdownId === agent.id ? null : agent.id)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      depth === 0
+                        ? 'bg-slate-800 text-slate-200 border-slate-700'
+                        : 'bg-gray-50 text-gray-700 border-gray-200'
+                    }`}
+                  >
+                    <Store className="w-3 h-3 text-gray-400 shrink-0" />
+                    <span>加店</span>
+                    <ChevronDown className="w-2.5 h-2.5 opacity-60 shrink-0" />
+                  </button>
 
-                {agentAddStoreDropdownId === agent.id && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setAgentAddStoreDropdownId(null)}
-                    />
-                    <div className="absolute left-0 bottom-full mb-1.5 w-44 bg-white rounded-xl shadow-xl border border-gray-200 py-1 z-50 animate-in fade-in zoom-in-95 duration-150">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAgentAddStoreDropdownId(null);
-                          setExistingStorePresetAgent(agent);
-                          setIsAddExistingStoreOpen(true);
-                        }}
-                        className="w-full px-2.5 py-1.5 text-left hover:bg-gray-50 flex items-center gap-2 cursor-pointer text-gray-800"
-                      >
-                        <Building2 className="w-3 h-3 text-blue-600 shrink-0" />
-                        <div>
-                          <div className="text-[11px] font-bold text-gray-900 whitespace-nowrap">已有门店绑定</div>
-                          <div className="text-[9px] text-gray-400 whitespace-nowrap">从连锁/公海池选择</div>
-                        </div>
-                      </button>
-                      <div className="my-0.5 border-t border-gray-100" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAgentAddStoreDropdownId(null);
-                          onOpenAddStore(agent);
-                        }}
-                        className="w-full px-2.5 py-1.5 text-left hover:bg-gray-50 flex items-center gap-2 cursor-pointer text-gray-800"
-                      >
-                        <UploadCloud className="w-3 h-3 text-orange-600 shrink-0" />
-                        <div>
-                          <div className="text-[11px] font-bold text-gray-900 whitespace-nowrap">本地上传添加</div>
-                          <div className="text-[9px] text-gray-400 whitespace-nowrap">上传全套资料新签</div>
-                        </div>
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
+                  {agentAddStoreDropdownId === agent.id && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setAgentAddStoreDropdownId(null)}
+                      />
+                      <div className="absolute left-0 bottom-full mb-1.5 w-44 bg-white rounded-xl shadow-xl border border-gray-200 py-1 z-50 animate-in fade-in zoom-in-95 duration-150">
+                        {/* 1. 本地上传添加 (首位) */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAgentAddStoreDropdownId(null);
+                            onOpenAddStore(agent);
+                          }}
+                          className="w-full px-2.5 py-1.5 text-left hover:bg-gray-50 flex items-center gap-2 cursor-pointer text-gray-800"
+                        >
+                          <UploadCloud className="w-3 h-3 text-orange-600 shrink-0" />
+                          <div>
+                            <div className="text-[11px] font-bold text-gray-900 whitespace-nowrap">本地上传添加</div>
+                            <div className="text-[9px] text-gray-400 whitespace-nowrap">上传全套资料新签</div>
+                          </div>
+                        </button>
+                        <div className="my-0.5 border-t border-gray-100" />
+                        {/* 2. 添加未绑定的门店 */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAgentAddStoreDropdownId(null);
+                            setExistingStorePresetAgent(agent);
+                            setIsAddExistingStoreOpen(true);
+                          }}
+                          className="w-full px-2.5 py-1.5 text-left hover:bg-gray-50 flex items-center gap-2 cursor-pointer text-gray-800"
+                        >
+                          <Building2 className="w-3 h-3 text-blue-600 shrink-0" />
+                          <div>
+                            <div className="text-[11px] font-bold text-gray-900 whitespace-nowrap">添加未绑定的门店</div>
+                            <div className="text-[9px] text-gray-400 whitespace-nowrap">通过APP入驻绑定</div>
+                          </div>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -837,20 +841,22 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 </button>
               )}
 
-              {/* 推荐管理 (除终端门店外所有层级均具备，灰色样式与权限按钮一致) */}
-              <button
-                type="button"
-                onClick={() => setReferralTargetAgent(agent)}
-                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                  depth === 0
-                    ? 'bg-slate-800 text-slate-200 border-slate-700'
-                    : 'bg-gray-50 text-gray-700 border-gray-200'
-                }`}
-                title="推荐管理 (转介绍)"
-              >
-                <UserPlus className="w-3 h-3 shrink-0" />
-                <span>推荐管理</span>
-              </button>
+              {/* 推荐管理 (除平台总部节点外所有层级均具备) */}
+              {!(currentUser.role === 'HEADQUARTERS' && agent.role === 'HEADQUARTERS') && (
+                <button
+                  type="button"
+                  onClick={() => setReferralTargetAgent(agent)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                    depth === 0
+                      ? 'bg-slate-800 text-slate-200 border-slate-700'
+                      : 'bg-gray-50 text-gray-700 border-gray-200'
+                  }`}
+                  title="推荐管理 (转介绍)"
+                >
+                  <UserPlus className="w-3 h-3 shrink-0" />
+                  <span>推荐管理</span>
+                </button>
+              )}
 
               {/* 账号与权限 */}
               <button

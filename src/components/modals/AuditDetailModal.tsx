@@ -28,7 +28,8 @@ import {
   MapPin,
   Calendar,
   Check,
-  MessageSquareText
+  MessageSquareText,
+  RotateCcw
 } from 'lucide-react';
 import { UnifiedAuditItem, StoreMerchant, UserAccount, UserRole } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -41,6 +42,7 @@ interface AuditDetailModalProps {
   onApprove: (auditId: string, note: string) => void;
   onReject: (auditId: string, note: string) => void;
   readOnly?: boolean;
+  onReEdit?: (audit: UnifiedAuditItem) => void;
 }
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
@@ -59,7 +61,7 @@ const AUDIT_CATEGORY_CONFIG = {
     label: '分润审核'
   },
   STORE_ONBOARD_AUDIT: {
-    label: '门店入驻审核'
+    label: '门店入驻/绑定审核'
   },
   STORE_UNBIND_AUDIT: {
     label: '解绑门店审核'
@@ -71,7 +73,8 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
   onClose,
   onApprove,
   onReject,
-  readOnly = false
+  readOnly = false,
+  onReEdit
 }) => {
   const { accounts, stores, currentUser, viewMode } = useApp();
   const isHQ = currentUser.role === 'HEADQUARTERS' && !readOnly;
@@ -1814,13 +1817,28 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                   {audit.auditedAt && <span className="font-mono ml-2">{audit.auditedAt}</span>}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-xl text-xs font-bold transition-colors whitespace-nowrap self-end shrink-0"
-              >
-                关闭窗口
-              </button>
+              <div className="flex items-center gap-2 self-end shrink-0">
+                {audit.status === 'rejected' && onReEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onReEdit(audit);
+                    }}
+                    className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors whitespace-nowrap shadow-xs flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>重新编辑提交</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-xl text-xs font-bold transition-colors whitespace-nowrap"
+                >
+                  关闭窗口
+                </button>
+              </div>
             </div>
           )}
         </div>

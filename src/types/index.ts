@@ -337,6 +337,7 @@ export interface StoreMerchant {
   address: string; // 门牌详细地址
   contactName: string; // 负责人/店长姓名
   phone: string; // 联系电话
+  contactPhone?: string; // 联系电话别名
   businessHours?: string;
   avgPrice?: number;
   

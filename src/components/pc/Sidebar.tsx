@@ -81,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           },
           {
             id: 'audit',
-            label: '平台风控审批中心',
+            label: '平台风控审核中心',
             icon: ShieldCheck,
             badge: pendingAuditCount > 0 ? `${pendingAuditCount}条待审` : null,
             highlightBadge: pendingAuditCount > 0,
@@ -101,20 +101,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className="w-56 lg:w-60 bg-white border-r border-gray-200 flex flex-col py-4 px-2.5 min-h-[calc(100vh-56px)] flex-shrink-0 select-none">
       {/* Quick Action Buttons */}
       <div className="space-y-2 mb-4 px-1">
-        <button
-          type="button"
-          onClick={onOpenAddStore}
-          className="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
-        >
-          <Store className="w-4 h-4" />
-          <span>新门店入驻签约</span>
-        </button>
+        {currentUser.role !== 'HEADQUARTERS' && (
+          <button
+            type="button"
+            onClick={onOpenAddStore}
+            className="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+          >
+            <Store className="w-4 h-4" />
+            <span>新门店入驻签约</span>
+          </button>
+        )}
 
         {(currentUser.role === 'HEADQUARTERS' || currentUser.role === 'LEVEL_1' || currentUser.role === 'LEVEL_2') && (
           <button
             type="button"
             onClick={onOpenAddAgent}
-            className="w-full py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            className={
+              currentUser.role === 'HEADQUARTERS'
+                ? "w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+                : "w-full py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            }
           >
             <UserPlus className="w-4 h-4" />
             <span>开设下级代理/招商</span>

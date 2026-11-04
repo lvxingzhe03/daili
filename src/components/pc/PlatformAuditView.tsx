@@ -53,12 +53,12 @@ export const PlatformAuditView: React.FC = () => {
       desc: '商户门店各分润方配置、三大业务（到店/外卖/收银机）分账规则变更审核',
     },
     STORE_ONBOARD_AUDIT: {
-      name: '门店入驻审核',
+      name: '门店入驻/绑定审核',
       icon: Store,
       color: 'text-emerald-600',
       bg: 'bg-emerald-50',
       badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      desc: '实体餐饮门店签约进件、营业执照、食品许可证与免押音箱配发准入',
+      desc: '实体门店签约入驻进件、APP未绑定门店归属绑定、营业执照与资质准入审核',
     },
     STORE_UNBIND_AUDIT: {
       name: '解绑门店审核',
@@ -119,7 +119,7 @@ export const PlatformAuditView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            统筹全网「代理商审核、分润审核、门店入驻审核、解绑门店审核」四大类流程，保障银盛资金清算合规与代理网络安全
+            统筹全网「代理商审核、分润审核、门店入驻/绑定审核、解绑门店审核」四大类流程，保障银盛资金清算合规与代理网络安全
           </p>
         </div>
 
@@ -261,9 +261,9 @@ export const PlatformAuditView: React.FC = () => {
             </span>
           </div>
           <div className="mt-3">
-            <div className="text-sm font-bold text-gray-900">3. 门店入驻审核</div>
+            <div className="text-sm font-bold text-gray-900">3. 门店入驻/绑定审核</div>
             <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-1">
-              实体商户签约资料与资质进件
+              门店入驻签约与未绑定门店归属绑定
             </p>
           </div>
         </div>

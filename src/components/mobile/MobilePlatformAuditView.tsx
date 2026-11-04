@@ -62,14 +62,14 @@ export const MobilePlatformAuditView: React.FC = () => {
       desc: '到店/外卖/收银三大业务分账规则变更',
     },
     STORE_ONBOARD_AUDIT: {
-      name: '门店入驻审核',
-      shortName: '门店入驻',
+      name: '门店入驻/绑定审核',
+      shortName: '门店入驻/绑定',
       icon: Store,
       color: 'text-emerald-600',
       bg: 'bg-emerald-50',
       badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       borderClass: 'border-emerald-200',
-      desc: '实体餐饮签约进件、执照及音箱配发',
+      desc: '门店入驻签约与未绑定门店归属绑定',
     },
     STORE_UNBIND_AUDIT: {
       name: '解绑门店审核',

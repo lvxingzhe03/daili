@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UnifiedAuditItem, AuditCategory } from '../../types';
 import { AuditDetailModal } from '../modals/AuditDetailModal';
+import { ReEditAuditModal } from '../modals/ReEditAuditModal';
 import {
   CheckCircle2,
   XCircle,
@@ -12,7 +13,8 @@ import {
   Users,
   Unlink,
   Clock,
-  ChevronRight
+  ChevronRight,
+  RotateCcw
 } from 'lucide-react';
 
 export const MobileMySubmittedAuditsView: React.FC = () => {
@@ -27,6 +29,7 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
   // 4. 搜索框
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAudit, setSelectedAudit] = useState<UnifiedAuditItem | null>(null);
+  const [reEditAudit, setReEditAudit] = useState<UnifiedAuditItem | null>(null);
 
   const categoryMeta: Record<
     AuditCategory,
@@ -50,10 +53,10 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
       desc: '到店/外卖/收银分账规则',
     },
     STORE_ONBOARD_AUDIT: {
-      name: '门店入驻审核',
-      shortName: '3. 门店入驻审核',
+      name: '门店入驻/绑定审核',
+      shortName: '3. 门店入驻/绑定审核',
       icon: Store,
-      desc: '实体商户签约与资质进件',
+      desc: '门店入驻签约与未绑定门店归属绑定',
     },
     STORE_UNBIND_AUDIT: {
       name: '解绑门店审核',
@@ -212,7 +215,7 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
             onClick={() => setActiveStatus('approved')}
             className={`py-1.5 rounded-lg text-center transition-all truncate ${
               activeStatus === 'approved'
-                ? 'bg-white text-neutral-900 shadow-2xs'
+                ? 'bg-white text-emerald-700 shadow-2xs'
                 : 'text-neutral-500'
             }`}
           >
@@ -379,9 +382,9 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
                     </span>
                   )}
                   {item.status === 'approved' && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F4F4F5] text-neutral-700 border border-neutral-200 inline-flex items-center gap-1 shrink-0">
-                      <CheckCircle2 className="w-3 h-3 text-neutral-600" />
-                      通过
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1 shrink-0">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      已通过
                     </span>
                   )}
                   {item.status === 'rejected' && (
@@ -436,15 +439,30 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
                   </div>
                 )}
 
-                {/* Card Footer: Applicant + View Details */}
+                {/* Card Footer: Applicant + View Details & Re-edit */}
                 <div className="flex items-center justify-between pt-1 border-t border-neutral-100 text-[10px] text-neutral-500">
                   <span className="truncate">
                     提交代理: <strong className="text-neutral-800">{item.applicantName}</strong>
                   </span>
-                  <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-lg bg-[#F4F4F5] text-neutral-800 font-bold shrink-0">
-                    <span>查看详情</span>
-                    <ChevronRight className="w-3 h-3 text-neutral-500" />
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {item.status === 'rejected' && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setReEditAudit(item);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-600 text-white font-bold hover:bg-orange-700 transition-colors shadow-xs active:scale-95"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>重新提交</span>
+                      </button>
+                    )}
+                    <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-lg bg-[#F4F4F5] text-neutral-800 font-bold shrink-0">
+                      <span>查看详情</span>
+                      <ChevronRight className="w-3 h-3 text-neutral-500" />
+                    </span>
+                  </div>
                 </div>
               </div>
             );
@@ -466,6 +484,19 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
             auditUnifiedItem(auditId, false, note);
             setSelectedAudit(null);
           }}
+          onReEdit={(item) => {
+            setSelectedAudit(null);
+            setReEditAudit(item);
+          }}
+        />
+      )}
+
+      {/* Re-edit & Resubmit Modal for Rejected Items */}
+      {reEditAudit && (
+        <ReEditAuditModal
+          isOpen={!!reEditAudit}
+          onClose={() => setReEditAudit(null)}
+          audit={reEditAudit}
         />
       )}
     </div>
