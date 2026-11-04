@@ -854,12 +854,23 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
           {isSplitAuditing && (
             <div className="p-3.5 bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl text-xs flex items-start gap-2.5 shadow-2xs">
               <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <div className="font-bold text-amber-900 flex items-center gap-2">
-                  <span>分润审核中 · 当前分润设置无法操作</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 text-amber-900">
-                    风控审批挂起
-                  </span>
+              <div className="space-y-1.5 flex-1 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                  <div className="font-bold text-amber-900 flex items-center gap-2 flex-wrap">
+                    <span>分润审核中 · 当前分润设置无法操作</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 text-amber-900">
+                      风控审批挂起
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] text-amber-800 bg-amber-100/70 px-2.5 py-1 rounded-lg border border-amber-200/80 flex-wrap">
+                    <span>
+                      提交人：<strong className="font-bold text-amber-950">{latestSplitAudit?.applicantName || currentUser.name}</strong>
+                    </span>
+                    <span className="text-amber-400">|</span>
+                    <span>
+                      提交时间：<strong className="font-mono font-bold text-amber-950">{latestSplitAudit?.createdAt || '-'}</strong>
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-amber-800 leading-relaxed">
                   该门店的分润设置正处于【平台风控审批中心】审核中，审核期间所有分润参数已锁定无法修改。请等待平台审核通过或驳回恢复正常状态后，方可变更新的分润方案。
@@ -872,9 +883,20 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
           {isSplitRejected && (
             <div className="p-3.5 bg-red-50 border border-red-200 text-red-950 rounded-2xl text-xs flex items-start gap-2.5 shadow-2xs">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <div className="font-bold text-red-900">
-                  上次分润变更审核已驳回 · 现已恢复正常可编辑状态
+              <div className="space-y-1.5 flex-1 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                  <div className="font-bold text-red-900">
+                    上次分润变更审核已驳回 · 现已恢复正常可编辑状态
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] text-red-800 bg-red-100/70 px-2.5 py-1 rounded-lg border border-red-200/80 flex-wrap">
+                    <span>
+                      提交人：<strong className="font-bold text-red-950">{latestSplitAudit?.applicantName || currentUser.name}</strong>
+                    </span>
+                    <span className="text-red-300">|</span>
+                    <span>
+                      提交时间：<strong className="font-mono font-bold text-red-950">{latestSplitAudit?.createdAt || '-'}</strong>
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-red-700 leading-relaxed">
                   驳回原因：{latestSplitAudit?.auditComment || '分润比例超出风控阈值，请重新核定后再提交'}。您现在可以重新修改下方分润设置并提交新的分润方案。

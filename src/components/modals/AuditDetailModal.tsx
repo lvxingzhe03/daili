@@ -1344,6 +1344,20 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
                     ({payload.boundAgentCode || payload.level2AgentCode || 'P20881'})
                   </span>
                 </div>
+                <div
+                  className={`p-2.5 rounded-xl bg-white border border-neutral-200/60 flex ${
+                    isMobile ? 'flex-col items-start' : 'items-center justify-between'
+                  } gap-1`}
+                >
+                  <span className="text-neutral-500 font-medium">推荐拓店关系 (普通代理 / BD)：</span>
+                  <span className="font-bold text-neutral-900 break-words">
+                    {payload.partnerAgentName ||
+                      payload.partnerName ||
+                      matchedStore?.partnerName ||
+                      '无 (直属上级代理直接拓店)'}
+                    {payload.partnerAgentCode ? ` (${payload.partnerAgentCode})` : ''}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

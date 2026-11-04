@@ -1073,6 +1073,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             contactPhone: payload.contactPhone || s.contactPhone || s.phone,
             loginUsername: payload.loginUsername || s.loginUsername,
             loginPassword: payload.loginPassword || s.loginPassword,
+            level1AgentId: payload.level1AgentId || s.level1AgentId,
+            level1AgentName: payload.level1AgentName || s.level1AgentName,
+            level2AgentId: payload.level2AgentId || s.level2AgentId,
+            level2AgentName: payload.level2AgentName || s.level2AgentName,
+            partnerId: payload.partnerId !== undefined ? payload.partnerId : s.partnerId,
+            partnerName: payload.partnerName !== undefined ? payload.partnerName : s.partnerName,
           };
         }
         return s;

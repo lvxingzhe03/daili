@@ -1234,65 +1234,67 @@ export const HierarchyView: React.FC<HierarchyViewProps> = ({
               </button>
             )}
 
-            {/* Top Add Store Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setIsTopAddStoreMenuOpen(prev => !prev)}
-                className="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <Store className="w-4 h-4" />
-                <span>添加商户门店</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              </button>
+            {/* Top Add Store Dropdown - Hidden for HEADQUARTERS */}
+            {currentUser.role !== 'HEADQUARTERS' && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsTopAddStoreMenuOpen(prev => !prev)}
+                  className="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Store className="w-4 h-4" />
+                  <span>添加商户门店</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                </button>
 
-              {isTopAddStoreMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-20"
-                    onClick={() => setIsTopAddStoreMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
-                    {/* 1. 本地上传添加 (首位) */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsTopAddStoreMenuOpen(false);
-                        onOpenAddStore();
-                      }}
-                      className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
-                        <UploadCloud className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">本地上传添加</div>
-                        <div className="text-[10px] text-slate-400">填写执照法人上传资料新开门店</div>
-                      </div>
-                    </button>
-                    <div className="my-1 border-t border-slate-100" />
-                    {/* 2. 添加未绑定的门店 */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsTopAddStoreMenuOpen(false);
-                        setExistingStorePresetAgent(undefined);
-                        setIsAddExistingStoreOpen(true);
-                      }}
-                      className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-                        <Building2 className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">添加未绑定的门店</div>
-                        <div className="text-[10px] text-slate-400">通过拼就乐APP直接入驻的门店，通过这里做个绑定</div>
-                      </div>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+                {isTopAddStoreMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-20"
+                      onClick={() => setIsTopAddStoreMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
+                      {/* 1. 本地上传添加 (首位) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsTopAddStoreMenuOpen(false);
+                          onOpenAddStore();
+                        }}
+                        className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 border border-orange-100">
+                          <UploadCloud className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-slate-900">本地上传添加</div>
+                          <div className="text-[10px] text-slate-400">填写执照法人上传资料新开门店</div>
+                        </div>
+                      </button>
+                      <div className="my-1 border-t border-slate-100" />
+                      {/* 2. 添加未绑定的门店 */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsTopAddStoreMenuOpen(false);
+                          setExistingStorePresetAgent(undefined);
+                          setIsAddExistingStoreOpen(true);
+                        }}
+                        className="w-full px-3.5 py-2 text-left hover:bg-slate-50 transition-colors flex items-center gap-2.5 cursor-pointer text-slate-800"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-slate-900">添加未绑定的门店</div>
+                          <div className="text-[10px] text-slate-400">通过拼就乐APP直接入驻的门店，通过这里做个绑定</div>
+                        </div>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { UnifiedAuditItem, StoreMerchant, UserAccount, UserRole } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { formatAgentId } from '../../utils/permissionUtils';
 import {
   X,
   RotateCcw,
@@ -61,7 +62,7 @@ export const ReEditAuditModal: React.FC<ReEditAuditModalProps> = ({
   audit,
   onSuccess,
 }) => {
-  const { accounts, stores, resubmitUnifiedAudit, viewMode } = useApp();
+  const { currentUser, accounts, stores, resubmitUnifiedAudit, viewMode } = useApp();
   const isMobile = viewMode === 'MOBILE';
   const resubmitNoteRef = useRef<HTMLTextAreaElement>(null);
 
@@ -168,9 +169,15 @@ export const ReEditAuditModal: React.FC<ReEditAuditModalProps> = ({
   const [storeFrontImageUrl, setStoreFrontImageUrl] = useState('');
   const [indoorImageUrl, setIndoorImageUrl] = useState('');
   const [cashierImageUrl, setCashierImageUrl] = useState('');
+  const [upperUpperAgentId, setUpperUpperAgentId] = useState('');
   const [upperUpperAgentName, setUpperUpperAgentName] = useState('');
+  const [upperUpperAgentCode, setUpperUpperAgentCode] = useState('');
+  const [boundAgentId, setBoundAgentId] = useState('');
   const [boundAgentName, setBoundAgentName] = useState('');
   const [boundAgentCode, setBoundAgentCode] = useState('');
+  const [partnerAgentId, setPartnerAgentId] = useState('');
+  const [partnerAgentName, setPartnerAgentName] = useState('');
+  const [partnerAgentCode, setPartnerAgentCode] = useState('');
 
   // =========================================================================
   // 4. STORE_UNBIND_AUDIT Editable States (matching AuditDetailModal)
@@ -476,19 +483,115 @@ export const ReEditAuditModal: React.FC<ReEditAuditModalProps> = ({
           matchedStore?.cashierImageUrl ||
           'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&auto=format&fit=crop&q=80'
       );
-      setUpperUpperAgentName(
-        payload.upperUpperAgentName ||
-          payload.level1AgentName ||
-          matchedStore?.level1AgentName ||
-          '深圳福田总代 (P10789)'
-      );
-      setBoundAgentName(
+      // Resolve current agent's hierarchy scope for Step 3 defaults
+      const accountMap = new Map<string, UserAccount>(accounts.map(a => [a.id, a]));
+      const baseOperator =
+        currentUser.accountType === 'SUB_OPERATOR' && currentUser.parentId
+          ? accountMap.get(currentUser.parentId) || currentUser
+          : currentUser.role === 'HEADQUARTERS'
+          ? accounts.find(a => a.id === audit.applicantId || a.name === audit.applicantName) ||
+            accountMap.get(matchedStore?.level1AgentId || 'usr_l1_sz') ||
+            currentUser
+          : currentUser;
+
+      // Climb up to find LEVEL_1 ancestor of baseOperator
+      let rootL1: UserAccount | undefined =
+        baseOperator.role === 'LEVEL_1' ? baseOperator : undefined;
+      if (!rootL1) {
+        let curr: UserAccount | undefined = baseOperator;
+        const visited = new Set<string>();
+        while (curr && curr.parentId && !visited.has(curr.id)) {
+          visited.add(curr.id);
+          const parent = accountMap.get(curr.parentId);
+          if (parent?.role === 'LEVEL_1') {
+            rootL1 = parent;
+            break;
+          }
+          curr = parent;
+        }
+      }
+      if (!rootL1) {
+        rootL1 =
+          accountMap.get(matchedStore?.level1AgentId || '') ||
+          accounts.find(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR');
+      }
+
+      const defaultL1Id = payload.level1AgentId || matchedStore?.level1AgentId || rootL1?.id || 'usr_l1_sz';
+      const resolvedL1 = accountMap.get(defaultL1Id) || rootL1;
+      const resolvedL1Code =
+        payload.level1AgentCode ||
+        (resolvedL1 ? formatAgentId(resolvedL1.id) : 'P10789');
+      const resolvedL1Display =
+        resolvedL1
+          ? `${resolvedL1.name} (${resolvedL1Code})`
+          : payload.upperUpperAgentName ||
+            payload.level1AgentName ||
+            matchedStore?.level1AgentName ||
+            '深圳福田总代 (P10789)';
+
+      setUpperUpperAgentId(resolvedL1?.id || defaultL1Id);
+      setUpperUpperAgentName(resolvedL1Display);
+      setUpperUpperAgentCode(resolvedL1Code);
+
+      // Resolve default Direct Upper Agent (boundAgent / LEVEL_2) within hierarchy
+      const rawBoundId = payload.boundAgentId || payload.level2AgentId || matchedStore?.level2AgentId || '';
+      const rawBoundName =
         payload.boundAgentName ||
-          payload.level2AgentName ||
-          matchedStore?.level2AgentName ||
-          audit.applicantName
-      );
-      setBoundAgentCode(payload.boundAgentCode || payload.level2AgentCode || 'P20881');
+        payload.level2AgentName ||
+        matchedStore?.level2AgentName ||
+        audit.applicantName;
+      const matchedBoundAcc =
+        accountMap.get(rawBoundId) ||
+        accounts.find(
+          a =>
+            a.accountType !== 'SUB_OPERATOR' &&
+            (a.name === rawBoundName || rawBoundName?.includes(a.name))
+        ) ||
+        (baseOperator.role === 'LEVEL_2' ? baseOperator : undefined) ||
+        accounts.find(
+          a =>
+            a.parentId === (resolvedL1?.id || 'usr_l1_sz') &&
+            a.role === 'LEVEL_2' &&
+            a.accountType !== 'SUB_OPERATOR'
+        );
+
+      const resolvedBoundId = matchedBoundAcc?.id || rawBoundId || 'usr_l2_hqb';
+      const resolvedBoundName = matchedBoundAcc?.name || rawBoundName || '华强北运营部 (张伟)';
+      const resolvedBoundCode =
+        matchedBoundAcc
+          ? formatAgentId(matchedBoundAcc.id)
+          : payload.boundAgentCode || payload.level2AgentCode || 'P20881';
+
+      setBoundAgentId(resolvedBoundId);
+      setBoundAgentName(resolvedBoundName);
+      setBoundAgentCode(resolvedBoundCode);
+
+      // Resolve default Recommender / Partner (普通代理 / 个人创业者 BD) within hierarchy
+      const rawPartnerId = payload.partnerAgentId || payload.partnerId || matchedStore?.partnerId || '';
+      const rawPartnerName = payload.partnerAgentName || payload.partnerName || matchedStore?.partnerName || '';
+      const matchedPartnerAcc =
+        (rawPartnerId && accountMap.get(rawPartnerId)) ||
+        (rawPartnerName
+          ? accounts.find(
+              a =>
+                a.accountType !== 'SUB_OPERATOR' &&
+                (a.role === 'INVESTMENT_AGENT' || a.role === 'PARTNER') &&
+                (a.name === rawPartnerName || rawPartnerName.includes(a.name))
+            )
+          : undefined) ||
+        (baseOperator.role === 'INVESTMENT_AGENT' || baseOperator.role === 'PARTNER'
+          ? baseOperator
+          : undefined);
+
+      if (matchedPartnerAcc) {
+        setPartnerAgentId(matchedPartnerAcc.id);
+        setPartnerAgentName(matchedPartnerAcc.name);
+        setPartnerAgentCode(formatAgentId(matchedPartnerAcc.id));
+      } else {
+        setPartnerAgentId('NONE');
+        setPartnerAgentName('无 (直属上级代理直接拓店)');
+        setPartnerAgentCode('');
+      }
     }
 
     // 4. STORE_UNBIND_AUDIT init
@@ -713,12 +816,23 @@ export const ReEditAuditModal: React.FC<ReEditAuditModalProps> = ({
         storeFrontImageUrl,
         indoorImageUrl,
         cashierImageUrl,
+        upperUpperAgentId,
         upperUpperAgentName,
+        upperUpperAgentCode,
+        level1AgentId: upperUpperAgentId,
         level1AgentName: upperUpperAgentName,
+        level1AgentCode: upperUpperAgentCode,
+        boundAgentId,
         boundAgentName,
-        level2AgentName: boundAgentName,
         boundAgentCode,
+        level2AgentId: boundAgentId,
+        level2AgentName: boundAgentName,
         level2AgentCode: boundAgentCode,
+        partnerAgentId: partnerAgentId === 'NONE' ? '' : partnerAgentId,
+        partnerId: partnerAgentId === 'NONE' ? '' : partnerAgentId,
+        partnerAgentName: partnerAgentId === 'NONE' ? '无 (直属上级代理直接拓店)' : partnerAgentName,
+        partnerName: partnerAgentId === 'NONE' ? '' : partnerAgentName,
+        partnerAgentCode: partnerAgentId === 'NONE' ? '' : partnerAgentCode,
         certificates: [
           {
             title: '营业执照正本扫描件',
@@ -2110,37 +2224,330 @@ export const ReEditAuditModal: React.FC<ReEditAuditModalProps> = ({
               </div>
             </div>
 
-            {/* 上级代理归属链 (可编辑) */}
-            <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-3.5">
-              <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5 mb-2.5">
-                <GitBranch size={15} className="text-neutral-700 shrink-0" />
-                <span>门店入驻归属代理商与推荐拓店关系 (可编辑)</span>
-              </h5>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-                <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
-                  <label className="text-[11px] text-neutral-400 font-medium block mb-1">
-                    上上级代理 (城市总代)
-                  </label>
-                  <input
-                    type="text"
-                    value={upperUpperAgentName}
-                    onChange={e => setUpperUpperAgentName(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-300 font-bold text-neutral-900 bg-white focus:outline-none focus:border-orange-500"
-                  />
+            {/* 上级代理归属链与推荐拓店关系 (下拉菜单 - 严格限定在本代理层级关系内选择) */}
+            {(() => {
+              const accountMap = new Map<string, UserAccount>(accounts.map(a => [a.id, a]));
+              // 1. 确定当前操作主体的根代理账号
+              const baseOperator =
+                currentUser.accountType === 'SUB_OPERATOR' && currentUser.parentId
+                  ? accountMap.get(currentUser.parentId) || currentUser
+                  : currentUser.role === 'HEADQUARTERS'
+                  ? accounts.find(a => a.id === audit.applicantId || a.name === audit.applicantName) ||
+                    accountMap.get(upperUpperAgentId || 'usr_l1_sz') ||
+                    currentUser
+                  : currentUser;
+
+              // 2. 向上追溯本代理所属的一级代理 (城市总代) 与二级代理 (区域代理)
+              let myL1Agent: UserAccount | undefined =
+                baseOperator.role === 'LEVEL_1' ? baseOperator : undefined;
+              let myL2Agent: UserAccount | undefined =
+                baseOperator.role === 'LEVEL_2' ? baseOperator : undefined;
+
+              if (!myL1Agent) {
+                let curr: UserAccount | undefined = baseOperator;
+                const visited = new Set<string>();
+                while (curr && curr.parentId && !visited.has(curr.id)) {
+                  visited.add(curr.id);
+                  const parent = accountMap.get(curr.parentId);
+                  if (parent?.role === 'LEVEL_2' && !myL2Agent) {
+                    myL2Agent = parent;
+                  }
+                  if (parent?.role === 'LEVEL_1') {
+                    myL1Agent = parent;
+                    break;
+                  }
+                  curr = parent;
+                }
+              }
+              if (!myL1Agent) {
+                myL1Agent =
+                  accountMap.get(upperUpperAgentId) ||
+                  accounts.find(a => a.role === 'LEVEL_1' && a.accountType !== 'SUB_OPERATOR');
+              }
+
+              // 3. 收集本代理层级树下的所有可用节点 (不含子操作员和平台总部)
+              const l1RootId = myL1Agent?.id || 'usr_l1_sz';
+              const isDescendantOf = (candidateId: string, ancestorId: string): boolean => {
+                if (candidateId === ancestorId) return true;
+                let curr = accountMap.get(candidateId);
+                const seen = new Set<string>();
+                while (curr && curr.parentId && !seen.has(curr.id)) {
+                  seen.add(curr.id);
+                  if (curr.parentId === ancestorId) return true;
+                  curr = accountMap.get(curr.parentId);
+                }
+                return false;
+              };
+
+              // 选项一：上上级代理 (城市总代) —— 锁定在本代理所属的一级总代层级
+              const l1SelectOptions: Array<{ id: string; name: string; code: string; display: string }> = [];
+              if (myL1Agent) {
+                const code = formatAgentId(myL1Agent.id);
+                l1SelectOptions.push({
+                  id: myL1Agent.id,
+                  name: myL1Agent.name,
+                  code,
+                  display: `${myL1Agent.name} (${code})`
+                });
+              }
+
+              // 选项二：直属上级代理 (区域代理 / 本代理层级内归属节点)
+              // 若当前登录是一级总代：可选本总代直属的所有二级区域代理 + 一级总代本级直管
+              // 若当前登录是二级区域代理：可选本二级代理自身 + 本二级代理下辖分支机构
+              // 若当前登录是普通代理/BD：可选其所属直属上级二级代理 + 本代理自身
+              const l2Accounts = accounts.filter(a => {
+                if (a.accountType === 'SUB_OPERATOR' || a.role === 'HEADQUARTERS') return false;
+                if (baseOperator.role === 'LEVEL_1' || currentUser.role === 'HEADQUARTERS') {
+                  return (
+                    (a.role === 'LEVEL_2' && a.parentId === l1RootId) ||
+                    a.id === l1RootId
+                  );
+                }
+                if (baseOperator.role === 'LEVEL_2') {
+                  return a.id === baseOperator.id || (a.role === 'LEVEL_2' && a.parentId === baseOperator.id);
+                }
+                // INVESTMENT_AGENT or PARTNER
+                return (
+                  (myL2Agent && a.id === myL2Agent.id) ||
+                  a.id === baseOperator.id ||
+                  (myL1Agent && a.id === myL1Agent.id)
+                );
+              });
+
+              const l2SelectOptions = l2Accounts.map(a => {
+                const code = formatAgentId(a.id);
+                const roleTag =
+                  a.role === 'LEVEL_1'
+                    ? '城市总代本级直辖'
+                    : a.role === 'LEVEL_2'
+                    ? '二级区域代理'
+                    : a.role === 'INVESTMENT_AGENT'
+                    ? '普通代理 (拓店合伙人)'
+                    : '个人创业者 (BD)';
+                return {
+                  id: a.id,
+                  name: a.name,
+                  code,
+                  roleTag,
+                  region: a.region || '',
+                  display: `${a.name} (${code}) · ${roleTag}`
+                };
+              });
+
+              // 确保当前已绑定的代理也在下拉选项中（防止历史数据失配）
+              if (
+                boundAgentName &&
+                !l2SelectOptions.some(opt => opt.id === boundAgentId || opt.name === boundAgentName)
+              ) {
+                l2SelectOptions.unshift({
+                  id: boundAgentId || 'custom_bound',
+                  name: boundAgentName,
+                  code: boundAgentCode || 'P20881',
+                  roleTag: '本体系关联代理',
+                  region: '',
+                  display: `${boundAgentName} (${boundAgentCode || 'P20881'})`
+                });
+              }
+
+              // 选项三：推荐拓店关系 (普通代理 / 个人创业者 BD) —— 控制在本代理层级关系中
+              const partnerAccounts = accounts.filter(a => {
+                if (a.accountType === 'SUB_OPERATOR') return false;
+                if (a.role !== 'INVESTMENT_AGENT' && a.role !== 'PARTNER') return false;
+                // 必须属于当前代理体系下
+                if (baseOperator.role === 'INVESTMENT_AGENT' || baseOperator.role === 'PARTNER') {
+                  return isDescendantOf(a.id, baseOperator.id);
+                }
+                if (baseOperator.role === 'LEVEL_2') {
+                  return isDescendantOf(a.id, baseOperator.id);
+                }
+                // 一级总代：优先筛选所选直属二级代理下辖的推荐人，同时也包含本一级总代体系下的全部拓店合伙人/BD
+                return isDescendantOf(a.id, l1RootId);
+              });
+
+              // 将所选直属上级代理(boundAgentId)直接下辖的拓店人排在前面
+              const sortedPartnerAccounts = [...partnerAccounts].sort((a, b) => {
+                const aDirect = a.parentId === boundAgentId ? 0 : 1;
+                const bDirect = b.parentId === boundAgentId ? 0 : 1;
+                return aDirect - bDirect;
+              });
+
+              const partnerSelectOptions = sortedPartnerAccounts.map(a => {
+                const code = formatAgentId(a.id);
+                const parentAcc = a.parentId ? accountMap.get(a.parentId) : undefined;
+                const roleTag = a.role === 'INVESTMENT_AGENT' ? '普通代理/拓店合伙人' : '个人创业者/BD';
+                return {
+                  id: a.id,
+                  name: a.name,
+                  code,
+                  roleTag,
+                  parentName: parentAcc?.name || '',
+                  display: `${a.name} (${code}) · ${roleTag}${parentAcc ? ` [归属: ${parentAcc.name}]` : ''}`
+                };
+              });
+
+              const selectedL1Value =
+                l1SelectOptions.find(
+                  o => o.id === upperUpperAgentId || o.display === upperUpperAgentName || o.name === upperUpperAgentName
+                )?.id ||
+                l1SelectOptions[0]?.id ||
+                '';
+
+              const selectedL2Value =
+                l2SelectOptions.find(o => o.id === boundAgentId || o.name === boundAgentName)?.id ||
+                l2SelectOptions[0]?.id ||
+                '';
+
+              const selectedPartnerValue =
+                partnerAgentId && partnerAgentId !== 'NONE' && partnerSelectOptions.some(o => o.id === partnerAgentId)
+                  ? partnerAgentId
+                  : partnerSelectOptions.find(o => o.name === partnerAgentName)?.id || 'NONE';
+
+              return (
+                <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                      <GitBranch size={15} className="text-neutral-700 shrink-0" />
+                      <span>门店入驻归属代理商与推荐拓店关系 (可编辑 · 仅限本代理层级内选择)</span>
+                    </h5>
+                    <span className="px-2 py-0.5 rounded-md bg-neutral-900 text-white text-[11px] font-bold">
+                      当前代理体系：{myL1Agent?.name || baseOperator.name}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                    {/* 1. 上上级代理 (城市总代) */}
+                    <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
+                      <label className="text-[11px] text-neutral-500 font-medium block mb-1.5">
+                        上上级代理 (城市总代 · 本级体系根节点)
+                      </label>
+                      <select
+                        value={selectedL1Value}
+                        onChange={e => {
+                          const chosen = l1SelectOptions.find(o => o.id === e.target.value);
+                          if (chosen) {
+                            setUpperUpperAgentId(chosen.id);
+                            setUpperUpperAgentName(chosen.display);
+                            setUpperUpperAgentCode(chosen.code);
+                          }
+                        }}
+                        className="w-full px-2.5 py-2 rounded-lg border border-neutral-300 font-bold text-neutral-900 bg-white focus:outline-none focus:border-orange-500 cursor-pointer"
+                      >
+                        {l1SelectOptions.map(opt => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.display}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="text-[10px] text-neutral-400 mt-1">
+                        已锁定在本代理所属的一级城市总代层级下
+                      </div>
+                    </div>
+
+                    {/* 2. 直属上级代理 (区域代理) */}
+                    <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
+                      <label className="text-[11px] text-neutral-500 font-medium block mb-1.5">
+                        直属上级代理 (区域代理 · 管辖归属选择)
+                      </label>
+                      <select
+                        value={selectedL2Value}
+                        onChange={e => {
+                          const chosen = l2SelectOptions.find(o => o.id === e.target.value);
+                          if (chosen) {
+                            setBoundAgentId(chosen.id);
+                            setBoundAgentName(chosen.name);
+                            setBoundAgentCode(chosen.code);
+                            // 若当前选中的推荐拓店人不属于新选的二级代理且不是本级体系，保持或自动匹配其下属第一个推荐人
+                            const currentPartnerAcc = accountMap.get(partnerAgentId);
+                            if (
+                              currentPartnerAcc &&
+                              currentPartnerAcc.parentId !== chosen.id &&
+                              chosen.id !== l1RootId
+                            ) {
+                              const firstSubPartner = partnerAccounts.find(p => p.parentId === chosen.id);
+                              if (firstSubPartner) {
+                                setPartnerAgentId(firstSubPartner.id);
+                                setPartnerAgentName(firstSubPartner.name);
+                                setPartnerAgentCode(formatAgentId(firstSubPartner.id));
+                              } else {
+                                setPartnerAgentId('NONE');
+                                setPartnerAgentName('无 (直属上级代理直接拓店)');
+                                setPartnerAgentCode('');
+                              }
+                            }
+                          }
+                        }}
+                        className="w-full px-2.5 py-2 rounded-lg border border-neutral-300 font-bold text-neutral-900 bg-white focus:outline-none focus:border-orange-500 cursor-pointer"
+                      >
+                        {l2SelectOptions.map(opt => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.display}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="text-[10px] text-neutral-400 mt-1">
+                        仅限选择【{baseOperator.name}】管辖层级内的代理节点
+                      </div>
+                    </div>
+
+                    {/* 3. 推荐拓店关系 (普通代理 / BD) */}
+                    <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
+                      <label className="text-[11px] text-neutral-500 font-medium block mb-1.5">
+                        推荐拓店关系 (普通代理 / 个人创业者 BD)
+                      </label>
+                      <select
+                        value={selectedPartnerValue}
+                        onChange={e => {
+                          const val = e.target.value;
+                          if (val === 'NONE') {
+                            setPartnerAgentId('NONE');
+                            setPartnerAgentName('无 (直属上级代理直接拓店)');
+                            setPartnerAgentCode('');
+                          } else {
+                            const chosen = partnerSelectOptions.find(o => o.id === val);
+                            if (chosen) {
+                              setPartnerAgentId(chosen.id);
+                              setPartnerAgentName(chosen.name);
+                              setPartnerAgentCode(chosen.code);
+                            }
+                          }
+                        }}
+                        className="w-full px-2.5 py-2 rounded-lg border border-neutral-300 font-bold text-neutral-900 bg-white focus:outline-none focus:border-orange-500 cursor-pointer"
+                      >
+                        <option value="NONE">无推荐拓店人 (直属上级代理直接拓店签约)</option>
+                        {partnerSelectOptions.map(opt => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.display}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="text-[10px] text-neutral-400 mt-1">
+                        从本代理层级下辖的普通代理 / BD 拓客人员中选择
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 实时归属链路预览 */}
+                  <div className="p-2.5 rounded-xl bg-white border border-neutral-200/80 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-600">
+                    <span className="font-bold text-neutral-500">变更后归属链路：</span>
+                    <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 font-bold">
+                      {upperUpperAgentName}
+                    </span>
+                    <ArrowRight size={12} className="text-neutral-400 shrink-0" />
+                    <span className="px-2 py-0.5 rounded bg-neutral-900 text-white font-bold">
+                      {boundAgentName} ({boundAgentCode})
+                    </span>
+                    <ArrowRight size={12} className="text-neutral-400 shrink-0" />
+                    <span className="px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 font-bold">
+                      推荐拓店：{selectedPartnerValue === 'NONE' ? '直属上级直接拓店' : `${partnerAgentName} (${partnerAgentCode})`}
+                    </span>
+                    <ArrowRight size={12} className="text-neutral-400 shrink-0" />
+                    <span className="font-bold text-neutral-900">
+                      {storeName || audit.targetName}
+                    </span>
+                  </div>
                 </div>
-                <div className="p-3 rounded-xl bg-white border border-neutral-200/60">
-                  <label className="text-[11px] text-neutral-400 font-medium block mb-1">
-                    直属上级代理 (区域代理)
-                  </label>
-                  <input
-                    type="text"
-                    value={boundAgentName}
-                    onChange={e => setBoundAgentName(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-300 font-bold text-neutral-900 bg-white focus:outline-none focus:border-orange-500"
-                  />
-                </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
         )}
       </div>
