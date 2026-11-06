@@ -343,12 +343,14 @@ export interface StoreMerchant {
   
   // Tab 2: 法人及营业执照资质
   legalPerson: string; // 法人代表姓名
+  legalPersonIdCard?: string; // 法人身份证号
   licenseImageUrl?: string; // 营业执照图片
   hygienePermitUrl?: string; // 食品/卫生许可证图片
   idCardFrontUrl?: string; // 身份证正面 (人像面)
   idCardBackUrl?: string; // 身份证反面 (国徽面)
   settlementType?: '对公银行账户' | '法人微信商户号' | '银行卡直连';
   settlementAccount?: string;
+  settlementAccountName?: string; // 结算账户开户名
   bankBranch?: string;
 
   // Tab 3: 门店照片

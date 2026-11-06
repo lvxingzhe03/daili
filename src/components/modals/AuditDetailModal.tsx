@@ -933,7 +933,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
             >
               1
             </span>
-            <span className="leading-snug">1. 门店基础信息 (全量字段)</span>
+            <span className="leading-snug">门店基础信息</span>
           </button>
           <button
             type="button"
@@ -955,7 +955,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
             >
               2
             </span>
-            <span className="leading-snug">2. 法人、营业执照资质与结算账户</span>
+            <span className="leading-snug">法人、营业执照资质与结算账户</span>
           </button>
           <button
             type="button"
@@ -977,7 +977,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
             >
               3
             </span>
-            <span className="leading-snug">3. 门店现场照片与归属链路</span>
+            <span className="leading-snug">门店现场照片与归属链路</span>
           </button>
         </div>
 
