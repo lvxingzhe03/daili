@@ -265,7 +265,7 @@ export const MasterAccountPresetView: React.FC = () => {
                 <span>实体商户</span>
               </div>
               <div className="text-[11px] font-mono font-semibold">
-                {stats.store.count} / {stats.store.total} 项全开
+                {stats.store.count} / {stats.store.total} 项{stats.store.count === stats.store.total ? '全开' : '激活'}
               </div>
             </div>
 

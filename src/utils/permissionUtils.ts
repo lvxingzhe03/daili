@@ -16,8 +16,8 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
   },
   {
     key: 'store:split_config',
-    name: '调整门店业务分润',
-    description: '可调整到店保底、外卖按份、收银机溢价扣点及分润方案',
+    name: '调整及设置分润',
+    description: '可设置各方到店/外卖/收银机的分润方案',
     category: 'store',
   },
   {
@@ -32,12 +32,6 @@ export const ALL_PERMISSIONS: PermissionDefinition[] = [
     key: 'agent:create',
     name: '开设下级代理/招商',
     description: '可向下开设二级代理商、招商拓店专员或渠道合作伙伴',
-    category: 'agent',
-  },
-  {
-    key: 'agent:split_config',
-    name: '设定下级分润规则',
-    description: '可向下级渠道设定保底分成、扣点池比例并管理分润继承链',
     category: 'agent',
   },
   {
@@ -125,7 +119,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   {
     category: 'agent',
     title: '下级渠道网络开拓与管理',
-    description: '涵盖下级开设、业务分润继承、登录账号密码分配与权限授权',
+    description: '涵盖下级开设、登录账号密码分配与权限授权',
     permissions: ALL_PERMISSIONS.filter(p => p.category === 'agent'),
   },
   {
@@ -156,7 +150,6 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
     'store:split_config',
     'store:delete_request',
     'agent:create',
-    'agent:split_config',
     'agent:account_manage',
     'agent:delete_request',
     'finance:view_orders',
@@ -170,11 +163,9 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
   ],
   LEVEL_1: [
     'store:create',
-    'store:edit',
     'store:split_config',
     'store:delete_request',
     'agent:create',
-    'agent:split_config',
     'agent:account_manage',
     'agent:delete_request',
     'finance:view_orders',
@@ -186,11 +177,9 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
   ],
   LEVEL_2: [
     'store:create',
-    'store:edit',
     'store:split_config',
     'store:delete_request',
     'agent:create',
-    'agent:split_config',
     'agent:account_manage',
     'finance:view_orders',
     'finance:export_data',
@@ -201,7 +190,6 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
   ],
   INVESTMENT_AGENT: [
     'store:create',
-    'store:edit',
     'finance:view_orders',
     'finance:withdraw',
     'device:view_status',
@@ -229,7 +217,6 @@ export const PERMISSION_PRESETS: SubAccountPermissionPreset[] = [
       'store:split_config',
       'store:delete_request',
       'agent:create',
-      'agent:split_config',
       'agent:account_manage',
       'agent:delete_request',
       'finance:view_orders',
@@ -289,11 +276,9 @@ export const DEFAULT_MASTER_ACCOUNT_PRESET: SubAccountPermissionPreset = {
   isBuiltin: true,
   permissions: [
     'store:create',
-    'store:edit',
     'store:split_config',
     'store:delete_request',
     'agent:create',
-    'agent:split_config',
     'agent:account_manage',
     'agent:delete_request',
     'finance:view_orders',

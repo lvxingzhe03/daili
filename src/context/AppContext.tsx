@@ -316,7 +316,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Master Account Permission Preset (系统设置 - 代理商账号权限预设管理 - 主账号权限预设管理 - 仅设 1 个核心预设)
   const [masterAccountPreset, setMasterAccountPreset] = useState<SubAccountPermissionPreset>(() => {
     try {
-      const saved = localStorage.getItem('pjl_master_account_preset_v1');
+      const saved = localStorage.getItem('pjl_master_account_preset_v3');
       if (saved) {
         return JSON.parse(saved);
       }
@@ -329,7 +329,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Sync master account preset to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('pjl_master_account_preset_v1', JSON.stringify(masterAccountPreset));
+      localStorage.setItem('pjl_master_account_preset_v3', JSON.stringify(masterAccountPreset));
     } catch (e) {
       console.error('Failed to save master account preset:', e);
     }
@@ -346,7 +346,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Sub-Account Permission Presets (系统设置 - 代理商账号权限预设管理 - 子账号权限预设管理)
   const [subAccountPresets, setSubAccountPresets] = useState<SubAccountPermissionPreset[]>(() => {
     try {
-      const saved = localStorage.getItem('pjl_sub_account_presets_v1');
+      const saved = localStorage.getItem('pjl_sub_account_presets_v2');
       if (saved) {
         return JSON.parse(saved);
       }
@@ -359,7 +359,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Sync sub-account presets to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('pjl_sub_account_presets_v1', JSON.stringify(subAccountPresets));
+      localStorage.setItem('pjl_sub_account_presets_v2', JSON.stringify(subAccountPresets));
     } catch (e) {
       console.error('Failed to save sub account presets:', e);
     }
