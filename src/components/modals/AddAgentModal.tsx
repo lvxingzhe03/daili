@@ -170,6 +170,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
   const [role, setRole] = useState<UserRole>('LEVEL_2');
   const [name, setName] = useState('');
+  const [contactName, setContactName] = useState('');
   const [phone, setPhone] = useState('');
   const [durationPreset, setDurationPreset] = useState<'1年' | '2年' | '3年' | '5年' | '长期' | 'CUSTOM'>('1年');
   const [customExpiryDate, setCustomExpiryDate] = useState(() => calculateExpiryDate(1));
@@ -190,6 +191,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       setActiveStep(1);
       setErrorMessage('');
       setName('');
+      setContactName('');
       setPhone('');
       setDurationPreset('1年');
       const defaultExp = calculateExpiryDate(1);
@@ -465,6 +467,10 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       setErrorMessage('请填写代理商名称 / 合作主体全称');
       return;
     }
+    if (!contactName.trim()) {
+      setErrorMessage('请填写负责人姓名');
+      return;
+    }
     if (!phone.trim()) {
       setErrorMessage('请填写负责人联系手机号');
       return;
@@ -490,6 +496,11 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     if (!name.trim()) {
       setActiveStep(1);
       setErrorMessage('请先填写第一步的代理商名称 / 合作主体全称');
+      return;
+    }
+    if (!contactName.trim()) {
+      setActiveStep(1);
+      setErrorMessage('请先填写第一步的负责人姓名');
       return;
     }
     if (!phone.trim()) {
@@ -534,6 +545,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
     const newAccount: UserAccount = {
       id: newAgentId,
       name,
+      contactName: contactName.trim(),
       role,
       levelName: getLevelName(role),
       region,
@@ -569,7 +581,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
       title: `${name} 代理商入驻准入申报`,
       targetId: newAgentId,
       targetName: name,
-      targetDetail: `申请级别: ${getLevelName(role)} | 拟开拓区域: ${region} | 负责人电话: ${phone}`,
+      targetDetail: `申请级别: ${getLevelName(role)} | 拟开拓区域: ${region} | 负责人: ${contactName.trim()} (${phone})`,
       applicantId: currentUser.id,
       applicantName: currentUser.name,
       applicantRole: currentUser.role,
@@ -580,7 +592,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
         levelName: getLevelName(role),
         agencyDuration: agencyDuration.trim() || '1年',
         mercName: name,
-        legalPerson: name,
+        contactName: contactName.trim(),
+        legalPerson: contactName.trim(),
         phone,
         region,
         parentId: finalParentId,
@@ -674,8 +687,8 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
 
           <div
             onClick={() => {
-              if (!name.trim() || !phone.trim()) {
-                setErrorMessage('请先完整填写第一步的代理主体与联系手机号');
+              if (!name.trim() || !contactName.trim() || !phone.trim()) {
+                setErrorMessage('请先完整填写第一步的代理主体、负责人姓名与联系手机号');
                 return;
               }
               if (!username.trim() && phone.trim()) {
@@ -935,7 +948,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   代理机构基本资料
                 </h4>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-gray-600 font-semibold mb-1">
                       代理商名称 / 合作主体 <span className="text-red-500">*</span>
@@ -949,6 +962,26 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                         setName(e.target.value);
                         if (!username && phone) setUsername(`pjl_${phone.slice(-4)}`);
                       }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleNextStep();
+                        }
+                      }}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:border-slate-800 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-600 font-semibold mb-1">
+                      负责人姓名 <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="如: 郑志强"
+                      value={contactName}
+                      onChange={e => setContactName(e.target.value)}
                       onKeyDown={e => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
@@ -983,7 +1016,7 @@ export const AddAgentModal: React.FC<AddAgentModalProps> = ({
                   </div>
 
                   {/* Nationwide Province/City/District/Street Cascading Selector */}
-                  <div className="md:col-span-2 space-y-2">
+                  <div className="md:col-span-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <label className="block text-gray-600 font-semibold flex items-center gap-1 min-w-0">
                         <MapPin className="w-3.5 h-3.5 text-gray-500 shrink-0" />

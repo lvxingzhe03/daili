@@ -264,6 +264,7 @@ export const DATA_PERMISSION_SCOPES: DataPermissionScopeOption[] = [
 export interface UserAccount {
   id: string;
   name: string;
+  contactName?: string; // 负责人姓名
   phone: string;
   role: UserRole;
   levelName: string;
