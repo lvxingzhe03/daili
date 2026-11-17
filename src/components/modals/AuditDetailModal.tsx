@@ -55,7 +55,7 @@ const ROLE_DISPLAY_NAMES: Record<string, string> = {
 
 const AUDIT_CATEGORY_CONFIG = {
   AGENT_AUDIT: {
-    label: '代理商审核'
+    label: '代理商入驻/注销审核'
   },
   SPLIT_AUDIT: {
     label: '分润审核'
@@ -204,6 +204,164 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
       peerReferralRewardText: '推荐同级代理享合作费 20% 现金奖励',
       equityIncentiveText: payload.annualTargetBenefit || '年度达标享平台期权池认购资格'
     };
+
+    if (payload.subType === 'AGENT_UNBIND') {
+      const unbindReason =
+        payload.unbindReason ||
+        audit.targetDetail?.replace(/^.*解绑\/注销原因：/, '') ||
+        '业务范围调整/合同到期注销，已清点结清所有交易分润款项及硬件设备';
+      const subAgentsCount =
+        payload.subAgentsCount ??
+        accounts.filter(a => a.parentId === agentCode && a.accountType !== 'SUB_OPERATOR').length;
+      const boundStoresCount =
+        payload.boundStoresCount ??
+        stores.filter(
+          s =>
+            s.partnerId === agentCode ||
+            s.level2AgentId === agentCode ||
+            s.level1AgentId === agentCode
+        ).length;
+
+      const matchedApplicant = accounts.find(a => a.id === audit.applicantId);
+      const applicantLevelText =
+        matchedApplicant?.levelName ||
+        (audit.applicantRole === 'HEADQUARTERS'
+          ? '拼就乐平台总部'
+          : ROLE_DISPLAY_NAMES[audit.applicantRole] || audit.applicantRole);
+
+      return (
+        <div className="space-y-3.5">
+          {/* 1. 拟解绑/注销代理商主体档案 */}
+          <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-3.5">
+            <div
+              className={`flex ${
+                isMobile ? 'flex-col items-start' : 'items-center justify-between'
+              } gap-2 mb-3 pb-2.5 border-b border-neutral-200/70`}
+            >
+              <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                <Building2 size={15} className="text-neutral-700 shrink-0" />
+                <span>1. 申请解绑/注销代理商主体信息</span>
+              </h5>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap shrink-0">
+                代理商解绑/注销审核 · 编号：{agentCode}
+              </span>
+            </div>
+
+            <div
+              className={`grid ${
+                isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'
+              } gap-2.5 text-xs`}
+            >
+              <div className="bg-white p-3 rounded-xl border border-neutral-200/60">
+                <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
+                  拟解绑/注销代理商全称
+                </span>
+                <span className="font-bold text-neutral-900 text-sm break-words">{companyName}</span>
+              </div>
+              <div className="bg-white p-3 rounded-xl border border-neutral-200/60">
+                <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
+                  当前代理商层级
+                </span>
+                <span className="font-bold text-neutral-900 text-sm break-words">{roleLabel}</span>
+              </div>
+              <div className="bg-white p-3 rounded-xl border border-neutral-200/60">
+                <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
+                  原授权代理区域
+                </span>
+                <span className="font-bold text-neutral-900 flex items-center gap-1 break-words">
+                  <MapPin size={13} className="text-neutral-500 shrink-0" />
+                  <span>{region}</span>
+                </span>
+              </div>
+              <div className="bg-white p-3 rounded-xl border border-neutral-200/60">
+                <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
+                  负责人姓名
+                </span>
+                <span className="font-bold text-neutral-900">{contactName}</span>
+              </div>
+              <div className="bg-white p-3 rounded-xl border border-neutral-200/60">
+                <div className="flex items-center justify-between mb-0.5 gap-2">
+                  <span className="text-[11px] text-neutral-400 font-medium">
+                    负责人联系电话
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSensitivePhone(!showSensitivePhone)}
+                    className="text-[10px] font-bold text-neutral-600 hover:text-neutral-900 underline flex items-center gap-0.5 whitespace-nowrap shrink-0"
+                  >
+                    {showSensitivePhone ? <EyeOff size={11} /> : <Eye size={11} />}
+                    {showSensitivePhone ? '隐藏' : '明文'}
+                  </button>
+                </div>
+                <span className="font-mono font-bold text-neutral-900">
+                  {showSensitivePhone ? contactPhone : maskValue(contactPhone, 3, 4)}
+                </span>
+              </div>
+              <div className="bg-white p-3 rounded-xl border border-neutral-200/60">
+                <span className="text-[11px] text-neutral-400 font-medium block mb-0.5">
+                  原合同授权周期 ({agencyDuration})
+                </span>
+                <span className="font-mono font-bold text-neutral-900 flex items-center gap-1 flex-wrap">
+                  <Calendar size={13} className="text-neutral-500 shrink-0" />
+                  <span>{contractStart} 至 {contractEnd}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. 解绑/注销后下级代理与门店归属上移承接方案 */}
+          <div className="bg-[#f7f7f8] rounded-2xl border border-neutral-200/70 p-3.5">
+            <div
+              className={`flex ${
+                isMobile ? 'flex-col items-start' : 'items-center justify-between'
+              } gap-1 mb-2.5`}
+            >
+              <h5 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                <GitBranch size={15} className="text-neutral-700 shrink-0" />
+                <span>2. 解绑/注销后下级渠道与门店自动上移承接预览</span>
+              </h5>
+              <span className="text-[11px] font-medium text-neutral-500">
+                审核通过后名下资产平滑移交至直属上级代理
+              </span>
+            </div>
+            <div className="bg-white rounded-xl p-3.5 border border-neutral-200/70 flex items-center justify-between gap-2 flex-wrap text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-neutral-900 flex-wrap">
+                <span className="px-2 py-0.5 rounded bg-neutral-900 text-white text-[10px] whitespace-nowrap">
+                  承接上级代理
+                </span>
+                <span>{parentName}</span>
+                <span className="font-mono text-neutral-400">({parentCode})</span>
+              </div>
+              <span className="text-[11px] text-neutral-500">
+                直属下级代理 <strong>{subAgentsCount}</strong> 家 · 关联门店 <strong>{boundStoresCount}</strong> 家
+              </span>
+            </div>
+          </div>
+
+          {/* 3. 解绑 / 注销审批原因说明 & 申请发起人 (完全对齐参考截图) */}
+          <div className="bg-white rounded-2xl border border-neutral-200/90 p-4 space-y-3 text-xs">
+            <div>
+              <label className="block font-bold text-gray-800 mb-1.5 text-xs">
+                解绑 / 注销审批原因说明 <span className="text-red-500">*</span>
+              </label>
+              <div className="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-xs text-gray-800 min-h-[68px] leading-relaxed whitespace-pre-wrap">
+                {unbindReason}
+              </div>
+            </div>
+
+            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-600 flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <span className="font-bold text-gray-800">申请发起人：</span>
+                <span>
+                  {audit.applicantName} ({applicantLevelText})
+                </span>
+              </div>
+              <span className="text-orange-600 font-bold">流向：总部风控审核</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="space-y-3.5">
@@ -1589,7 +1747,11 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
           {/* 第一行：分类标签 + 右侧审批状态与关闭按钮 */}
           <div className="flex items-center justify-between gap-2">
             <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-[#f4f4f5] text-neutral-800 border border-neutral-200/80 whitespace-nowrap shrink-0">
-              {catConfig.label}
+              {audit.category === 'AGENT_AUDIT'
+                ? payload.subType === 'AGENT_UNBIND'
+                  ? '代理商解绑/注销审核'
+                  : '代理商入驻与资质审核'
+                : catConfig.label}
             </span>
 
             <div className="flex items-center gap-2 shrink-0">

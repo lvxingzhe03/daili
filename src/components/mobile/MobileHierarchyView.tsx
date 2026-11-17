@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserAccount, StoreMerchant, UserRole } from '../../types';
-import { formatRoleBadge, formatAgentId, formatStoreId } from '../../utils/permissionUtils';
+import { formatRoleBadge, formatAgentId, formatStoreId, isAgentContractExpired } from '../../utils/permissionUtils';
 import { CHINA_PROVINCES } from '../../data/chinaRegions';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
 import { StoreDetailModal } from '../modals/StoreDetailModal';
@@ -12,6 +12,7 @@ import { AddExistingStoreModal } from '../modals/AddExistingStoreModal';
 import { EditHierarchyModal } from '../modals/EditHierarchyModal';
 import { AddOperatorModal } from '../modals/AddOperatorModal';
 import { AgentReferralModal } from '../modals/AgentReferralModal';
+import { AgentContractRenewalModal } from '../modals/AgentContractRenewalModal';
 import {
   Network,
   Plus,
@@ -117,6 +118,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
   const [accountPermissionTarget, setAccountPermissionTarget] = useState<UserAccount | null>(null);
   const [editHierarchyTarget, setEditHierarchyTarget] = useState<UserAccount | null>(null);
   const [referralTargetAgent, setReferralTargetAgent] = useState<UserAccount | null>(null);
+  const [renewalTargetAgent, setRenewalTargetAgent] = useState<UserAccount | null>(null);
   const [isAddOperatorOpen, setIsAddOperatorOpen] = useState(false);
   const [rejectedAgentDetail, setRejectedAgentDetail] = useState<{
     agent: UserAccount;
@@ -333,12 +335,15 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
   };
 
   // 渲染门店叶子节点
-  const renderStoreNode = (store: StoreMerchant) => {
+  const renderStoreNode = (store: StoreMerchant, parentAgent?: UserAccount) => {
     if (hasActiveFilter && !isStoreMatch(store)) return null;
 
     const isPendingDel = store.status === 'pending_deletion';
     const splitCount = store.splitBeneficiaries && store.splitBeneficiaries.length > 0 ? store.splitBeneficiaries.length : 3;
     const isYinshengActive = store.yinshengStatus === 'PASSED';
+    const isParentContractExpired =
+      isAgentContractExpired(parentAgent) || isAgentContractExpired(currentUser);
+    const canOperateSplit = isYinshengActive && !isParentContractExpired;
 
     return (
       <div key={store.id} className="relative flex items-start group my-1">
@@ -453,14 +458,19 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   <div className="relative inline-flex items-center shrink-0">
                     <button
                       type="button"
-                      disabled={!isYinshengActive}
-                      onClick={() => isYinshengActive && setSplitConfigStore(store)}
+                      disabled={!canOperateSplit}
+                      onClick={() => canOperateSplit && setSplitConfigStore(store)}
                       className={
-                        !isYinshengActive
-                          ? 'px-2 py-1 bg-gray-100 text-gray-400 font-semibold rounded-lg cursor-not-allowed opacity-30 whitespace-nowrap shrink-0'
+                        !canOperateSplit
+                          ? 'px-2 py-1 bg-gray-100 text-gray-400 font-semibold rounded-lg cursor-not-allowed opacity-40 whitespace-nowrap shrink-0'
                           : isSplitAuditingOrRejected
                           ? 'px-2 py-1 bg-gray-100 text-gray-600 font-semibold rounded-lg border border-gray-300 opacity-30 whitespace-nowrap shrink-0 cursor-pointer'
                           : 'px-2 py-1 bg-orange-50 text-orange-700 font-bold rounded-lg border border-orange-200 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer'
+                      }
+                      title={
+                        isParentContractExpired
+                          ? '所属代理商合约已到期，分润已停止且分润设置不能操作'
+                          : undefined
                       }
                     >
                       分润设置
@@ -532,14 +542,26 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
 
     const isRootNode = depth === 0;
 
-    // 新“开设下级”代理商（待风控审核）或“开设下级”代理被系统驳回：在列表中置灰展示
+    // 新“开设下级”代理商（待风控审核）或“开设下级”代理被系统驳回：在列表中置灰展示（排除合约续期审核与解绑注销审核）
     const latestAgentAudit = unifiedAudits.find(
       a =>
         a.category === 'AGENT_AUDIT' &&
+        a.dataPayload?.subType !== 'CONTRACT_RENEWAL' &&
+        a.dataPayload?.subType !== 'AGENT_UNBIND' &&
         (a.targetId === agent.id ||
           a.targetId === formatAgentId(agent.id) ||
           a.dataPayload?.agentCode === formatAgentId(agent.id))
     );
+    const latestRenewalAudit = unifiedAudits.find(
+      a =>
+        a.category === 'AGENT_AUDIT' &&
+        a.dataPayload?.subType === 'CONTRACT_RENEWAL' &&
+        (a.targetId === agent.id ||
+          a.targetId === formatAgentId(agent.id) ||
+          a.dataPayload?.agentCode === formatAgentId(agent.id))
+    );
+    const isRenewalPending = latestRenewalAudit?.status === 'pending';
+    const isContractExpired = isAgentContractExpired(agent);
     const isAgentNewPending =
       agent.status === 'pending_audit' || latestAgentAudit?.status === 'pending';
     const isAgentRejected =
@@ -678,6 +700,10 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                   <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
                     审批中
                   </span>
+                ) : isContractExpired ? (
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
+                    分润停止
+                  </span>
                 ) : isYinshengPassed ? (
                   <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold whitespace-nowrap shrink-0 ${depth === 0 ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
                     正常
@@ -719,6 +745,30 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 <span className="text-[9px] text-gray-400 whitespace-nowrap">
                   签约: {agent.joinDate || '2026-01-01'}
                 </span>
+                {isAgentRejected ? (
+                  <span className="text-[10px] text-gray-500 font-medium whitespace-nowrap">
+                    ● 已驳回
+                  </span>
+                ) : isAgentNewPending ? (
+                  <span className="text-[10px] text-gray-500 font-medium whitespace-nowrap">
+                    ● 新开代理 审核中
+                  </span>
+                ) : isContractExpired ? (
+                  <button
+                    type="button"
+                    onClick={() => setRenewalTargetAgent(agent)}
+                    className="inline-flex items-center gap-1 text-[10px] text-red-600 hover:text-red-700 font-bold bg-red-50 hover:bg-red-100 px-1.5 py-0.5 rounded border border-red-200 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <span>● 代理合约到期</span>
+                    <span className="underline text-[9px] font-semibold">
+                      {isRenewalPending ? '(续期审)' : '(点击续期)'}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="text-[10px] text-emerald-600 font-medium whitespace-nowrap">
+                    ● 履约授权生效中
+                  </span>
+                )}
               </div>
             )}
 
@@ -733,14 +783,17 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
           <div className={`flex items-center justify-between pt-2 mt-2 border-t gap-1.5 flex-wrap ${depth === 0 ? 'border-white/10' : 'border-gray-100'}`}>
             <div className="flex items-center gap-1.5 flex-wrap">
               {/* 开设下级 */}
-              {(currentUser.role === 'HEADQUARTERS' || agent.id === currentUser.id) && agent.role !== 'PARTNER' && (
+              {(currentUser.role === 'HEADQUARTERS' || agent.id === currentUser.id || agent.parentId === currentUser.id || isContractExpired) && agent.role !== 'PARTNER' && (
                 <button
                   type="button"
-                  onClick={() => onOpenAddAgent(agent)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    depth === 0
-                      ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                      : 'bg-orange-50 text-orange-700 border border-orange-200'
+                  disabled={isAgentGrayedOut || isContractExpired}
+                  onClick={() => !isAgentGrayedOut && !isContractExpired && onOpenAddAgent(agent)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-0.5 transition-all whitespace-nowrap shrink-0 ${
+                    isAgentGrayedOut || isContractExpired
+                      ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-50'
+                      : depth === 0
+                      ? 'bg-orange-500 hover:bg-orange-600 text-white cursor-pointer'
+                      : 'bg-orange-50 text-orange-700 border border-orange-200 cursor-pointer'
                   }`}
                 >
                   <Plus className="w-3 h-3 shrink-0" />
@@ -753,11 +806,14 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 <div className="relative shrink-0">
                   <button
                     type="button"
-                    onClick={() => setAgentAddStoreDropdownId(agentAddStoreDropdownId === agent.id ? null : agent.id)}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      depth === 0
-                        ? 'bg-slate-800 text-slate-200 border-slate-700'
-                        : 'bg-gray-50 text-gray-700 border-gray-200'
+                    disabled={isAgentGrayedOut || isContractExpired}
+                    onClick={() => !isAgentGrayedOut && !isContractExpired && setAgentAddStoreDropdownId(agentAddStoreDropdownId === agent.id ? null : agent.id)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-semibold border flex items-center gap-0.5 transition-colors whitespace-nowrap shrink-0 ${
+                      isAgentGrayedOut || isContractExpired
+                        ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed opacity-50'
+                        : depth === 0
+                        ? 'bg-slate-800 text-slate-200 border-slate-700 cursor-pointer'
+                        : 'bg-gray-50 text-gray-700 border-gray-200 cursor-pointer'
                     }`}
                   >
                     <Store className="w-3 h-3 text-gray-400 shrink-0" />
@@ -900,7 +956,7 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
         {isExpanded && hasChildren && (
           <div className="relative pl-2.5 my-1 ml-1.5">
             <div className="absolute left-0 top-0 bottom-2 w-0.5 border-l-2 border-dashed border-gray-300 pointer-events-none" />
-            {boundStores.map(store => renderStoreNode(store))}
+            {boundStores.map(store => renderStoreNode(store, agent))}
             {subAgents.map(child => renderAgentNode(child, depth + 1))}
           </div>
         )}
@@ -954,31 +1010,46 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
           </div>
 
           {/* 开设下级 */}
-          {currentUser.role !== 'PARTNER' && (
-            <button
-              type="button"
-              onClick={() => onOpenAddAgent(currentUser.role === 'HEADQUARTERS' ? undefined : currentUser)}
-              className="px-2.5 py-2 bg-orange-600 hover:bg-orange-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>开设下级</span>
-            </button>
-          )}
-
-          {/* 添加商户门店下拉 - 平台总部登录下隐藏 */}
-          {currentUser.role !== 'HEADQUARTERS' && (
-            <div className="relative shrink-0">
+          {currentUser.role !== 'PARTNER' && (() => {
+            const isCurrentExpired = isAgentContractExpired(currentUser);
+            return (
               <button
                 type="button"
-                onClick={() => setIsTopAddStoreMenuOpen(prev => !prev)}
-                className="px-2.5 py-2 bg-orange-50 hover:bg-orange-100 active:scale-95 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                disabled={isCurrentExpired}
+                onClick={() => !isCurrentExpired && onOpenAddAgent(currentUser.role === 'HEADQUARTERS' ? undefined : currentUser)}
+                className={`px-2.5 py-2 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1 shrink-0 whitespace-nowrap ${
+                  isCurrentExpired
+                    ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-60'
+                    : 'bg-orange-600 hover:bg-orange-700 active:scale-95 text-white cursor-pointer'
+                }`}
               >
-                <Store className="w-3.5 h-3.5" />
-                <span>添加门店</span>
-                <ChevronDown className="w-3 h-3 opacity-70" />
+                <Plus className="w-3.5 h-3.5" />
+                <span>开设下级</span>
               </button>
+            );
+          })()}
 
-              {isTopAddStoreMenuOpen && (
+          {/* 添加商户门店下拉 - 平台总部登录下隐藏 */}
+          {currentUser.role !== 'HEADQUARTERS' && (() => {
+            const isCurrentExpired = isAgentContractExpired(currentUser);
+            return (
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  disabled={isCurrentExpired}
+                  onClick={() => !isCurrentExpired && setIsTopAddStoreMenuOpen(prev => !prev)}
+                  className={`px-2.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap ${
+                    isCurrentExpired
+                      ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-60'
+                      : 'bg-orange-50 hover:bg-orange-100 active:scale-95 text-orange-700 border border-orange-200 cursor-pointer'
+                  }`}
+                >
+                  <Store className="w-3.5 h-3.5" />
+                  <span>添加门店</span>
+                  <ChevronDown className="w-3 h-3 opacity-70" />
+                </button>
+
+                {isTopAddStoreMenuOpen && !isCurrentExpired && (
                 <>
                   <div
                     className="fixed inset-0 z-40"
@@ -1025,7 +1096,8 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
                 </>
               )}
             </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* 第二行：类别筛选胶囊 + 四级级联区域展开按钮 */}
@@ -1399,6 +1471,12 @@ export const MobileHierarchyView: React.FC<MobileHierarchyViewProps> = ({
         isOpen={!!referralTargetAgent}
         targetAgent={referralTargetAgent}
         onClose={() => setReferralTargetAgent(null)}
+      />
+
+      <AgentContractRenewalModal
+        isOpen={!!renewalTargetAgent}
+        agent={renewalTargetAgent}
+        onClose={() => setRenewalTargetAgent(null)}
       />
 
       {/* 已驳回详细说明弹窗 */}

@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { StoreMerchant, StoreBeneficiarySplit, UserRole, OrderScopeType, DeficitSplitPolicy } from '../../types';
 import { defaultStoreBeneficiaries } from '../../data/mockData';
 import { Tooltip as UiTooltip, TOOLTIP_TEXTS } from '../common/Tooltip';
-import { formatAgentId, formatStoreId } from '../../utils/permissionUtils';
+import { formatAgentId, formatStoreId, isAgentContractExpired } from '../../utils/permissionUtils';
 import {
   X,
   Sliders,
@@ -453,15 +453,23 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
   };
 
   // Compute active status for a beneficiary
-  const getBeneficiaryStatus = (b: StoreBeneficiarySplit): 'ACTIVE' | 'PAUSED' | 'AUDITING' => {
+  const getBeneficiaryStatus = (b: StoreBeneficiarySplit): 'ACTIVE' | 'PAUSED' | 'AUDITING' | 'CONTRACT_EXPIRED' => {
+    const matchedAcc = accounts.find(
+      a => a.id === b.accountId || formatAgentId(a.id) === formatAgentId(b.accountId)
+    );
+    if (isAgentContractExpired(matchedAcc)) {
+      return 'CONTRACT_EXPIRED';
+    }
     if (isBeneficiaryPendingAudit(b.id) || isBeneficiaryPendingPauseAudit(b.id)) {
       return 'AUDITING';
     }
     return b.status || 'ACTIVE';
   };
 
-  const getStatusBadge = (status: 'ACTIVE' | 'PAUSED' | 'AUDITING') => {
+  const getStatusBadge = (status: 'ACTIVE' | 'PAUSED' | 'AUDITING' | 'CONTRACT_EXPIRED') => {
     switch (status) {
+      case 'CONTRACT_EXPIRED':
+        return { label: '代理合约到期 · 分润停止', bg: 'bg-red-50 text-red-600 border-red-300' };
       case 'PAUSED':
         return { label: '暂停', bg: 'bg-amber-50 text-amber-700 border-amber-300' };
       case 'AUDITING':
@@ -1420,12 +1428,22 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                         <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">
                           代理商编号: {formatAgentId(beneficiary.accountId)}
                         </span>
+                        {bStatus === 'CONTRACT_EXPIRED' && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 whitespace-nowrap shrink-0">
+                            代理合约到期 · 分润已停止 (分润设置不可操作)
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     {/* Action Buttons: 申请暂停 / 申请删除 (Horizontal) */}
                     <div className="flex items-center gap-2 shrink-0">
-                      {bStatus === 'PAUSED' ? (
+                      {bStatus === 'CONTRACT_EXPIRED' ? (
+                        <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-bold shadow-2xs whitespace-nowrap">
+                          <Lock className="w-3.5 h-3.5 text-red-600" />
+                          <span>分润停止</span>
+                        </div>
+                      ) : bStatus === 'PAUSED' ? (
                         <button
                           type="button"
                           onClick={() => handleResumeBeneficiary(beneficiary)}
@@ -1455,7 +1473,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
                         </button>
                       )}
 
-                      {beneficiaries.length > 1 && (
+                      {beneficiaries.length > 1 && bStatus !== 'CONTRACT_EXPIRED' && (
                         isBeneficiaryPendingAudit(beneficiary.id) ? (
                           <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold shadow-2xs whitespace-nowrap">
                             <Clock className="w-3.5 h-3.5 animate-spin text-amber-600" />
@@ -1481,7 +1499,7 @@ export const CommissionSplitConfigModal: React.FC<CommissionSplitConfigModalProp
 
                   {/* 3-Business Setting Panel: 到店, 外卖, 收银机 */}
                   {/* On Mobile Device: strictly 1 column (full width cards)! Never 3 narrow squeezed columns! */}
-                  <div className="p-3.5 sm:p-5">
+                  <div className={`p-3.5 sm:p-5 ${bStatus === 'CONTRACT_EXPIRED' ? 'pointer-events-none opacity-45 select-none' : ''}`}>
                     <div className={isMobileDevice ? 'grid grid-cols-1 gap-3.5' : 'grid grid-cols-1 lg:grid-cols-3 gap-3.5'}>
                       {/* 1. 到店业务 */}
                       <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs space-y-3">

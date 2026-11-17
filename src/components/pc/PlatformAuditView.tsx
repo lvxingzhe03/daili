@@ -37,12 +37,12 @@ export const PlatformAuditView: React.FC = () => {
     }
   > = {
     AGENT_AUDIT: {
-      name: '代理商审核',
+      name: '代理商入驻/注销审核',
       icon: Users,
       color: 'text-blue-600',
       bg: 'bg-blue-50',
       badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
-      desc: '下级渠道代理开设、代理资质申报与银盛母子账准入审查',
+      desc: '下级渠道代理入驻准入与代理商解绑注销',
     },
     SPLIT_AUDIT: {
       name: '分润审核',
@@ -69,6 +69,9 @@ export const PlatformAuditView: React.FC = () => {
       desc: '商户解绑撤机、分账协议终止、未结资金清算核验与音箱SN硬件解绑',
     },
   };
+
+  const isAgentUnbindAudit = (item: UnifiedAuditItem) =>
+    item.category === 'AGENT_AUDIT' && item.dataPayload?.subType === 'AGENT_UNBIND';
 
   // Filter items
   const filteredAudits = unifiedAudits.filter(item => {
@@ -119,7 +122,7 @@ export const PlatformAuditView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            统筹全网「代理商审核、分润审核、门店入驻/绑定审核、解绑门店审核」四大类流程，保障银盛资金清算合规与代理网络安全
+            统筹全网「代理商入驻/注销审核、分润审核、门店入驻/绑定审核、解绑门店审核」四大类流程，保障银盛资金清算合规与代理网络安全
           </p>
         </div>
 
@@ -175,7 +178,7 @@ export const PlatformAuditView: React.FC = () => {
 
       {/* 4 Category Summary Grid Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Category 1: 代理商审核 */}
+        {/* Category 1: 代理商入驻/注销审核 */}
         <div
           onClick={() => setActiveCategory(activeCategory === 'AGENT_AUDIT' ? 'ALL' : 'AGENT_AUDIT')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer ${
@@ -199,9 +202,9 @@ export const PlatformAuditView: React.FC = () => {
             </span>
           </div>
           <div className="mt-3">
-            <div className="text-sm font-bold text-gray-900">1. 代理商审核</div>
+            <div className="text-sm font-bold text-gray-900">1. 代理商入驻/注销审核</div>
             <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-1">
-              下级渠道代理准入与资质审核
+              下级渠道代理入驻准入与代理商解绑注销
             </p>
           </div>
         </div>
@@ -353,16 +356,26 @@ export const PlatformAuditView: React.FC = () => {
                   const meta = categoryMeta[item.category];
                   const Icon = meta.icon;
                   const isPending = item.status === 'pending';
+                  const categoryDisplayName =
+                    item.category === 'AGENT_AUDIT'
+                      ? isAgentUnbindAudit(item)
+                        ? '代理商解绑/注销审核'
+                        : '代理商入驻与资质审核'
+                      : meta.name;
+                  const categoryBadgeClass =
+                    item.category === 'AGENT_AUDIT' && isAgentUnbindAudit(item)
+                      ? 'bg-rose-100 text-rose-800 border-rose-200'
+                      : meta.badgeClass;
 
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                      {/* Category Badge */}
+                      {/* Category Badge (single line) */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1.5 ${meta.badgeClass}`}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1.5 ${categoryBadgeClass}`}
                         >
                           <Icon className="w-3.5 h-3.5" />
-                          <span>{meta.name}</span>
+                          <span>{categoryDisplayName}</span>
                         </span>
                       </td>
 

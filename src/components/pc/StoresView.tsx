@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoreMerchant } from '../../types';
-import { formatStoreId } from '../../utils/permissionUtils';
+import { formatStoreId, isAgentContractExpired } from '../../utils/permissionUtils';
 import { StoreDetailModal } from '../modals/StoreDetailModal';
 import { CommissionSplitConfigModal } from '../modals/CommissionSplitConfigModal';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
@@ -37,7 +37,7 @@ interface StoresViewProps {
 }
 
 export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
-  const { accessibleStores, currentUser, storeSortOrder, setStoreSortOrder, unifiedAudits } = useApp();
+  const { accessibleStores, accounts, currentUser, storeSortOrder, setStoreSortOrder, unifiedAudits } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -511,6 +511,11 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                         {/* Split Rate Config */}
                         {(() => {
                           const isYinshengActive = store.yinshengStatus === 'PASSED';
+                          const directOwnerId = store.partnerId || store.level2AgentId || store.level1AgentId;
+                          const directOwnerAcc = accounts.find(a => a.id === directOwnerId);
+                          const isOwnerContractExpired =
+                            isAgentContractExpired(directOwnerAcc) || isAgentContractExpired(currentUser);
+                          const canOperateSplit = isYinshengActive && !isOwnerContractExpired;
                           const latestSplitAudit = unifiedAudits.find(
                             a =>
                               a.category === 'SPLIT_AUDIT' &&
@@ -526,17 +531,19 @@ export const StoresView: React.FC<StoresViewProps> = ({ onOpenAddStore }) => {
                             <div className="relative inline-flex items-center shrink-0">
                               <button
                                 type="button"
-                                disabled={!isYinshengActive}
-                                onClick={() => isYinshengActive && setSplitConfigStore(store)}
+                                disabled={!canOperateSplit}
+                                onClick={() => canOperateSplit && setSplitConfigStore(store)}
                                 className={
-                                  !isYinshengActive
-                                    ? 'px-2.5 py-1 text-xs font-semibold text-gray-400 bg-gray-100 rounded-lg border border-gray-200 cursor-not-allowed flex items-center gap-1 opacity-30 select-none whitespace-nowrap shrink-0'
+                                  !canOperateSplit
+                                    ? 'px-2.5 py-1 text-xs font-semibold text-gray-400 bg-gray-100 rounded-lg border border-gray-200 cursor-not-allowed flex items-center gap-1 opacity-40 select-none whitespace-nowrap shrink-0'
                                     : isSplitAuditingOrRejected
                                     ? 'px-2.5 py-1 text-xs font-semibold text-gray-600 bg-gray-100 rounded-lg border border-gray-300 flex items-center gap-1 opacity-30 hover:opacity-50 transition-opacity cursor-pointer whitespace-nowrap shrink-0'
                                     : 'px-2.5 py-1 text-xs font-bold text-orange-600 hover:bg-orange-50 rounded-lg border border-orange-200 transition-colors flex items-center gap-1 shadow-2xs cursor-pointer whitespace-nowrap shrink-0'
                                 }
                                 title={
-                                  !isYinshengActive
+                                  isOwnerContractExpired
+                                    ? '所属代理商合约已到期，分润已停止且分润设置不能操作'
+                                    : !isYinshengActive
                                     ? '银盛进件/分账未开通，暂不可进行分润设置（需先完成银盛进件开通）'
                                     : splitAuditStatus === 'pending'
                                     ? '分润审核中，点击查看（暂不可操作）'

@@ -24,7 +24,7 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
   const [scopeMode, setScopeMode] = useState<'CHANNEL' | 'MINE_ONLY'>('CHANNEL');
   // 2. 状态筛选：待审 / 通过 / 驳回 / 全部
   const [activeStatus, setActiveStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
-  // 3. 中间四大板块：代理商审核 / 分润审核 / 门店入驻审核 / 解绑门店审核
+  // 3. 中间四大板块：代理商入驻/注销审核 / 分润审核 / 门店入驻审核 / 解绑门店审核
   const [activeCategory, setActiveCategory] = useState<AuditCategory | 'ALL'>('ALL');
   // 4. 搜索框
   const [searchQuery, setSearchQuery] = useState('');
@@ -41,10 +41,10 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
     }
   > = {
     AGENT_AUDIT: {
-      name: '代理商审核',
-      shortName: '1. 代理商审核',
+      name: '代理商入驻/注销审核',
+      shortName: '1. 代理商入驻/注销审核',
       icon: Users,
-      desc: '下级渠道代理准入与资质',
+      desc: '下级渠道代理准入与解绑注销',
     },
     SPLIT_AUDIT: {
       name: '分润审核',
@@ -247,7 +247,7 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. 中间：四大板块卡片（代理商审核 / 分润审核 / 门店入驻审核 / 解绑门店审核） */}
+      {/* 2. 中间：四大板块卡片（代理商入驻/注销审核 / 分润审核 / 门店入驻审核 / 解绑门店审核） */}
       {/* ========================================================================= */}
       <div className="grid grid-cols-2 gap-2">
         {(
@@ -358,6 +358,12 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
             const meta = categoryMeta[item.category];
             const Icon = meta.icon;
             const isPending = item.status === 'pending';
+            const categoryDisplayName =
+              item.category === 'AGENT_AUDIT'
+                ? item.dataPayload?.subType === 'AGENT_UNBIND'
+                  ? '代理商解绑/注销审核'
+                  : '代理商入驻与资质审核'
+                : meta.name;
             const targetCode = String(
               item.dataPayload?.agentCode || item.dataPayload?.storeCode || item.targetId || ''
             );
@@ -368,11 +374,11 @@ export const MobileMySubmittedAuditsView: React.FC = () => {
                 onClick={() => setSelectedAudit(item)}
                 className="bg-white p-3.5 rounded-2xl border border-neutral-200/90 shadow-2xs space-y-2.5 hover:border-neutral-300 transition-colors cursor-pointer"
               >
-                {/* Card Header: Category + Status */}
+                {/* Card Header: Category (single line) + Status */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F4F4F5] text-neutral-800 border border-neutral-200/80 inline-flex items-center gap-1">
                     <Icon className="w-3 h-3 text-neutral-600" />
-                    <span>{meta.name}</span>
+                    <span>{categoryDisplayName}</span>
                   </span>
 
                   {item.status === 'pending' && (

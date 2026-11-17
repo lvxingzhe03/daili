@@ -498,5 +498,20 @@ export function extractDateFromDuration(durationStr?: string): string | null {
   return match ? match[0] : null;
 }
 
-
-
+/**
+ * Check whether an agent's agency contract has expired
+ */
+export function isAgentContractExpired(agent?: UserAccount | null): boolean {
+  if (!agent || agent.role === 'HEADQUARTERS') return false;
+  if (agent.status === 'pending_audit' || agent.status === 'rejected') return false;
+  if (agent.isContractExpired === true) return true;
+  if (agent.isContractExpired === false) return false;
+  const dur = agent.agencyDuration || '';
+  if (dur.includes('长期')) return false;
+  const expiryDateStr = extractDateFromDuration(dur);
+  if (expiryDateStr) {
+    const todayStr = getTodayDateStr();
+    return expiryDateStr < todayStr;
+  }
+  return false;
+}

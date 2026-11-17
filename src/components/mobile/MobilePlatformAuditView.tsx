@@ -42,14 +42,14 @@ export const MobilePlatformAuditView: React.FC = () => {
     }
   > = {
     AGENT_AUDIT: {
-      name: '代理商审核',
-      shortName: '代理商',
+      name: '代理商入驻/注销审核',
+      shortName: '代理商入驻/注销审核',
       icon: Users,
       color: 'text-blue-600',
       bg: 'bg-blue-50',
       badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
       borderClass: 'border-blue-200',
-      desc: '下级渠道代理开设、资质申报与银盛准入',
+      desc: '下级渠道代理入驻准入与代理商解绑注销',
     },
     SPLIT_AUDIT: {
       name: '分润审核',
@@ -91,9 +91,6 @@ export const MobilePlatformAuditView: React.FC = () => {
 
   const getCategoryPendingCount = (cat: AuditCategory) =>
     unifiedAudits.filter(i => i.category === cat && i.status === 'pending').length;
-
-  const getCategoryTotalCount = (cat: AuditCategory) =>
-    unifiedAudits.filter(i => i.category === cat).length;
 
   // Filter items
   const filteredAudits = useMemo(() => {
@@ -318,6 +315,16 @@ export const MobilePlatformAuditView: React.FC = () => {
             const meta = categoryMeta[item.category];
             const Icon = meta.icon;
             const isPending = item.status === 'pending';
+            const isUnbind = item.category === 'AGENT_AUDIT' && item.dataPayload?.subType === 'AGENT_UNBIND';
+            const categoryDisplayName =
+              item.category === 'AGENT_AUDIT'
+                ? isUnbind
+                  ? '代理商解绑/注销审核'
+                  : '代理商入驻与资质审核'
+                : meta.name;
+            const categoryBadgeClass = isUnbind
+              ? 'bg-rose-100 text-rose-800 border-rose-200'
+              : meta.badgeClass;
             const targetCode = String(
               item.dataPayload?.agentCode || item.dataPayload?.storeCode || item.targetId || ''
             );
@@ -331,13 +338,13 @@ export const MobilePlatformAuditView: React.FC = () => {
                 onClick={() => openAuditModal(item)}
                 className="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-2xs space-y-2 hover:border-orange-200 transition-colors cursor-pointer"
               >
-                {/* Header: Category Badge + Status Badge */}
+                {/* Header: Category Badge (single line) + Status Badge */}
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 ${meta.badgeClass}`}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 ${categoryBadgeClass}`}
                   >
                     <Icon className="w-3 h-3" />
-                    <span>{meta.name}</span>
+                    <span>{categoryDisplayName}</span>
                   </span>
 
                   <span

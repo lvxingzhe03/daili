@@ -668,11 +668,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAccounts(prev =>
       prev.map(a => {
         if (a.id === agentId) {
+          const nextDuration = updates.newAgencyDuration !== undefined ? updates.newAgencyDuration : a.agencyDuration;
+          const dateMatch = nextDuration?.match(/\d{4}-\d{2}-\d{2}/);
+          const todayStr = new Date().toISOString().split('T')[0];
+          const nextExpired = nextDuration?.includes('长期')
+            ? false
+            : dateMatch
+            ? dateMatch[0] < todayStr
+            : false;
           return {
             ...a,
             name: finalName,
             phone: updates.newPhone !== undefined && updates.newPhone.trim() ? updates.newPhone.trim() : a.phone,
-            agencyDuration: updates.newAgencyDuration !== undefined ? updates.newAgencyDuration : a.agencyDuration,
+            agencyDuration: nextDuration,
+            isContractExpired: updates.newAgencyDuration !== undefined ? nextExpired : a.isContractExpired,
             role: updates.newRole,
             levelName: updates.newLevelName,
             parentId: updates.newParentId !== undefined ? updates.newParentId : a.parentId,
@@ -949,20 +958,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else if (item.category === 'STORE_ONBOARD_AUDIT' && approved) {
       setStores(prev => prev.map(s => s.id === item.targetId ? { ...s, status: 'active', yinshengStatus: 'PASSED' } : s));
     } else if (item.category === 'AGENT_AUDIT') {
-      setAccounts(prev =>
-        prev.map(a => {
-          if (
-            a.id === item.targetId ||
-            a.id === item.dataPayload?.agentCode ||
-            a.name === item.targetName
-          ) {
-            return approved
-              ? { ...a, status: 'active', yinshengStatus: 'PASSED' }
-              : { ...a, status: 'rejected', yinshengStatus: 'REJECTED' };
-          }
-          return a;
-        })
-      );
+      const isRenewal = item.dataPayload?.subType === 'CONTRACT_RENEWAL';
+      const isAgentUnbind = item.dataPayload?.subType === 'AGENT_UNBIND';
+      if (isAgentUnbind) {
+        if (approved) {
+          deleteAgentAndReassignStores(item.targetId);
+        } else {
+          setAccounts(prev =>
+            prev.map(a =>
+              a.id === item.targetId || a.id === item.dataPayload?.agentCode || a.name === item.targetName
+                ? { ...a, status: 'active', deletionRequestId: undefined }
+                : a
+            )
+          );
+        }
+      } else {
+        setAccounts(prev =>
+          prev.map(a => {
+            if (
+              a.id === item.targetId ||
+              a.id === item.dataPayload?.agentCode ||
+              a.name === item.targetName
+            ) {
+              if (isRenewal) {
+                if (approved) {
+                  return {
+                    ...a,
+                    agencyDuration:
+                      item.dataPayload?.newAgencyDuration ||
+                      item.dataPayload?.agencyDuration ||
+                      a.agencyDuration,
+                    isContractExpired: false,
+                    status: 'active',
+                  };
+                }
+                return a;
+              }
+              return approved
+                ? { ...a, status: 'active', yinshengStatus: 'PASSED' }
+                : { ...a, status: 'rejected', yinshengStatus: 'REJECTED' };
+            }
+            return a;
+          })
+        );
+      }
     } else if (item.category === 'SPLIT_AUDIT' && approved) {
       // If this split audit was for removing a beneficiary from a store
       if (item.dataPayload?.storeId && item.dataPayload?.beneficiaryId && item.tag === '分润方移除申请') {
@@ -1041,22 +1080,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
 
     if (item.category === 'AGENT_AUDIT') {
-      setAccounts(prev => prev.map(a => {
-        if (a.id === item.targetId || a.id === item.dataPayload?.agentCode || a.name === item.targetName) {
-          const payload = updatedData?.dataPayload || {};
-          return {
-            ...a,
-            status: 'pending_audit',
-            yinshengStatus: 'AUDITING',
-            name: payload.name || updatedData?.targetName || a.name,
-            phone: payload.phone || a.phone,
-            region: payload.region || a.region,
-            agencyDuration: payload.agencyDuration || a.agencyDuration,
-            depositAmount: payload.depositAmount !== undefined ? payload.depositAmount : a.depositAmount,
-          };
-        }
-        return a;
-      }));
+      const isRenewal = item.dataPayload?.subType === 'CONTRACT_RENEWAL' || updatedData?.dataPayload?.subType === 'CONTRACT_RENEWAL';
+      if (!isRenewal) {
+        setAccounts(prev => prev.map(a => {
+          if (a.id === item.targetId || a.id === item.dataPayload?.agentCode || a.name === item.targetName) {
+            const payload = updatedData?.dataPayload || {};
+            return {
+              ...a,
+              status: 'pending_audit',
+              yinshengStatus: 'AUDITING',
+              name: payload.name || updatedData?.targetName || a.name,
+              phone: payload.phone || a.phone,
+              region: payload.region || a.region,
+              agencyDuration: payload.agencyDuration || a.agencyDuration,
+              depositAmount: payload.depositAmount !== undefined ? payload.depositAmount : a.depositAmount,
+            };
+          }
+          return a;
+        }));
+      }
     } else if (item.category === 'STORE_ONBOARD_AUDIT') {
       setStores(prev => prev.map(s => {
         if (s.id === item.targetId || s.storeName === item.targetName) {
@@ -1444,11 +1486,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setDeletionRequests(prev => [newReq, ...prev]);
 
-    // Mark the target as pending_deletion
+    // Mark the target as pending_deletion and sync to unifiedAudits
     if (targetType === 'STORE') {
+      const targetStore = stores.find(s => s.id === targetId);
       setStores(prev => prev.map(s => s.id === targetId ? { ...s, status: 'pending_deletion', deletionRequestId: newReqId } : s));
+      addUnifiedAudit({
+        category: 'STORE_UNBIND_AUDIT',
+        title: `门店解绑/注销审批：${targetName}`,
+        targetId,
+        targetName,
+        targetDetail: `${targetDetail ? `${targetDetail} | ` : ''}解绑原因：${reason}`,
+        applicantId: currentUser.id,
+        applicantName: currentUser.name,
+        applicantRole: currentUser.role,
+        tag: '商户门店解绑 · 待风控核准',
+        dataPayload: {
+          storeId: targetId,
+          storeCode: targetStore ? targetStore.id : targetId,
+          storeName: targetName,
+          unbindReason: reason,
+        },
+      });
     } else {
+      const targetAcc = accounts.find(a => a.id === targetId);
       setAccounts(prev => prev.map(a => a.id === targetId ? { ...a, status: 'pending_deletion', deletionRequestId: newReqId } : a));
+      addUnifiedAudit({
+        category: 'AGENT_AUDIT',
+        title: `代理商解绑/注销审批：${targetName}`,
+        targetId,
+        targetName,
+        targetDetail: `${targetDetail ? `${targetDetail} | ` : ''}解绑/注销原因：${reason}`,
+        applicantId: currentUser.id,
+        applicantName: currentUser.name,
+        applicantRole: currentUser.role,
+        tag: '代理商解绑/注销 · 待风控核准',
+        dataPayload: {
+          subType: 'AGENT_UNBIND',
+          agentCode: targetAcc?.id || targetId,
+          role: targetAcc?.role || targetType,
+          levelName: targetAcc?.levelName || targetType,
+          mercName: targetAcc?.name || targetName,
+          contactName: targetAcc?.name || targetName,
+          phone: targetAcc?.phone || '',
+          region: targetAcc?.region || '',
+          parentId: targetAcc?.parentId || currentUser.id,
+          parentName: targetAcc?.parentName || currentUser.name,
+          agencyDuration: targetAcc?.agencyDuration || '1年',
+          joinDate: targetAcc?.joinDate || '2026-01-01',
+          storeCount: targetAcc?.storeCount || 0,
+          unbindReason: reason,
+        },
+      });
     }
 
     return { success: true, directDeleted: false };

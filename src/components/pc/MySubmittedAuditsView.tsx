@@ -33,12 +33,15 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
   const [scopeMode, setScopeMode] = useState<'CHANNEL' | 'MINE_ONLY'>('CHANNEL');
   // 2. 右上角筛选：待审 / 通过 / 驳回 / 全部
   const [activeStatus, setActiveStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
-  // 3. 中间四大板块：代理商审核 / 分润审核 / 门店入驻审核 / 解绑门店审核 (或 ALL)
+  // 3. 中间四大板块：代理商入驻/注销审核 / 分润审核 / 门店入驻审核 / 解绑门店审核 (或 ALL)
   const [activeCategory, setActiveCategory] = useState<AuditCategory | 'ALL'>('ALL');
   // 4. 下方搜索框
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAudit, setSelectedAudit] = useState<UnifiedAuditItem | null>(null);
   const [reEditAudit, setReEditAudit] = useState<UnifiedAuditItem | null>(null);
+
+  const isAgentUnbindAudit = (item: UnifiedAuditItem) =>
+    item.category === 'AGENT_AUDIT' && item.dataPayload?.subType === 'AGENT_UNBIND';
 
   const categoryMeta: Record<
     AuditCategory,
@@ -50,10 +53,10 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
     }
   > = {
     AGENT_AUDIT: {
-      name: '代理商审核',
-      indexLabel: '1. 代理商审核',
+      name: '代理商入驻/注销审核',
+      indexLabel: '1. 代理商入驻/注销审核',
       icon: Users,
-      desc: '下级渠道代理准入与资质审核',
+      desc: '下级渠道代理入驻准入与代理商解绑注销',
     },
     SPLIT_AUDIT: {
       name: '分润审核',
@@ -198,7 +201,7 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
               我提交的审核
             </h2>
             <p className="text-xs text-neutral-500 mt-0.5">
-              统筹追踪「代理商审核、分润审核、门店入驻/绑定审核、解绑门店审核」四大类提审进度
+              统筹追踪「代理商入驻/注销审核、分润审核、门店入驻/绑定审核、解绑门店审核」四大类提审进度
             </p>
           </div>
 
@@ -280,7 +283,7 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. 中间：四大板块卡片（代理商审核 / 分润审核 / 门店入驻审核 / 解绑门店审核） */}
+      {/* 2. 中间：四大板块卡片（代理商入驻/注销审核 / 分润审核 / 门店入驻审核 / 解绑门店审核） */}
       {/* ========================================================================= */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {(
@@ -411,6 +414,12 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
                 {filteredAudits.map(item => {
                   const meta = categoryMeta[item.category];
                   const Icon = meta.icon;
+                  const categoryDisplayName =
+                    item.category === 'AGENT_AUDIT'
+                      ? isAgentUnbindAudit(item)
+                        ? '代理商解绑/注销审核'
+                        : '代理商入驻与资质审核'
+                      : meta.name;
 
                   return (
                     <tr
@@ -418,11 +427,11 @@ export const MySubmittedAuditsView: React.FC<MySubmittedAuditsViewProps> = () =>
                       onClick={() => setSelectedAudit(item)}
                       className="hover:bg-[#F4F4F5]/60 transition-colors cursor-pointer"
                     >
-                      {/* Category Badge */}
+                      {/* Category Badge (single line) */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#F4F4F5] text-neutral-800 border border-neutral-200/80 inline-flex items-center gap-1.5">
                           <Icon className="w-3.5 h-3.5 text-neutral-600" />
-                          <span>{meta.name}</span>
+                          <span>{categoryDisplayName}</span>
                         </span>
                       </td>
 
