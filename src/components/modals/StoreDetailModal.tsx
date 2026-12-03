@@ -1911,9 +1911,9 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
                   </div>
                 </div>
                 <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs flex flex-col justify-between">
-                  <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">日均出单量</span>
+                  <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">当月单量</span>
                   <div className="text-sm sm:text-base font-bold text-gray-900 font-mono mt-0.5 truncate whitespace-nowrap">
-                    {store.dailyAverageOrders} 单
+                    {(store.totalOrders || (store.dailyAverageOrders || 0) * 30).toLocaleString()} 单
                   </div>
                 </div>
                 <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs flex flex-col justify-between">
