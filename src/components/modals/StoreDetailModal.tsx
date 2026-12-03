@@ -289,6 +289,7 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
   const [storeOnboardTab, setStoreOnboardTab] = useState<1 | 2 | 3>(1);
   const [showPassword, setShowPassword] = useState(true);
   const [profileSaveSuccessMsg, setProfileSaveSuccessMsg] = useState('');
+  const [selectedSettlementBiz, setSelectedSettlementBiz] = useState<'dineIn' | 'takeaway' | 'cashier'>('dineIn');
 
   // Step 1: 门店基础信息 (14项全量字段 + LOGO + 简介)
   const [storeCode, setStoreCode] = useState('');
@@ -518,11 +519,12 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
       setSelectedCategoryTab('ALL');
       setIsEditingChain(false);
       setIsEditingProfile(false);
+      setSelectedSettlementBiz('dineIn');
       setSaveSuccessMsg('');
       setSaveErrorMsg('');
       setProfileSaveSuccessMsg('');
     }
-  }, [store?.id]);
+  }, [store?.id, isOpen]);
 
   const populateProfileFormFromStore = (s: StoreMerchant) => {
     const matchedAudit = unifiedAudits.find(
@@ -1902,28 +1904,58 @@ export const StoreDetailModal: React.FC<StoreDetailModalProps> = ({
             <>
               {/* 1. Key Metrics 4-Grid (Completely Horizontal labels and values) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 bg-gray-50/80 p-3 sm:p-3.5 rounded-xl border border-gray-200 shadow-2xs">
-                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs">
+                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs flex flex-col justify-between">
                   <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">本月流水</span>
                   <div className="text-sm sm:text-base font-bold text-gray-900 font-mono mt-0.5 truncate whitespace-nowrap">
                     ¥{store.monthlyGMV.toLocaleString()}
                   </div>
                 </div>
-                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs">
+                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs flex flex-col justify-between">
                   <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">日均出单量</span>
                   <div className="text-sm sm:text-base font-bold text-gray-900 font-mono mt-0.5 truncate whitespace-nowrap">
                     {store.dailyAverageOrders} 单
                   </div>
                 </div>
-                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs">
+                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs flex flex-col justify-between">
                   <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">硬件设备</span>
                   <div className="text-sm sm:text-base font-bold text-gray-900 font-mono mt-0.5 truncate whitespace-nowrap">
                     {store.deviceCount} 套
                   </div>
                 </div>
-                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs">
-                  <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">技术服务扣点</span>
-                  <div className="text-sm sm:text-base font-bold text-gray-900 font-mono mt-0.5 truncate whitespace-nowrap">
-                    {(store.commissionRate * 100).toFixed(1)}%
+                <div className="bg-white p-2.5 rounded-lg border border-gray-200 shadow-2xs flex flex-col justify-between">
+                  <span className="text-[10px] sm:text-[11px] text-gray-500 block whitespace-nowrap">业务结算规则</span>
+                  <div className="grid grid-cols-3 gap-0.5 bg-gray-100 p-0.5 rounded-md my-1">
+                    {(
+                      [
+                        { key: 'dineIn', label: '到店' },
+                        { key: 'takeaway', label: '外卖' },
+                        { key: 'cashier', label: '收银机' },
+                      ] as const
+                    ).map(tab => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setSelectedSettlementBiz(tab.key)}
+                        className={`py-0.5 px-1 rounded text-[10px] transition-all cursor-pointer whitespace-nowrap text-center ${
+                          selectedSettlementBiz === tab.key
+                            ? 'bg-white text-gray-900 shadow-2xs font-bold'
+                            : 'text-gray-500 hover:text-gray-800 font-medium'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-normal text-gray-900 truncate whitespace-nowrap">
+                    {selectedSettlementBiz === 'dineIn'
+                      ? bSplits.dineIn?.settlementType === 'PERCENTAGE'
+                        ? '按比例结算'
+                        : '保底价结算'
+                      : selectedSettlementBiz === 'takeaway'
+                      ? bSplits.takeaway?.settlementType === 'PERCENTAGE'
+                        ? '按比例结算'
+                        : '保底价结算'
+                      : '0.38-0.5%'}
                   </div>
                 </div>
               </div>
